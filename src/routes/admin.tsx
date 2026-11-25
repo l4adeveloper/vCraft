@@ -6,39 +6,42 @@ import {
   useHydrated,
   useRouter,
 } from '@tanstack/react-router'
-import { SignOutButton } from '#/components/account/SignOutButton'
+import { AdminShell } from '#/components/admin/AdminShell'
 import {
   ArtisanRegistrations,
   ManageNotices,
 } from '#/components/admin/GovernancePanels'
+import { Overview } from '#/components/admin/Overview'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
 import { getProduct } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
+import { ADMIN_TABS, DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { formatDate, formatNumber } from '#/lib/format'
 import { vietnamCalendarDate } from '#/lib/quote'
 import { QUOTATION_STATES } from '#/lib/quotation'
 import { getAdminDashboard } from '#/server/admin'
 import type { AdminQuote, QuoteStatus } from '#/data/types'
+import type { AdminTab, StatRange } from '#/lib/admin-stats'
 import type { QuoteReply } from '#/lib/artisan'
 import type { DirectQuote } from '#/lib/quotation'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import './admin-dashboard.css'
 
-const SECTIONS = {
-  artisans: 'Hộ gia đình',
-  notices: 'Tin cộng đồng',
-  quotes: 'Yêu cầu báo giá',
-} as const
-type Section = keyof typeof SECTIONS
+interface AdminSearch {
+  tab?: Exclude<AdminTab, 'overview'>
+  page?: number
+  range?: StatRange
+  q?: string
+  compose?: boolean
+}
 
 export const Route = createFileRoute('/admin')({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { page?: number; tab?: Section } => ({
+  validateSearch: (search: Record<string, unknown>): AdminSearch => ({
     tab:
-      search.tab === 'notices' ||
-      search.tab === 'quotes' ||
-      search.tab === 'artisans'
-        ? search.tab
+      typeof search.tab === 'string' &&
+      search.tab !== 'overview' &&
+      Object.hasOwn(ADMIN_TABS, search.tab)
+        ? (search.tab as AdminSearch['tab'])
         : undefined,
     page:
       typeof search.page === 'number' &&
@@ -46,10 +49,26 @@ export const Route = createFileRoute('/admin')({
       search.page > 1
         ? search.page
         : undefined,
+    range:
+      isStatRange(search.range) && search.range !== DEFAULT_RANGE
+        ? search.range
+        : undefined,
+    // Ô tìm kiếm gửi biểu mẫu GET nên giá trị có thể là số.
+    q:
+      (typeof search.q === 'string' || typeof search.q === 'number') &&
+      String(search.q).trim()
+        ? String(search.q).trim().slice(0, 120)
+        : undefined,
+    compose: search.compose === true || search.compose === 'true' || undefined,
   }),
-  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loaderDeps: ({ search }) => ({
+    tab: search.tab ?? 'overview',
+    page: search.page ?? 1,
+    range: search.range ?? DEFAULT_RANGE,
+    q: search.q ?? '',
+  }),
   loader: async ({ deps }) => {
-    const data = await getAdminDashboard({ data: deps.page })
+    const data = await getAdminDashboard({ data: deps })
     if (!data) throw redirect({ to: '/login', replace: true })
     return data
   },
@@ -71,105 +90,155 @@ type DashboardQuote = AdminQuote & {
 type DashboardWorkshops = Array<{ id: string; name: string; active: boolean }>
 
 function AdminDashboard() {
-  const { admin, registrations, notices } = Route.useLoaderData()
+  const { admin, stats, registrations, notices } = Route.useLoaderData()
   const search = Route.useSearch()
-  const tab = search.tab ?? (search.page ? 'quotes' : 'artisans')
+  const tab: AdminTab = search.tab ?? 'overview'
   const pending = registrations.filter(
     ({ status }) => status === 'pending',
   ).length
+  const drafts = notices.filter(({ publishedAt }) => !publishedAt).length
+  const name = admin.displayName?.trim() || admin.email.split('@')[0]
+
   return (
-    <div className="admin-dashboard shell">
-      <header className="admin-toolbar">
-        <Link className="wordmark" to="/home">
-          vCraft
-        </Link>
-        <div className="admin-toolbar__actions">
-          <span>{admin.email}</span>
-          <SignOutButton />
+    <AdminShell
+      tab={tab}
+      admin={admin}
+      badges={{ artisans: pending, notices: drafts }}
+      query={search.q ?? ''}
+    >
+      {tab === 'overview' && stats && <Overview stats={stats} name={name} />}
+      {tab === 'artisans' && (
+        <Panel
+          title="Hộ gia đình"
+          subtitle={`${formatNumber(registrations.length)} hồ sơ · ${formatNumber(pending)} chờ duyệt`}
+        >
+          <ArtisanRegistrations registrations={registrations} />
+        </Panel>
+      )}
+      {tab === 'notices' && (
+        <Panel
+          title="Tin cộng đồng"
+          subtitle={`${formatNumber(notices.length - drafts)} tin đã đăng · ${formatNumber(drafts)} bản nháp`}
+        >
+          <ManageNotices notices={notices} compose={search.compose} />
+        </Panel>
+      )}
+      {tab === 'quotes' && <ManageQuotes />}
+    </AdminShell>
+  )
+}
+
+function Panel({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string
+  subtitle: string
+  children: ReactNode
+}) {
+  return (
+    <div className="dash-panel">
+      <header className="dash-head">
+        <div>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
         </div>
       </header>
-      <div className="admin-heading">
-        <h1>Quản trị làng nghề</h1>
-      </div>
-      <nav className="governance-tabs" aria-label="Quản trị làng nghề">
-        {(Object.keys(SECTIONS) as Array<Section>).map((section) => (
-          <Link
-            key={section}
-            to="/admin"
-            search={{ tab: section }}
-            aria-current={section === tab ? 'page' : undefined}
-            preload={false}
-          >
-            {SECTIONS[section]}
-            {section === 'artisans' && pending > 0 && (
-              <span aria-label={`${pending} tài khoản chờ duyệt`}>
-                {pending}
-              </span>
-            )}
-          </Link>
-        ))}
-      </nav>
-      {tab === 'artisans' && (
-        <ArtisanRegistrations registrations={registrations} />
-      )}
-      {tab === 'notices' && <ManageNotices notices={notices} />}
-      {tab === 'quotes' && <ManageQuotes />}
+      <div className="dash-card dash-card--flush">{children}</div>
     </div>
   )
 }
 
 function ManageQuotes() {
-  const { quotes, total, page, pages, workshops } = Route.useLoaderData()
+  const { quotes: list, workshops } = Route.useLoaderData()
+  const { quotes, total, page, pages } = list
+  const search = Route.useSearch()
+  const query = search.q ?? ''
   return (
-    <section aria-labelledby="admin-quotes-heading">
-      <header className="governance-heading">
-        <h2 id="admin-quotes-heading">Yêu cầu báo giá</h2>
-        <p>{formatNumber(total)} yêu cầu</p>
-      </header>
-      {quotes.length ? (
-        <div className="admin-quotes">
-          {quotes.map((quote) => (
-            <QuoteDetails key={quote.id} quote={quote} workshops={workshops} />
-          ))}
+    <div className="dash-panel">
+      <header className="dash-head">
+        <div>
+          <h1>Yêu cầu báo giá</h1>
+          <p>
+            {query
+              ? `${formatNumber(total)} kết quả cho “${query}”`
+              : `${formatNumber(total)} yêu cầu`}
+          </p>
         </div>
-      ) : (
-        <p className="notice">Chưa có yêu cầu báo giá.</p>
-      )}
-      {pages > 1 && (
-        <nav className="admin-pages" aria-label="Phân trang yêu cầu">
-          {page > 1 && (
+        {query && (
+          <div className="dash-head__actions">
             <Link
+              className="dash-btn dash-btn--ghost"
               to="/admin"
-              search={{ tab: 'quotes', page: page - 1 }}
+              search={{ tab: 'quotes' }}
               preload={false}
             >
-              Trang trước
+              Xóa tìm kiếm
             </Link>
-          )}
-          <span>
-            Trang {page}/{pages}
-          </span>
-          {page < pages && (
-            <Link
-              to="/admin"
-              search={{ tab: 'quotes', page: page + 1 }}
-              preload={false}
-            >
-              Trang sau
-            </Link>
-          )}
-        </nav>
-      )}
-    </section>
+          </div>
+        )}
+      </header>
+      <section
+        className="dash-card dash-card--flush"
+        aria-label="Danh sách yêu cầu"
+      >
+        {quotes.length ? (
+          <div className="admin-quotes">
+            {quotes.map((quote) => (
+              <QuoteDetails
+                key={quote.id}
+                quote={quote}
+                workshops={workshops}
+                open={quotes.length === 1 && Boolean(query)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="dash-empty">
+            {query
+              ? 'Không tìm thấy yêu cầu nào khớp. Thử tên khách, email hoặc mã yêu cầu đầy đủ.'
+              : 'Chưa có yêu cầu báo giá.'}
+          </p>
+        )}
+        {pages > 1 && (
+          <nav className="admin-pages" aria-label="Phân trang yêu cầu">
+            {page > 1 && (
+              <Link
+                to="/admin"
+                search={{ tab: 'quotes', page: page - 1, q: search.q }}
+                preload={false}
+              >
+                Trang trước
+              </Link>
+            )}
+            <span>
+              Trang {page}/{pages}
+            </span>
+            {page < pages && (
+              <Link
+                to="/admin"
+                search={{ tab: 'quotes', page: page + 1, q: search.q }}
+                preload={false}
+              >
+                Trang sau
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
+    </div>
   )
 }
 
 function QuoteDetails({
   quote,
   workshops,
+  open,
 }: {
   quote: DashboardQuote
   workshops: DashboardWorkshops
+  open?: boolean
 }) {
   const product = quote.productId ? getProduct(quote.productId) : undefined
   const productName = quote.productName ?? product?.name
@@ -178,7 +247,7 @@ function QuoteDetails({
     0,
   )
   return (
-    <details className="admin-quote">
+    <details className="admin-quote" open={open}>
       <summary>
         <span>
           <strong>

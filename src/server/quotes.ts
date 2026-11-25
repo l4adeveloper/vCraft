@@ -72,8 +72,33 @@ export async function getQuoteWorkshops() {
   ]
 }
 
-function quoteCode(id: string) {
+export function quoteCode(id: string) {
   return `YC-${Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url')}`
+}
+
+/** "YC-…" → UUID của yêu cầu; `null` nếu chuỗi không phải mã hợp lệ. */
+function idFromCode(code: string) {
+  const match = /^YC-([A-Za-z0-9_-]{22})$/.exec(code.trim())
+  if (!match) return null
+  const hex = Buffer.from(match[1], 'base64url').toString('hex')
+  if (hex.length !== 32) return null
+  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  return UUID_V4.test(id) ? id : null
+}
+
+/** Điều kiện tìm kiếm cho danh sách yêu cầu; tham số bắt đầu từ `$from`. */
+function quoteSearch(query: string, from: number) {
+  const text = query.trim()
+  if (!text) return { where: '', params: [] as Array<string> }
+  const id = idFromCode(text)
+  if (id) return { where: `WHERE q.id = $${from}::uuid`, params: [id] }
+  const pattern = `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+  return {
+    where: `WHERE (q.request->>'name' ILIKE $${from} OR q.request->>'organization' ILIKE $${from}
+      OR q.request->>'email' ILIKE $${from} OR q.request->>'productType' ILIKE $${from}
+      OR q.request->>'phone' ILIKE $${from})`,
+    params: [pattern],
+  }
 }
 
 function receipt(id: string, input: QuoteInput): QuoteReceipt {
@@ -211,14 +236,17 @@ export async function createQuote(value: unknown, buyerEmail: string) {
   })
 }
 
-export async function getQuotes(page: number) {
+export async function getQuotes(page: number, query = '') {
   const db = database()
+  const countSearch = quoteSearch(query, 1)
   const count = await db.query<{ total: string }>(
-    'SELECT COUNT(*) AS total FROM quotes',
+    `SELECT COUNT(*) AS total FROM quotes q ${countSearch.where}`,
+    countSearch.params,
   )
   const total = Number(count.rows[0].total)
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const currentPage = Math.max(1, Math.min(page, pages))
+  const search = quoteSearch(query, 4)
   const { rows } = await db.query<
     QuoteRow & {
       replies: Array<QuoteReply>
@@ -228,8 +256,9 @@ export async function getQuotes(page: number) {
   >(
     `SELECT q.*, ${QUOTE_REPLIES}, ${directQuote(3)}, p.name AS "productName"
      FROM quotes q LEFT JOIN artisan_products p ON p.id::text = q.request->>'productId'
+     ${search.where}
      ORDER BY q.created_at DESC, q.id DESC LIMIT $1 OFFSET $2`,
-    [PAGE_SIZE, (currentPage - 1) * PAGE_SIZE, isoDate(0)],
+    [PAGE_SIZE, (currentPage - 1) * PAGE_SIZE, isoDate(0), ...search.params],
   )
   const quotes = rows.map(
     (

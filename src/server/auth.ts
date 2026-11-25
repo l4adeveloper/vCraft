@@ -55,7 +55,9 @@ export async function currentAccount() {
 
 export async function currentAdmin() {
   const account = await currentAccount()
-  return account?.role === 'admin' ? { email: account.email } : null
+  return account?.role === 'admin'
+    ? { email: account.email, displayName: account.displayName }
+    : null
 }
 
 function beginPasswordAttempt() {

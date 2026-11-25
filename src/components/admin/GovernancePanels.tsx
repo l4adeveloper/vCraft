@@ -177,8 +177,11 @@ function RegistrationRow({
 
 export function ManageNotices({
   notices,
+  compose = false,
 }: {
   notices: Array<CommunityNotice>
+  /** Mở sẵn ô soạn tin mới (đến từ nút "Soạn tin" ở trang tổng quan). */
+  compose?: boolean
 }) {
   return (
     <section aria-labelledby="admin-notices-heading">
@@ -187,7 +190,7 @@ export function ManageNotices({
         <Link to="/tin-cong-dong">Xem trang tin</Link>
       </header>
       <div className="admin-quotes">
-        <details className="admin-quote" open={notices.length === 0}>
+        <details className="admin-quote" open={compose || notices.length === 0}>
           <summary>
             <span>
               <strong>Soạn thông báo mới</strong>

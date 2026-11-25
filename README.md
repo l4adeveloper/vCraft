@@ -61,6 +61,8 @@ Signed-in customers can write a quote request from `/account`. An unsent draft s
 
 ## Admin setup
 
+`/admin` opens on **Tổng quan**, a dashboard computed from the database: key figures for the last 30 days, 90 days or 12 months compared with the previous period, quote stages, monthly requests and closed-deal value, demand by product type and budget, artisan responses, top artisans, upcoming delivery deadlines and an admin to-do list. **Tải báo cáo** downloads the figures as CSV. Deal value comes from accepted artisan offers (unit price × quantity), so requests from the older allocation workflow count as deals without a value. The search box in the top bar finds quote requests by contact name, organization, email, phone, product type or full `YC-…` code.
+
 New artisan registrations wait for approval. In `/admin`, open **Hộ gia đình** and verify that the applicant is a local craft household before approving the account. Approval grants workshop access and makes its listings eligible for public display. Accounts created before the approval workflow also start in **Chờ duyệt** when migrating.
 
 In **Tin cộng đồng**, save or publish notices about material prices, power outages, and support policies. Published notices appear at `/tin-cong-dong`. **Yêu cầu báo giá** contains the existing wholesale allocation workflow.
