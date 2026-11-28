@@ -34,7 +34,7 @@ export function SignOutButton() {
       </button>
       {error && (
         <p role="alert" className="form-alert">
-          Chưa đăng xuất được. Vui lòng thử lại.
+          Chưa đăng xuất được. Vui lòng thử lại
         </p>
       )}
     </>

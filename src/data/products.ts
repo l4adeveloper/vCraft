@@ -17,10 +17,10 @@ export const products: Array<Product> = [
     dimensions: 'Cao 32 cm · đường kính 27 cm',
     price: 2450000,
     unit: 'chiếc',
-    summary: 'Dáng bình bầu, cổ loe, vẽ cúc và lá dây quanh thân.',
+    summary: 'Dáng bình bầu, cổ loe, vẽ cúc và lá dây quanh thân',
     story: [
-      'Bông cúc lớn giữa thân bình được vẽ một lần, không sửa. Cô Lành bắt đầu từ nhụy, xoay bình chậm trên tay trái và để ngọn bút tự đi hết vòng cánh.',
-      'Viền miệng và chân bình để lộ một đường đất nung nâu – chỗ men không phủ tới, cũng là chỗ dễ nhận ra cốt đất của làng.',
+      'Bông cúc lớn giữa thân bình được vẽ một lần, không sửa. Cô Lành bắt đầu từ nhụy, xoay bình chậm trên tay trái và để ngọn bút tự đi hết vòng cánh',
+      'Viền miệng và chân bình để lộ một đường đất nung nâu – chỗ men không phủ tới, cũng là chỗ dễ nhận ra cốt đất của làng',
     ],
     images: [
       image(
@@ -56,10 +56,10 @@ export const products: Array<Product> = [
     dimensions: 'Dung tích 450 ml · cao 13 cm',
     price: 890000,
     unit: 'chiếc',
-    summary: 'Thân ấm tròn, quai vòng lớn, vòi ngắn rót gọn.',
+    summary: 'Thân ấm tròn, quai vòng lớn, vòi ngắn rót gọn',
     story: [
-      'Đốm nâu trên thân ấm là sắt trong đất nổi lên khi nung. Không ai chấm từng đốm, nên không có hai chiếc ấm nào giống nhau.',
-      'Quai được vuốt riêng rồi gắn vào thân khi đất còn ẩm. Chị Ngân thử độ cân bằng bằng cách treo ấm đầy nước trên một ngón tay.',
+      'Đốm nâu trên thân ấm là sắt trong đất nổi lên khi nung. Không ai chấm từng đốm, nên không có hai chiếc ấm nào giống nhau',
+      'Quai được vuốt riêng rồi gắn vào thân khi đất còn ẩm. Chị Ngân thử độ cân bằng bằng cách treo ấm đầy nước trên một ngón tay',
     ],
     images: [
       image(
@@ -95,9 +95,9 @@ export const products: Array<Product> = [
     dimensions: 'Đường kính 16 cm · cao 6,5 cm',
     price: 185000,
     unit: 'chiếc',
-    summary: 'Bát cơm thành dày vừa, vẽ một nhành lá chạy quanh.',
+    summary: 'Bát cơm thành dày vừa, vẽ một nhành lá chạy quanh',
     story: [
-      'Cùng mẻ lửa với bình vẽ cúc. Nhành lá trên bát là bài tập đầu tiên của người học vẽ ở xưởng: ba nét cho một chiếc lá, không hơn.',
+      'Cùng mẻ lửa với bình vẽ cúc. Nhành lá trên bát là bài tập đầu tiên của người học vẽ ở xưởng: ba nét cho một chiếc lá, không hơn',
     ],
     images: [
       image(
@@ -119,9 +119,9 @@ export const products: Array<Product> = [
     dimensions: 'Cao 24 cm · đường kính 15 cm',
     price: 360000,
     unit: 'chiếc',
-    summary: 'Dáng nậm cổ thon, men lì như mặt đá cuội.',
+    summary: 'Dáng nậm cổ thon, men lì như mặt đá cuội',
     story: [
-      'Lớp men đá không bóng, sờ vào thấy hạt cát li ti. Anh Tâm làm dáng nậm này để cắm một cành khô hoặc để không trên kệ.',
+      'Lớp men đá không bóng, sờ vào thấy hạt cát li ti. Anh Tâm làm dáng nậm này để cắm một cành khô hoặc để không trên kệ',
     ],
     images: [
       image(
@@ -143,9 +143,9 @@ export const products: Array<Product> = [
     dimensions: 'Cao 21 cm · đường kính 17 cm',
     price: 1280000,
     unit: 'chiếc',
-    summary: 'Bình vai tròn, miệng rộng, hợp cắm cành dài.',
+    summary: 'Bình vai tròn, miệng rộng, hợp cắm cành dài',
     story: [
-      'Miệng bình rộng để đỡ được những cành nặng như đào, mận. Hoa văn lá dây chạy kín thân, vẽ liền một mạch từ vai xuống chân.',
+      'Miệng bình rộng để đỡ được những cành nặng như đào, mận. Hoa văn lá dây chạy kín thân, vẽ liền một mạch từ vai xuống chân',
     ],
     images: [
       image(
@@ -167,10 +167,10 @@ export const products: Array<Product> = [
     dimensions: 'Dung tích 2,2 lít · đường kính 24 cm',
     price: 420000,
     unit: 'chiếc',
-    summary: 'Nồi thấp thành dày, nắp vừa khít, giữ nhiệt lâu.',
+    summary: 'Nồi thấp thành dày, nắp vừa khít, giữ nhiệt lâu',
     story: [
-      'Bề mặt nồi giữ nguyên vết miết tay và màu đất sau lửa. Thành nồi dày để cơm chín đều và ấm thêm nửa tiếng sau khi bắc khỏi bếp.',
-      'Trước khi giao, mỗi chiếc nồi được ngâm nước và thử đun một lần ngay tại xưởng.',
+      'Bề mặt nồi giữ nguyên vết miết tay và màu đất sau lửa. Thành nồi dày để cơm chín đều và ấm thêm nửa tiếng sau khi bắc khỏi bếp',
+      'Trước khi giao, mỗi chiếc nồi được ngâm nước và thử đun một lần ngay tại xưởng',
     ],
     images: [
       image(
@@ -206,9 +206,9 @@ export const products: Array<Product> = [
     dimensions: 'Cao 26 cm · đường kính 19 cm',
     price: 1650000,
     unit: 'chiếc',
-    summary: 'Hũ vai rộng, mạng rạn dày và những vệt men chảy dọc thân.',
+    summary: 'Hũ vai rộng, mạng rạn dày và những vệt men chảy dọc thân',
     story: [
-      'Vết rạn xuất hiện khi lò nguội: men co nhanh hơn cốt đất và nứt thành mạng. Ông Khiêm để hũ trong lò thêm một ngày cho mạng rạn kịp sẫm màu.',
+      'Vết rạn xuất hiện khi lò nguội: men co nhanh hơn cốt đất và nứt thành mạng. Ông Khiêm để hũ trong lò thêm một ngày cho mạng rạn kịp sẫm màu',
     ],
     images: [
       image(
@@ -230,9 +230,9 @@ export const products: Array<Product> = [
     dimensions: 'Dung tích 90 ml · đường kính 7,5 cm',
     price: 95000,
     unit: 'chiếc',
-    summary: 'Chén dáng thẳng, vừa lòng bàn tay, đi cùng ấm men tro.',
+    summary: 'Chén dáng thẳng, vừa lòng bàn tay, đi cùng ấm men tro',
     story: [
-      'Chén được chuốt mỏng ở miệng và dày dần xuống đáy để cầm không bỏng tay. Cùng lô với ấm trà men tro đốm sắt.',
+      'Chén được chuốt mỏng ở miệng và dày dần xuống đáy để cầm không bỏng tay. Cùng lô với ấm trà men tro đốm sắt',
     ],
     images: [
       image(
@@ -254,9 +254,9 @@ export const products: Array<Product> = [
     dimensions: 'Đường kính 19 cm · cao 7 cm',
     price: 240000,
     unit: 'chiếc',
-    summary: 'Bát rộng lòng, vệt lửa nâu loang quanh chân.',
+    summary: 'Bát rộng lòng, vệt lửa nâu loang quanh chân',
     story: [
-      'Phần chân bát đặt gần họng lửa nên men chuyển nâu và loang như vết mực. Mỗi chiếc bát trong mẻ có một vệt loang khác nhau.',
+      'Phần chân bát đặt gần họng lửa nên men chuyển nâu và loang như vết mực. Mỗi chiếc bát trong mẻ có một vệt loang khác nhau',
     ],
     images: [
       image(

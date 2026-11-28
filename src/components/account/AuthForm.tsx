@@ -29,7 +29,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     const form = new FormData(event.currentTarget)
     const password = form.get('password')
     if (signingUp && password !== form.get('confirmPassword')) {
-      setError('Mật khẩu nhập lại chưa khớp.')
+      setError('Mật khẩu nhập lại chưa khớp')
       document.getElementById('auth-confirm-password')?.focus()
       return
     }
@@ -48,31 +48,35 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         }),
       })
       if (response.ok) {
-        const { role } = (await response.json()) as { role?: AccountRole }
-        window.location.assign(accountPage(role ?? signupRole ?? 'customer'))
+        if (signingUp) {
+          const { role } = (await response.json()) as { role?: AccountRole }
+          window.location.assign(accountPage(role ?? signupRole ?? 'customer'))
+        } else {
+          window.location.assign('/home')
+        }
         return
       }
 
       if (response.status === 429) {
-        setError('Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.')
+        setError('Bạn đã thử quá nhiều lần. Vui lòng thử lại sau')
       } else if (signingUp && response.status === 400) {
         setError(
-          'Kiểm tra thông tin và dùng mật khẩu từ 15 ký tự, tối đa 128 byte.',
+          'Kiểm tra thông tin và dùng mật khẩu từ 15 ký tự, tối đa 128 byte',
         )
       } else if (signingUp && response.status === 409) {
         setError(
-          'Không thể đăng ký với email này. Nếu đã có tài khoản, hãy đăng nhập.',
+          'Không thể đăng ký với email này. Nếu đã có tài khoản, hãy đăng nhập',
         )
       } else if (
         !signingUp &&
         (response.status === 401 || response.status === 400)
       ) {
-        setError('Email hoặc mật khẩu chưa đúng.')
+        setError('Email hoặc mật khẩu chưa đúng')
       } else {
-        setError('Không thể tiếp tục lúc này. Vui lòng thử lại.')
+        setError('Không thể tiếp tục lúc này. Vui lòng thử lại')
       }
     } catch {
-      setError('Không thể kết nối. Vui lòng thử lại.')
+      setError('Không thể kết nối. Vui lòng thử lại')
     }
     setBusy(false)
   }
@@ -161,7 +165,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             />
             {signingUp && (
               <p className="field__hint" id="auth-password-hint">
-                Ít nhất 15 ký tự.
+                Ít nhất 15 ký tự
               </p>
             )}
           </div>

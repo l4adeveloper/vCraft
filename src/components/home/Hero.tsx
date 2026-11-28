@@ -157,7 +157,7 @@ export function Hero() {
             </span>{' '}
             <span className="line line--join" style={line(2)}>
               <span>
-                <em>câu chuyện.</em>
+                <em>câu chuyện</em>
               </span>
             </span>
           </motion.h1>
@@ -167,14 +167,14 @@ export function Hero() {
               <p className="hero__lead">
                 Mỗi dáng gốm bắt đầu từ một nắm đất, đi qua bàn tay người thợ và
                 một đêm lửa lò, rồi bước vào căn nhà hôm nay. vCraft mở cửa từng
-                xưởng để bạn nghe trọn câu chuyện ấy.
+                xưởng để bạn nghe trọn câu chuyện ấy
               </p>
               <div className="hero__actions">
-                <a className="btn btn--paper" href="#trien-lam">
+                <a className="btn btn--paper" href="#exhibition">
                   Khám phá triển lãm
                   <ArrowRight />
                 </a>
-                <a className="btn btn--ghost" href="#nghe-nhan">
+                <a className="btn btn--ghost" href="#artisans">
                   Gặp người làm gốm
                 </a>
               </div>
@@ -219,7 +219,7 @@ export function Hero() {
                     <ArrowUpRight size={18} />
                   </button>
                 ) : (
-                  <a className="link-arrow" href="#cau-chuyen">
+                  <a className="link-arrow" href="#story">
                     Đọc câu chuyện làng nghề
                     <ArrowUpRight size={18} />
                   </a>

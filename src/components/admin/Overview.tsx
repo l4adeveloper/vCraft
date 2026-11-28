@@ -530,7 +530,7 @@ function TopArtisans({ stats }: { stats: AdminStats }) {
   if (!stats.topArtisans.length) {
     return (
       <p className="dash-empty">
-        Chưa có lời mời chào giá nào trong {STAT_RANGES[stats.range].label} qua.
+        Chưa có lời mời chào giá nào trong {STAT_RANGES[stats.range].label} qua
       </p>
     )
   }
@@ -677,7 +677,7 @@ function Tasks({ stats }: { stats: AdminStats }) {
 
 function Upcoming({ stats }: { stats: AdminStats }) {
   if (!stats.upcoming.length) {
-    return <p className="dash-empty">Không có đơn nào sắp đến hạn giao.</p>
+    return <p className="dash-empty">Không có đơn nào sắp đến hạn giao</p>
   }
   return (
     <div className="table-scroll">

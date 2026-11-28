@@ -1,5 +1,4 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { SignOutButton } from '#/components/account/SignOutButton'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
 import { ArtisanQuotation } from '#/components/quotation/QuotationCards'
 import {
@@ -47,9 +46,7 @@ function ArtisanWorkspace() {
           vCraft
         </Link>
         <div className="admin-toolbar__actions">
-          <Link to="/san-pham">Cửa hàng làng nghề</Link>
-          <Link to="/tin-cong-dong">Tin cộng đồng</Link>
-          <SignOutButton />
+          <Link to="/products">Cửa hàng làng nghề</Link>
         </div>
       </header>
       <div className="artisan-banner">
@@ -65,18 +62,18 @@ function ArtisanWorkspace() {
           </h2>
           <p>
             {account.artisanStatus === 'rejected'
-              ? 'Liên hệ Hội làng nghề nếu bạn cần xác minh lại thông tin hộ gia đình.'
-              : 'Hội làng nghề sẽ xác minh thông tin hộ gia đình trước khi bạn có thể quản lý xưởng và đăng sản phẩm.'}
+              ? 'Liên hệ Hội làng nghề nếu bạn cần xác minh lại thông tin hộ gia đình'
+              : 'Hội làng nghề sẽ xác minh thông tin hộ gia đình trước khi bạn có thể quản lý xưởng và đăng sản phẩm'}
           </p>
         </section>
       ) : (
         <div className="artisan-layout">
           <nav className="artisan-nav" aria-label="Quản lý xưởng">
-            <a href="#ho-so">Hồ sơ xưởng</a>
-            <a href="#san-pham">
+            <a href="#profile">Hồ sơ xưởng</a>
+            <a href="#products">
               Sản phẩm <span>{formatNumber(products.length)}</span>
             </a>
-            <a href="#bao-gia">
+            <a href="#quotes">
               Yêu cầu báo giá{' '}
               <span>
                 {formatNumber(quotes.length + activeInvitations.length)}
@@ -86,18 +83,18 @@ function ArtisanWorkspace() {
           <div className="artisan-sections">
             <section
               className="artisan-panel"
-              id="ho-so"
+              id="profile"
               aria-labelledby="profile-title"
             >
               <header>
                 <h2 id="profile-title">Hồ sơ xưởng</h2>
-                <p>Thông tin xưởng sẽ hiển thị cùng sản phẩm đã đăng.</p>
+                <p>Thông tin xưởng sẽ hiển thị cùng sản phẩm đã đăng</p>
               </header>
               <ProfileForm profile={profile} />
             </section>
             <section
               className="artisan-panel"
-              id="san-pham"
+              id="products"
               aria-labelledby="products-title"
             >
               <header>
@@ -118,7 +115,7 @@ function ArtisanWorkspace() {
                       </summary>
                       <div className="admin-quote__body">
                         <p>
-                          <Link to="/san-pham/$id" params={{ id: product.id }}>
+                          <Link to="/products/$id" params={{ id: product.id }}>
                             Xem trang sản phẩm
                           </Link>
                         </p>
@@ -140,17 +137,17 @@ function ArtisanWorkspace() {
                   </div>
                 </details>
               ) : (
-                <p className="notice">Lưu hồ sơ xưởng để đăng sản phẩm.</p>
+                <p className="notice">Lưu hồ sơ xưởng để đăng sản phẩm</p>
               )}
             </section>
             <section
               className="artisan-panel"
-              id="bao-gia"
+              id="quotes"
               aria-labelledby="quotes-title"
             >
               <header>
                 <h2 id="quotes-title">Yêu cầu báo giá</h2>
-                <p>Xem yêu cầu từ khách và gửi chào giá kèm ngày hoàn thành.</p>
+                <p>Xem yêu cầu từ khách và gửi chào giá kèm ngày hoàn thành</p>
               </header>
               {quotes.length || activeInvitations.length ? (
                 <div className="admin-quotes">
@@ -162,7 +159,7 @@ function ArtisanWorkspace() {
                   ))}
                 </div>
               ) : (
-                <p className="notice">Chưa có yêu cầu báo giá mới.</p>
+                <p className="notice">Chưa có yêu cầu báo giá mới</p>
               )}
               {hiddenInvitations.length > 0 && (
                 <details className="admin-quote">

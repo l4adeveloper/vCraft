@@ -1,23 +1,32 @@
 import {
   MAX_UNIT_PRICE,
+  MAX_WORKSHOP_ADDRESS_LENGTH,
   MAX_WORKSHOP_PHOTOS,
   PRODUCTION_STAGES,
   parseHttpsImageUrl,
 } from '#/lib/artisan'
 import { isoDate, isValidDate } from '#/lib/quote'
+import { isMapPosition } from '#/lib/village-map'
+import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import type {
   ArtisanProduct,
   JournalEntry,
   PublicArtisanProduct,
+  PublicWorkshopLocation,
   WorkshopProfile,
 } from '#/lib/artisan'
 
-const PROFILE_FIELDS =
-  'id, name, history, photo_urls AS "photoUrls", certificates'
 const PRODUCT_FIELDS =
   'id, name, description, price, photo_url AS "photoUrl", journal'
+const OPENING_HOURS_FIELDS = `CASE WHEN w.visit_days IS NOT NULL OR w.appointment_only
+  THEN jsonb_build_object(
+    'days', COALESCE(w.visit_days, '{}'::SMALLINT[]),
+    'opensAt', LEFT(w.opens_at::text, 5),
+    'closesAt', LEFT(w.closes_at::text, 5),
+    'appointmentOnly', w.appointment_only
+  ) END AS "openingHours"`
 
 function unitPrice(value: unknown): value is number {
   return (
@@ -30,10 +39,26 @@ function unitPrice(value: unknown): value is number {
 
 export async function getWorkshopProfile(email: string) {
   const { rows } = await database().query<WorkshopProfile>(
-    `SELECT ${PROFILE_FIELDS} FROM artisan_workshops WHERE account_email = $1`,
+    `SELECT id, name, history, photo_urls AS "photoUrls", certificates,
+            CASE WHEN latitude IS NOT NULL THEN jsonb_build_object(
+              'position', ARRAY[latitude, longitude], 'address', address
+            ) END AS location,
+            ${OPENING_HOURS_FIELDS}
+     FROM artisan_workshops w WHERE account_email = $1`,
     [email],
   )
   return rows.at(0) ?? null
+}
+
+export async function getPublicWorkshopLocations() {
+  const { rows } = await database().query<PublicWorkshopLocation>(
+    `SELECT w.id, w.name, ARRAY[w.latitude, w.longitude] AS position, w.address,
+            ${OPENING_HOURS_FIELDS}
+     FROM artisan_workshops w
+     JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+     WHERE w.latitude IS NOT NULL ORDER BY w.name, w.id`,
+  )
+  return rows
 }
 
 export async function getArtisanProducts(workshopId: string) {
@@ -45,19 +70,28 @@ export async function getArtisanProducts(workshopId: string) {
   return rows
 }
 
-export async function getPublicArtisanProducts() {
+type CatalogProduct = Pick<ArtisanProduct, 'id' | 'name' | 'price' | 'photoUrl'>
+
+export async function getPublicArtisanProducts(workshopId?: string) {
+  if (workshopId !== undefined && !UUID_V4.test(workshopId)) return null
   const { rows } = await database().query<
-    Pick<ArtisanProduct, 'id' | 'name' | 'price' | 'photoUrl'> & {
+    (CatalogProduct | { [Key in keyof CatalogProduct]: null }) & {
       workshopName: string
     }
   >(
     `SELECT p.id, p.name, p.price, p.photo_url AS "photoUrl",
             w.name AS "workshopName"
-     FROM artisan_products p JOIN artisan_workshops w ON w.id = p.workshop_id
+     FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+     LEFT JOIN artisan_products p ON p.workshop_id = w.id
+     WHERE ($1::uuid IS NULL AND p.id IS NOT NULL) OR w.id = $1
      ORDER BY p.created_at DESC, p.id DESC`,
+    [workshopId ?? null],
   )
-  return rows
+
+  const workshopName = workshopId ? rows.at(0)?.workshopName : null
+  if (workshopName === undefined) return null
+  return { workshopName, products: rows.filter((row) => row.id !== null) }
 }
 
 export async function getPublicArtisanProduct(id: string) {
@@ -89,15 +123,56 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
     return 400
   const photos = (value.photoUrls as Array<unknown>).map(parseHttpsImageUrl)
   if (photos.some((url) => url === null)) return 400
+  const location = value.location
+  let latitude: number | null = null
+  let longitude: number | null = null
+  let address: string | null = null
+  if (location !== undefined && location !== null) {
+    if (!record(location) || !isMapPosition(location.position)) return 400
+    latitude = location.position[0]
+    longitude = location.position[1]
+    if (location.address !== null) {
+      address = cleanText(location.address, 1, MAX_WORKSHOP_ADDRESS_LENGTH)
+      if (address === null) return 400
+    }
+  }
+  const openingHours = parseWorkshopOpeningHours(value.openingHours ?? null)
+  if (openingHours === undefined) return 400
 
   const result = await database().query(
-    `INSERT INTO artisan_workshops (id, account_email, name, history, photo_urls, certificates)
-     SELECT $1::uuid, email, $3, $4, $5::text[], $6 FROM accounts
+    `INSERT INTO artisan_workshops (
+       id, account_email, name, history, photo_urls, certificates, latitude, longitude, address,
+       visit_days, opens_at, closes_at, appointment_only
+     ) SELECT $1::uuid, email, $3, $4, $5::text[], $6, $7, $8, $9,
+              $11, $12, $13, $14 FROM accounts
      WHERE email = $2 AND artisan_status = 'approved'
      ON CONFLICT (account_email) DO UPDATE SET name = EXCLUDED.name,
        history = EXCLUDED.history, photo_urls = EXCLUDED.photo_urls,
-       certificates = EXCLUDED.certificates`,
-    [crypto.randomUUID(), email, name, history, photos, certificates],
+       certificates = EXCLUDED.certificates,
+       latitude = CASE WHEN $10 THEN EXCLUDED.latitude ELSE artisan_workshops.latitude END,
+       longitude = CASE WHEN $10 THEN EXCLUDED.longitude ELSE artisan_workshops.longitude END,
+       address = CASE WHEN $10 THEN EXCLUDED.address ELSE artisan_workshops.address END,
+       visit_days = CASE WHEN $15 THEN EXCLUDED.visit_days ELSE artisan_workshops.visit_days END,
+       opens_at = CASE WHEN $15 THEN EXCLUDED.opens_at ELSE artisan_workshops.opens_at END,
+       closes_at = CASE WHEN $15 THEN EXCLUDED.closes_at ELSE artisan_workshops.closes_at END,
+       appointment_only = CASE WHEN $15 THEN EXCLUDED.appointment_only ELSE artisan_workshops.appointment_only END`,
+    [
+      crypto.randomUUID(),
+      email,
+      name,
+      history,
+      photos,
+      certificates,
+      latitude,
+      longitude,
+      address,
+      location !== undefined,
+      openingHours?.days.length ? openingHours.days : null,
+      openingHours?.opensAt ?? null,
+      openingHours?.closesAt ?? null,
+      openingHours?.appointmentOnly ?? false,
+      value.openingHours !== undefined,
+    ],
   )
   return result.rowCount ? 200 : 403
 }

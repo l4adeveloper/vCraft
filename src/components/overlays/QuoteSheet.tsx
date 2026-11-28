@@ -63,7 +63,7 @@ function initialValues(
       deadline: isoDate(30),
       budget: '200 – 500 triệu đồng',
       customization:
-        'In logo Trường Đại học Công nghệ lên thân cốc, một màu. Cần duyệt mẫu trước khi sản xuất hàng loạt.',
+        'In logo Trường Đại học Công nghệ lên thân cốc, một màu. Cần duyệt mẫu trước khi sản xuất hàng loạt',
       organization: 'Trường Đại học Công nghệ',
     }
   }
@@ -74,7 +74,7 @@ function initialValues(
       productType: CATEGORY_TO_TYPE[product.category],
       customization:
         base.customization ||
-        `Hỏi mua: ${product.name}${batch ? ` (lô ${batch.code})` : ''}.`,
+        `Hỏi mua: ${product.name}${batch ? ` (lô ${batch.code})` : ''}`,
     }
   }
   return base
@@ -156,7 +156,7 @@ export function QuoteSheet({
       return
     }
     if (!validUnitPrice(Number(targetPrice))) {
-      setChoiceError('Nhập đơn giá đề xuất hợp lệ bằng đồng.')
+      setChoiceError('Nhập đơn giá đề xuất hợp lệ bằng đồng')
       document.getElementById('quote-target-price')?.focus()
       return
     }
@@ -177,7 +177,7 @@ export function QuoteSheet({
         targetUnitPrice: Number(targetPrice),
       })
       if (saved === 'no-artisans') {
-        setChoiceError('Chưa có nghệ nhân được duyệt để nhận yêu cầu.')
+        setChoiceError('Chưa có nghệ nhân được duyệt để nhận yêu cầu')
         setPhase('editing')
         return
       }
@@ -239,7 +239,6 @@ export function QuoteSheet({
           <Link to="/account" onClick={close}>
             tài khoản của mình
           </Link>
-          .
         </p>
         <div className="quote-done__actions">
           <button type="button" className="btn btn--primary" onClick={close}>
@@ -260,10 +259,10 @@ export function QuoteSheet({
           Đặt hàng theo yêu cầu
         </h2>
         <p className="sheet__summary">
-          Yêu cầu được gửi trực tiếp đến tất cả nghệ nhân đã được duyệt.
+          Yêu cầu được gửi trực tiếp đến tất cả nghệ nhân đã được duyệt
         </p>
         <p className="field__hint">
-          {QUOTATION_STATES.draft} được lưu trên thiết bị này.
+          {QUOTATION_STATES.draft} được lưu trên thiết bị này
         </p>
       </header>
 
@@ -276,12 +275,12 @@ export function QuoteSheet({
 
       {errorCount > 0 ? (
         <p className="form-alert" role="alert">
-          Còn {errorCount} mục cần sửa trước khi gửi.
+          Còn {errorCount} mục cần sửa trước khi gửi
         </p>
       ) : null}
       {phase === 'failed' ? (
         <p className="form-alert" role="alert">
-          Chưa gửi được yêu cầu. Nội dung bạn nhập vẫn còn, hãy thử lại.
+          Chưa gửi được yêu cầu. Nội dung bạn nhập vẫn còn, hãy thử lại
         </p>
       ) : null}
       {choiceError && (

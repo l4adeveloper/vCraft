@@ -458,7 +458,7 @@ export function BarList({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.value))
   if (!rows.length)
-    return <p className="dash-empty">Chưa có dữ liệu trong kỳ này.</p>
+    return <p className="dash-empty">Chưa có dữ liệu trong kỳ này</p>
   return (
     <figure className="barlist">
       <figcaption className="sr-only">{caption}</figcaption>

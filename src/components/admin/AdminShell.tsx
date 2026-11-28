@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { SignOutButton } from '#/components/account/SignOutButton'
 import { ADMIN_TABS } from '#/lib/admin-stats'
 import { cx } from '#/lib/format'
 import type { AdminTab } from '#/lib/admin-stats'
@@ -131,7 +130,6 @@ export function AdminShell({
               <strong>{name}</strong>
               <small>Ban quản lý làng nghề</small>
             </span>
-            <SignOutButton />
           </div>
         </header>
         <div className="dash-content">{children}</div>

@@ -6,6 +6,7 @@ import {
 } from '#/server/artisan-store'
 import { currentAccount } from '#/server/auth'
 import { isSameOrigin, readJson, record, reply } from '#/server/http'
+import { searchWorkshopLocations } from '#/server/workshop-location'
 
 export const Route = createFileRoute('/api/artisan')({
   server: {
@@ -23,6 +24,8 @@ export const Route = createFileRoute('/api/artisan')({
         switch (action) {
           case 'profile':
             return reply({}, await saveWorkshopProfile(account.email, data))
+          case 'search-location':
+            return searchWorkshopLocations(data)
           case 'product':
             return reply({}, await saveArtisanProduct(account.email, data))
           case 'quote':

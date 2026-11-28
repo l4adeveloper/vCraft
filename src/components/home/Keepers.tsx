@@ -35,7 +35,7 @@ export function Keepers() {
   const reduced = useReducedMotion()
 
   return (
-    <section className="keepers" id="nghe-nhan" aria-labelledby="keepers-title">
+    <section className="keepers" id="artisans" aria-labelledby="keepers-title">
       <div className="shell">
         <header className="keepers__head">
           <SectionTitle
@@ -44,14 +44,14 @@ export function Keepers() {
             lines={[
               <>Sau mỗi dáng gốm</>,
               <>
-                là <em>một người làm nghề.</em>
+                là <em>một người làm nghề</em>
               </>,
             ]}
           />
           <Reveal delay={0.1}>
             <p className="keepers__hint">
               Bốn xưởng, bốn cách giữ nghề. Mở hồ sơ để đọc câu chuyện, xem bộ
-              sưu tập và thông tin tham quan.
+              sưu tập và thông tin tham quan
             </p>
           </Reveal>
         </header>
@@ -143,7 +143,7 @@ export function Keepers() {
 
         <p className="keepers__note">
           Hồ sơ minh họa: tên và câu chuyện được tạo để trình diễn. Ảnh trên thẻ
-          là tác phẩm tiêu biểu của xưởng.
+          là tác phẩm tiêu biểu của xưởng
         </p>
       </div>
     </section>

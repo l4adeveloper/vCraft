@@ -61,7 +61,7 @@ export function ArtisanSheet({ id }: { id: string }) {
       <section className="sheet__section">
         <h3>Bộ sưu tập</h3>
         {collection.length === 0 ? (
-          <p className="empty">Xưởng chưa đưa tác phẩm nào lên triển lãm.</p>
+          <p className="empty">Xưởng chưa đưa tác phẩm nào lên triển lãm</p>
         ) : (
           <ul className="mini-list">
             {collection.map((product) => (

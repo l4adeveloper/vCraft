@@ -41,25 +41,25 @@ function AdminForm({ action, read, onSaved, children }: AdminFormProps) {
       if (response.ok) {
         onSaved?.(form)
         await router.invalidate()
-        setFeedback({ text: 'Đã lưu.' })
+        setFeedback({ text: 'Đã lưu' })
       } else if (response.status === 409) {
         setFeedback({
-          text: 'Dữ liệu đã thay đổi. Tải lại trang trước khi lưu.',
+          text: 'Dữ liệu đã thay đổi. Tải lại trang trước khi lưu',
           error: true,
         })
       } else if (response.status === 403) {
         setFeedback({
-          text: 'Phiên quản trị đã hết hạn hoặc bạn không có quyền lưu.',
+          text: 'Phiên quản trị đã hết hạn hoặc bạn không có quyền lưu',
           error: true,
         })
       } else {
         setFeedback({
-          text: 'Chưa lưu được. Kiểm tra thông tin và thử lại.',
+          text: 'Chưa lưu được. Kiểm tra thông tin và thử lại',
           error: true,
         })
       }
     } catch {
-      setFeedback({ text: 'Không thể kết nối. Vui lòng thử lại.', error: true })
+      setFeedback({ text: 'Không thể kết nối. Vui lòng thử lại', error: true })
     } finally {
       setBusy(false)
     }
@@ -94,7 +94,7 @@ export function ArtisanRegistrations({
         <h2 id="admin-artisans-heading">Tài khoản hộ gia đình</h2>
         <p>
           Xác minh người đăng ký là hộ làm nghề tại địa phương trước khi duyệt
-          tài khoản.
+          tài khoản
         </p>
       </header>
       {registrations.length ? (
@@ -107,7 +107,7 @@ export function ArtisanRegistrations({
           ))}
         </ul>
       ) : (
-        <p className="notice">Chưa có hộ gia đình nào đăng ký.</p>
+        <p className="notice">Chưa có hộ gia đình nào đăng ký</p>
       )}
     </section>
   )
@@ -187,7 +187,7 @@ export function ManageNotices({
     <section aria-labelledby="admin-notices-heading">
       <header className="governance-heading">
         <h2 id="admin-notices-heading">Tin cộng đồng</h2>
-        <Link to="/tin-cong-dong">Xem trang tin</Link>
+        <Link to="/community-news">Xem trang tin</Link>
       </header>
       <div className="admin-quotes">
         <details className="admin-quote" open={compose || notices.length === 0}>

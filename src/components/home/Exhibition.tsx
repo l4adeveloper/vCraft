@@ -34,7 +34,11 @@ export function Exhibition() {
       : products.filter((product) => product.category === id).length
 
   return (
-    <section className="exhibit" id="trien-lam" aria-labelledby="exhibit-title">
+    <section
+      className="exhibit"
+      id="exhibition"
+      aria-labelledby="exhibit-title"
+    >
       <div className="shell">
         <header className="exhibit__head">
           <SectionTitle
@@ -43,14 +47,14 @@ export function Exhibition() {
             lines={[
               <>Phòng trưng bày</>,
               <>
-                <em>mùa lửa này.</em>
+                <em>mùa lửa này</em>
               </>,
             ]}
           />
           <Reveal delay={0.1} className="exhibit__intro">
             <p>
               {products.length} tác phẩm mẫu từ {workshops.length} xưởng. Chọn
-              một dáng gốm để xem câu chuyện, nơi làm ra nó và mã lô sản xuất.
+              một dáng gốm để xem câu chuyện, nơi làm ra nó và mã lô sản xuất
             </p>
           </Reveal>
         </header>
@@ -84,12 +88,12 @@ export function Exhibition() {
           })}
         </div>
         <p className="sr-only" role="status">
-          Đang hiển thị {visible.length} tác phẩm.
+          Đang hiển thị {visible.length} tác phẩm
         </p>
 
         {visible.length === 0 ? (
           <p className="empty">
-            Chưa có tác phẩm nào trong nhóm này.{' '}
+            Chưa có tác phẩm nào trong nhóm này{' '}
             <button
               type="button"
               className="text-button"
@@ -127,9 +131,9 @@ export function Exhibition() {
         <div className="exhibit__foot">
           <p className="exhibit__note">
             Bộ sưu tập mẫu · ảnh và giá tham khảo là dữ liệu minh họa, chưa phải
-            sản phẩm đang chào bán.
+            sản phẩm đang chào bán
           </p>
-          <Link className="link-arrow" to="/san-pham">
+          <Link className="link-arrow" to="/products">
             Xem sản phẩm do xưởng đăng
             <ArrowRight size={18} />
           </Link>

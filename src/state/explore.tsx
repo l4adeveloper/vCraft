@@ -62,7 +62,7 @@ export function ExploreProvider({ children }: { children: ReactNode }) {
     setSelectedWorkshopId(id)
     // Chờ drawer mở khóa cuộn rồi mới đưa bản đồ vào tầm nhìn.
     window.setTimeout(() => {
-      document.getElementById('ban-do')?.scrollIntoView({ block: 'start' })
+      document.getElementById('map')?.scrollIntoView({ block: 'start' })
     }, 80)
   }, [])
 

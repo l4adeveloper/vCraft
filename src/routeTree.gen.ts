@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ArtisanRouteImport } from './routes/artisan'
+import { Route as CommunityNewsRouteImport } from './routes/community-news'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ProductsRouteImport } from './routes/products'
 import { Route as SanPhamRouteImport } from './routes/san-pham'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TinCongDongRouteImport } from './routes/tin-cong-dong'
@@ -24,6 +26,7 @@ import { Route as ApiQuotationRouteImport } from './routes/api/quotation'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
+import { Route as ProductsIdRouteImport } from './routes/products_.$id'
 import { Route as SanPhamIdRouteImport } from './routes/san-pham_.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -46,9 +49,19 @@ const ArtisanRoute = ArtisanRouteImport.update({
   path: '/artisan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommunityNewsRoute = CommunityNewsRouteImport.update({
+  id: '/community-news',
+  path: '/community-news',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsRoute = ProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SanPhamRoute = SanPhamRouteImport.update({
@@ -101,6 +114,11 @@ const HomeIndexRoute = HomeIndexRouteImport.update({
   path: '/home/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductsIdRoute = ProductsIdRouteImport.update({
+  id: '/products_/$id',
+  path: '/products/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SanPhamIdRoute = SanPhamIdRouteImport.update({
   id: '/san-pham_/$id',
   path: '/san-pham/$id',
@@ -112,7 +130,9 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
+  '/products': typeof ProductsRoute
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
@@ -122,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
 }
@@ -130,7 +151,9 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
+  '/products': typeof ProductsRoute
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
@@ -140,6 +163,7 @@ export interface FileRoutesByTo {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home': typeof HomeIndexRoute
 }
@@ -149,7 +173,9 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
+  '/products': typeof ProductsRoute
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
@@ -159,6 +185,7 @@ export interface FileRoutesById {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/products_/$id': typeof ProductsIdRoute
   '/san-pham_/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
 }
@@ -169,7 +196,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/community-news'
     | '/login'
+    | '/products'
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
@@ -179,6 +208,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/products/$id'
     | '/san-pham/$id'
     | '/home/'
   fileRoutesByTo: FileRoutesByTo
@@ -187,7 +217,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/community-news'
     | '/login'
+    | '/products'
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
@@ -197,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/products/$id'
     | '/san-pham/$id'
     | '/home'
   id:
@@ -205,7 +238,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/community-news'
     | '/login'
+    | '/products'
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
@@ -215,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/products_/$id'
     | '/san-pham_/$id'
     | '/home/'
   fileRoutesById: FileRoutesById
@@ -224,7 +260,9 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   ArtisanRoute: typeof ArtisanRoute
+  CommunityNewsRoute: typeof CommunityNewsRoute
   LoginRoute: typeof LoginRoute
+  ProductsRoute: typeof ProductsRoute
   SanPhamRoute: typeof SanPhamRoute
   SignupRoute: typeof SignupRoute
   TinCongDongRoute: typeof TinCongDongRoute
@@ -234,6 +272,7 @@ export interface RootRouteChildren {
   ApiQuotationRoute: typeof ApiQuotationRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSignupRoute: typeof ApiSignupRoute
+  ProductsIdRoute: typeof ProductsIdRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
   HomeIndexRoute: typeof HomeIndexRoute
 }
@@ -268,11 +307,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArtisanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/community-news': {
+      id: '/community-news'
+      path: '/community-news'
+      fullPath: '/community-news'
+      preLoaderRoute: typeof CommunityNewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products': {
+      id: '/products'
+      path: '/products'
+      fullPath: '/products'
+      preLoaderRoute: typeof ProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/san-pham': {
@@ -345,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/products_/$id': {
+      id: '/products_/$id'
+      path: '/products/$id'
+      fullPath: '/products/$id'
+      preLoaderRoute: typeof ProductsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/san-pham_/$id': {
       id: '/san-pham_/$id'
       path: '/san-pham/$id'
@@ -360,7 +420,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   ArtisanRoute: ArtisanRoute,
+  CommunityNewsRoute: CommunityNewsRoute,
   LoginRoute: LoginRoute,
+  ProductsRoute: ProductsRoute,
   SanPhamRoute: SanPhamRoute,
   SignupRoute: SignupRoute,
   TinCongDongRoute: TinCongDongRoute,
@@ -370,6 +432,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuotationRoute: ApiQuotationRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   ApiSignupRoute: ApiSignupRoute,
+  ProductsIdRoute: ProductsIdRoute,
   SanPhamIdRoute: SanPhamIdRoute,
   HomeIndexRoute: HomeIndexRoute,
 }

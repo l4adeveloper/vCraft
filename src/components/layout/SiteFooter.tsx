@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from '#/components/ui/Icon'
+import { scrollToCurrentSection } from '#/lib/section-scroll'
 import { useExplore } from '#/state/explore'
 import { useSessionRole } from '#/state/session'
 
 const EXPLORE_LINKS = [
-  { label: 'Câu chuyện làng nghề', hash: 'cau-chuyen' },
-  { label: 'Triển lãm tác phẩm', hash: 'trien-lam' },
-  { label: 'Người giữ lửa', hash: 'nghe-nhan' },
-  { label: 'Bản đồ làng nghề', hash: 'ban-do' },
-  { label: 'Đặt một câu chuyện riêng', hash: 'dat-hang' },
+  { label: 'Câu chuyện làng nghề', hash: 'story' },
+  { label: 'Triển lãm tác phẩm', hash: 'exhibition' },
+  { label: 'Người giữ lửa', hash: 'artisans' },
+  { label: 'Bản đồ làng nghề', hash: 'map' },
+  { label: 'Đặt một câu chuyện riêng', hash: 'custom-orders' },
 ]
 
 export function SiteFooter() {
@@ -23,7 +24,7 @@ export function SiteFooter() {
           <p className="site-footer__line">
             Từ đất làng,
             <br />
-            thành câu chuyện.
+            thành câu chuyện
           </p>
         </div>
         <div className="site-footer__grid">
@@ -32,7 +33,7 @@ export function SiteFooter() {
             <p>
               Triển lãm số và nơi đặt hàng của làng gốm Bát Tràng. Mỗi xưởng có
               một không gian riêng để kể chuyện nghề, trưng bày tác phẩm và công
-              khai nhật ký sản xuất theo từng lô.
+              khai nhật ký sản xuất theo từng lô
             </p>
           </section>
           <nav aria-labelledby="footer-explore">
@@ -40,13 +41,17 @@ export function SiteFooter() {
             <ul>
               {EXPLORE_LINKS.map((item) => (
                 <li key={item.hash}>
-                  <Link to="/home" hash={item.hash}>
+                  <Link
+                    to="/home"
+                    hash={item.hash}
+                    onClick={scrollToCurrentSection}
+                  >
                     {item.label}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link to="/tin-cong-dong">Tin cộng đồng</Link>
+                <Link to="/community-news">Tin cộng đồng</Link>
               </li>
             </ul>
           </nav>
@@ -59,7 +64,7 @@ export function SiteFooter() {
             </ul>
             <p className="site-footer__note">
               Hội làng nghề xác minh tài khoản hộ gia đình trước khi cấp quyền
-              quản lý xưởng.
+              quản lý xưởng
             </p>
           </section>
           <section aria-labelledby="footer-contact">
@@ -70,7 +75,7 @@ export function SiteFooter() {
               Bát Tràng, Gia Lâm, Hà Nội
             </p>
             <p className="site-footer__note">
-              Thông tin liên hệ chính thức sẽ được cập nhật.
+              Thông tin liên hệ chính thức sẽ được cập nhật
             </p>
             {isBuyer && (
               <button
@@ -87,7 +92,7 @@ export function SiteFooter() {
         <div className="site-footer__base">
           <p>
             © 2026 vCraft · Nội dung xưởng, nghệ nhân và sản phẩm là dữ liệu
-            minh họa.
+            minh họa
           </p>
           <Link to="/admin" preload={false}>
             Quản trị

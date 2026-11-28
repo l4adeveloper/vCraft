@@ -197,8 +197,8 @@ function ManageQuotes() {
         ) : (
           <p className="dash-empty">
             {query
-              ? 'Không tìm thấy yêu cầu nào khớp. Thử tên khách, email hoặc mã yêu cầu đầy đủ.'
-              : 'Chưa có yêu cầu báo giá.'}
+              ? 'Không tìm thấy yêu cầu nào khớp. Thử tên khách, email hoặc mã yêu cầu đầy đủ'
+              : 'Chưa có yêu cầu báo giá'}
           </p>
         )}
         {pages > 1 && (
@@ -319,7 +319,7 @@ function QuoteDetails({
         </dl>
         {quote.direct ? (
           <p className="notice">
-            Yêu cầu được gửi trực tiếp đến các nghệ nhân đã duyệt.
+            Yêu cầu được gửi trực tiếp đến các nghệ nhân đã duyệt
           </p>
         ) : (
           <>
@@ -384,17 +384,17 @@ function QuoteEditor({
       if (response.ok) {
         await router.invalidate()
       } else if (response.status === 422) {
-        setError('Tổng số lượng phân bổ vượt quá số lượng yêu cầu.')
+        setError('Tổng số lượng phân bổ vượt quá số lượng yêu cầu')
       } else if (response.status === 409) {
         setConflict(true)
         setError(
-          'Yêu cầu đã được cập nhật ở nơi khác. Tải dữ liệu mới trước khi lưu lại.',
+          'Yêu cầu đã được cập nhật ở nơi khác. Tải dữ liệu mới trước khi lưu lại',
         )
       } else {
-        setError('Chưa lưu được thay đổi. Vui lòng thử lại.')
+        setError('Chưa lưu được thay đổi. Vui lòng thử lại')
       }
     } catch {
-      setError('Không thể kết nối. Vui lòng thử lại.')
+      setError('Không thể kết nối. Vui lòng thử lại')
     } finally {
       setBusy(false)
     }

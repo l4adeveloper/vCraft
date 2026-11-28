@@ -21,7 +21,7 @@ export function VillageStory() {
   const yBand = useParallax(band, 7)
 
   return (
-    <section className="story" id="cau-chuyen" aria-labelledby="story-title">
+    <section className="story" id="story" aria-labelledby="story-title">
       <div className="shell">
         <header className="story__head">
           <SectionTitle
@@ -30,7 +30,7 @@ export function VillageStory() {
             lines={[
               <>Một dáng gốm được kể</>,
               <>
-                bằng <em>bốn chất liệu.</em>
+                bằng <em>bốn chất liệu</em>
               </>,
             ]}
           />
@@ -38,7 +38,7 @@ export function VillageStory() {
             <p className="lead">
               Ở làng, người ta ít nói về kỹ thuật. Người ta nói về đất năm nay
               dẻo hay khô, về đôi tay đã quen vòng xoay, về mẻ lửa đêm qua và
-              nước men vừa ra lò.
+              nước men vừa ra lò
             </p>
           </Reveal>
         </header>
@@ -89,7 +89,7 @@ export function VillageStory() {
           <Reveal className="story__trace">
             <p>
               Mỗi mẻ gốm trên vCraft có một nhật ký riêng: ngày nhào đất, người
-              chuốt dáng, nhiệt độ lò và số tác phẩm đạt.
+              chuốt dáng, nhiệt độ lò và số tác phẩm đạt
             </p>
             <button
               type="button"

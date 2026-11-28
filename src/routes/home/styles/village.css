@@ -106,6 +106,10 @@
   overflow: hidden;
   background: var(--sand);
 }
+.place-card--published {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
 .place-card__body {
   display: grid;
   gap: 4px;
@@ -125,16 +129,36 @@
   justify-self: start;
   color: var(--ink);
 }
+.place-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+}
 .place-card__close {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+.village__search {
+  margin-bottom: 12px;
 }
 .village__count {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
   font-size: 0.8125rem;
   color: var(--ink-soft);
+}
+.village__results {
+  position: relative;
+}
+.village__results--scrollable {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.village__results--scrollable .place:focus-visible {
+  outline-offset: -3px;
 }
 .place {
   display: grid;
@@ -162,6 +186,7 @@
 }
 .place__main {
   display: grid;
+  overflow-wrap: anywhere;
 }
 .place__name {
   font-family: var(--font-display);

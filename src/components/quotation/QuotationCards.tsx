@@ -40,13 +40,13 @@ function useQuotationAction() {
       } else if (response.status === 409 || response.status === 404) {
         await router.invalidate()
         setError(
-          'Yêu cầu hoặc chào giá đã thay đổi. Kiểm tra thông tin mới nhất.',
+          'Yêu cầu hoặc chào giá đã thay đổi. Kiểm tra thông tin mới nhất',
         )
       } else {
-        setError('Chưa lưu được thay đổi. Kiểm tra thông tin hoặc thử lại.')
+        setError('Chưa lưu được thay đổi. Kiểm tra thông tin hoặc thử lại')
       }
     } catch {
-      setError('Không thể kết nối. Vui lòng thử lại.')
+      setError('Không thể kết nối. Vui lòng thử lại')
     } finally {
       setBusy(false)
     }
@@ -74,7 +74,7 @@ export function BuyerQuotation({
       onClick={() => {
         if (
           window.confirm(
-            `Xóa yêu cầu ${quote.code} và các chào giá đã nhận? Bạn không thể hoàn tác.`,
+            `Xóa yêu cầu ${quote.code} và các chào giá đã nhận? Bạn không thể hoàn tác`,
           )
         ) {
           void send({ action: 'delete', id: quote.id })
@@ -112,7 +112,7 @@ export function BuyerQuotation({
           {quote.replies.length ? (
             <QuoteReplies replies={quote.replies} />
           ) : (
-            <p>Chưa có phản hồi từ xưởng.</p>
+            <p>Chưa có phản hồi từ xưởng</p>
           )}
           {quote.status === 'new' && deleteButton}
           {actionError}
@@ -195,8 +195,8 @@ export function BuyerQuotation({
       ) : (
         <p>
           {direct.sentCount > 0 && direct.declinedCount === direct.sentCount
-            ? 'Tất cả xưởng đã từ chối yêu cầu.'
-            : 'Chưa có chào giá từ xưởng.'}
+            ? 'Tất cả xưởng đã từ chối yêu cầu'
+            : 'Chưa có chào giá từ xưởng'}
         </p>
       )}
       {open && deleteButton}

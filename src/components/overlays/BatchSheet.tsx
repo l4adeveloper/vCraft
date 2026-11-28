@@ -31,7 +31,7 @@ export function BatchSheet({ id }: { id: string }) {
       <p className="notice">
         <strong>Dữ liệu minh họa.</strong> Nhật ký này chưa qua xác minh của Ban
         quản lý làng nghề. Khi kết nối hệ thống, mỗi mốc sẽ kèm người ghi và
-        thời điểm xác nhận.
+        thời điểm xác nhận
       </p>
 
       <dl className="facts">
@@ -88,7 +88,7 @@ export function BatchSheet({ id }: { id: string }) {
         <h3>Tác phẩm cùng lô</h3>
         {pieces.length === 0 ? (
           <p className="empty">
-            Chưa có tác phẩm nào của lô này trên triển lãm.
+            Chưa có tác phẩm nào của lô này trên triển lãm
           </p>
         ) : (
           <ul className="mini-list">

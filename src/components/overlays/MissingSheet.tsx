@@ -8,7 +8,7 @@ export function MissingSheet({ what }: { what: string }) {
       <h2 id="overlay-title" className="sheet__title">
         Không tìm thấy {what}
       </h2>
-      <p>Nội dung này có thể đã được gỡ khỏi triển lãm.</p>
+      <p>Nội dung này có thể đã được gỡ khỏi triển lãm</p>
       <button type="button" className="btn btn--ghost" onClick={close}>
         Đóng
       </button>

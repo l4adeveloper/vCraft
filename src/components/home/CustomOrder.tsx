@@ -10,15 +10,15 @@ import { useSessionRole } from '#/state/session'
 const NEEDS = [
   {
     title: 'Mua số lượng lớn',
-    text: 'Bát đĩa, cốc chén cho nhà hàng, khách sạn, cửa hàng.',
+    text: 'Bát đĩa, cốc chén cho nhà hàng, khách sạn, cửa hàng',
   },
   {
     title: 'Quà tặng doanh nghiệp',
-    text: 'Bộ quà theo dịp, đóng hộp và kèm thiệp kể chuyện xưởng.',
+    text: 'Bộ quà theo dịp, đóng hộp và kèm thiệp kể chuyện xưởng',
   },
   {
     title: 'In logo, làm dáng riêng',
-    text: 'In hoặc khắc logo, chọn men và dáng theo bản vẽ của bạn.',
+    text: 'In hoặc khắc logo, chọn men và dáng theo bản vẽ của bạn',
   },
 ]
 
@@ -28,7 +28,11 @@ export function CustomOrder() {
   const requests = useQuoteRequests()
 
   return (
-    <section className="custom" id="dat-hang" aria-labelledby="custom-title">
+    <section
+      className="custom"
+      id="custom-orders"
+      aria-labelledby="custom-title"
+    >
       <WheelMark className="custom__wheel" />
       <div className="shell custom__grid">
         <div className="custom__copy">
@@ -38,14 +42,14 @@ export function CustomOrder() {
             lines={[
               <>Một đơn hàng lớn,</>,
               <>
-                <em>nhiều đôi tay cùng làm.</em>
+                <em>nhiều đôi tay cùng làm</em>
               </>,
             ]}
           />
           <Reveal delay={0.1}>
             <p className="lead">
               Gửi yêu cầu đến mọi nghệ nhân đã được duyệt, so sánh đơn giá và
-              ngày hoàn thành, rồi theo dõi tiến độ đến khi nhận hàng.
+              ngày hoàn thành, rồi theo dõi tiến độ đến khi nhận hàng
             </p>
           </Reveal>
           <Reveal delay={0.15}>
@@ -64,7 +68,7 @@ export function CustomOrder() {
           <p className="eyebrow">Ví dụ một yêu cầu</p>
           <p className="custom__example">
             “5.000 chiếc cốc in logo Trường Đại học Công nghệ, giao trong một
-            tháng.”
+            tháng”
           </p>
           <dl className="custom__facts">
             <div>

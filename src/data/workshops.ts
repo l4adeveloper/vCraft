@@ -100,10 +100,10 @@ export const artisans: Array<Artisan> = [
     workshopId: 'ws-hien-song',
     yearsOfPractice: 34,
     quote:
-      'Vẽ một bông cúc mất chừng hai phút. Học để vẽ được hai phút ấy thì mất gần hết tuổi trẻ.',
+      'Vẽ một bông cúc mất chừng hai phút. Học để vẽ được hai phút ấy thì mất gần hết tuổi trẻ',
     story: [
-      'Cô Lành cầm bút vẽ từ năm mười sáu tuổi, ngồi cạnh mẹ bên hiên nhà nhìn ra sông. Những mẫu cúc, sen, lá dây trên bình của xưởng đều được vẽ thẳng lên cốt mộc, không can, không in.',
-      'Xưởng nhỏ, mỗi tháng chỉ ra hai mẻ. Cô giữ lại thói quen ghi sổ từng mẻ: hôm nào nhào đất, ai chuốt dáng, lò nung bao lâu. Cuốn sổ ấy giờ thành nhật ký sản xuất trên vCraft.',
+      'Cô Lành cầm bút vẽ từ năm mười sáu tuổi, ngồi cạnh mẹ bên hiên nhà nhìn ra sông. Những mẫu cúc, sen, lá dây trên bình của xưởng đều được vẽ thẳng lên cốt mộc, không can, không in',
+      'Xưởng nhỏ, mỗi tháng chỉ ra hai mẻ. Cô giữ lại thói quen ghi sổ từng mẻ: hôm nào nhào đất, ai chuốt dáng, lò nung bao lâu. Cuốn sổ ấy giờ thành nhật ký sản xuất trên vCraft',
     ],
     monogram: 'L',
     tone: 'lam',
@@ -116,10 +116,10 @@ export const artisans: Array<Artisan> = [
     workshopId: 'ws-lo-bau',
     yearsOfPractice: 47,
     quote:
-      'Men rạn không dạy được bằng công thức. Phải nghe tiếng men nứt lúc lò nguội mới biết mẻ ấy được hay hỏng.',
+      'Men rạn không dạy được bằng công thức. Phải nghe tiếng men nứt lúc lò nguội mới biết mẻ ấy được hay hỏng',
     story: [
-      'Ông Khiêm theo nghề lò từ thời làng còn đốt lò bầu bằng củi. Ông giữ một góc xưởng cho men rạn và men tro – hai dòng men cần nung chậm và hạ lửa rất kiên nhẫn.',
-      'Mỗi chiếc hũ ra lò có một mạng vết rạn riêng. Ông bảo đó là chữ ký của lửa, người thợ chỉ đứng tên chung.',
+      'Ông Khiêm theo nghề lò từ thời làng còn đốt lò bầu bằng củi. Ông giữ một góc xưởng cho men rạn và men tro – hai dòng men cần nung chậm và hạ lửa rất kiên nhẫn',
+      'Mỗi chiếc hũ ra lò có một mạng vết rạn riêng. Ông bảo đó là chữ ký của lửa, người thợ chỉ đứng tên chung',
     ],
     monogram: 'K',
     tone: 'ink',
@@ -132,10 +132,10 @@ export const artisans: Array<Artisan> = [
     workshopId: 'ws-dat-nau',
     yearsOfPractice: 15,
     quote:
-      'Nồi đất không cần đẹp theo kiểu trưng bày. Nó cần đứng vững trên bếp và làm cơm thơm.',
+      'Nồi đất không cần đẹp theo kiểu trưng bày. Nó cần đứng vững trên bếp và làm cơm thơm',
     story: [
-      'Anh Tâm trở về làng sau mấy năm làm việc ở thành phố, tiếp quản bàn xoay của ông nội. Xưởng Đất Nâu chỉ làm gốm đất nung không men cho gian bếp: nồi, niêu, ấm sắc thuốc.',
-      'Anh mở xưởng cho khách vào nặn thử mỗi cuối tuần, phần vì vui, phần vì muốn người thành phố biết một chiếc niêu được làm ra thế nào.',
+      'Anh Tâm trở về làng sau mấy năm làm việc ở thành phố, tiếp quản bàn xoay của ông nội. Xưởng Đất Nâu chỉ làm gốm đất nung không men cho gian bếp: nồi, niêu, ấm sắc thuốc',
+      'Anh mở xưởng cho khách vào nặn thử mỗi cuối tuần, phần vì vui, phần vì muốn người thành phố biết một chiếc niêu được làm ra thế nào',
     ],
     monogram: 'T',
     tone: 'clay',
@@ -148,10 +148,10 @@ export const artisans: Array<Artisan> = [
     workshopId: 'ws-nha-tra',
     yearsOfPractice: 12,
     quote:
-      'Một chiếc ấm tốt là chiếc ấm rót không rớt giọt nào. Phần còn lại là chuyện của trà.',
+      'Một chiếc ấm tốt là chiếc ấm rót không rớt giọt nào. Phần còn lại là chuyện của trà',
     story: [
-      'Chị Ngân học gốm ở trường mỹ thuật rồi về làng xin học việc thêm sáu năm. Chị chỉ làm ấm và chén, mỗi dáng thử đi thử lại hàng chục lần cho đến khi vòi rót thật gọn.',
-      'Lớp men tro đốm sắt trên ấm của Nhà Trà là thứ chị thích nhất: mỗi mẻ lửa cho ra một kiểu đốm, không mẻ nào lặp lại.',
+      'Chị Ngân học gốm ở trường mỹ thuật rồi về làng xin học việc thêm sáu năm. Chị chỉ làm ấm và chén, mỗi dáng thử đi thử lại hàng chục lần cho đến khi vòi rót thật gọn',
+      'Lớp men tro đốm sắt trên ấm của Nhà Trà là thứ chị thích nhất: mỗi mẻ lửa cho ra một kiểu đốm, không mẻ nào lặp lại',
     ],
     monogram: 'N',
     tone: 'lam',

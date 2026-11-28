@@ -6,19 +6,27 @@ import {
   useMotionValueEvent,
   useScroll,
 } from 'motion/react'
+import { SignOutButton } from '#/components/account/SignOutButton'
 import { ArrowRight } from '#/components/ui/Icon'
 import { accountPage } from '#/lib/account'
 import { cx } from '#/lib/format'
 import { useDialogBehavior } from '#/lib/hooks'
 import { DUR, EASE_IN_OUT, EASE_OUT, STAGGER } from '#/lib/motion'
+import { scrollToCurrentSection } from '#/lib/section-scroll'
 import { useExplore } from '#/state/explore'
 import { useSessionRole } from '#/state/session'
 
 export const NAV_ITEMS = [
-  { label: 'Triển lãm', hash: 'trien-lam' },
-  { label: 'Nghệ nhân', hash: 'nghe-nhan' },
-  { label: 'Bản đồ làng', hash: 'ban-do' },
+  { label: 'Triển lãm', hash: 'exhibition' },
+  { label: 'Nghệ nhân', hash: 'artisans' },
+  { label: 'Bản đồ làng', hash: 'map' },
 ]
+
+const ACCOUNT_LABELS = {
+  artisan: 'Xưởng của tôi',
+  admin: 'Quản trị',
+  customer: 'Tài khoản',
+}
 
 export function SiteHeader() {
   const { open } = useExplore()
@@ -31,6 +39,23 @@ export function SiteHeader() {
 
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   useDialogBehavior(menuOpen, header, closeMenu, { autoFocus: false })
+
+  const accountLink = role && (
+    <Link to={accountPage(role)} preload={false} onClick={closeMenu}>
+      {ACCOUNT_LABELS[role]}
+    </Link>
+  )
+  const accountActions = role && (
+    <>
+      {role === 'artisan' && (
+        <Link to="/community-news" onClick={closeMenu}>
+          Tin cộng đồng
+        </Link>
+      )}
+      {accountLink}
+      <SignOutButton />
+    </>
+  )
 
   const requestQuote = () => {
     setMenuOpen(false)
@@ -57,7 +82,12 @@ export function SiteHeader() {
         </Link>
         <nav className="site-nav" aria-label="Điều hướng chính">
           {NAV_ITEMS.map((item) => (
-            <Link key={item.hash} to="/home" hash={item.hash}>
+            <Link
+              key={item.hash}
+              to="/home"
+              hash={item.hash}
+              onClick={scrollToCurrentSection}
+            >
               {item.label}
             </Link>
           ))}
@@ -71,26 +101,34 @@ export function SiteHeader() {
             Đặt hàng theo yêu cầu
           </button>
         )}
-        <nav className="site-header__account" aria-label="Tài khoản">
-          {role ? (
-            <Link to={accountPage(role)} preload={false} onClick={closeMenu}>
-              {role === 'artisan'
-                ? 'Xưởng của tôi'
-                : role === 'admin'
-                  ? 'Quản trị'
-                  : 'Tài khoản'}
+        {role ? (
+          <>
+            <nav
+              className={cx(
+                'site-header__account site-header__signed-in-actions',
+                role === 'artisan' && 'site-header__artisan-actions',
+              )}
+              aria-label="Tài khoản"
+            >
+              {accountActions}
+            </nav>
+            <nav
+              className="site-header__account site-header__account-shortcut"
+              aria-label="Tài khoản"
+            >
+              {accountLink}
+            </nav>
+          </>
+        ) : (
+          <nav className="site-header__account" aria-label="Tài khoản">
+            <Link to="/login" preload={false} onClick={closeMenu}>
+              Đăng nhập
             </Link>
-          ) : (
-            <>
-              <Link to="/login" preload={false} onClick={closeMenu}>
-                Đăng nhập
-              </Link>
-              <Link to="/signup" preload={false} onClick={closeMenu}>
-                Đăng ký
-              </Link>
-            </>
-          )}
-        </nav>
+            <Link to="/signup" preload={false} onClick={closeMenu}>
+              Đăng ký
+            </Link>
+          </nav>
+        )}
         <button
           type="button"
           className="menu-toggle"
@@ -132,7 +170,14 @@ export function SiteHeader() {
                       delay: 0.2 + index * STAGGER,
                     }}
                   >
-                    <Link to="/home" hash={item.hash} onClick={closeMenu}>
+                    <Link
+                      to="/home"
+                      hash={item.hash}
+                      onClick={(event) => {
+                        closeMenu()
+                        scrollToCurrentSection(event)
+                      }}
+                    >
                       <span className="menu__no">0{index + 1}</span>
                       {item.label}
                     </Link>
@@ -146,6 +191,11 @@ export function SiteHeader() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: DUR.section, delay: 0.55 }}
               >
+                {role && (
+                  <div className="site-header__account menu__account">
+                    {accountActions}
+                  </div>
+                )}
                 {role === 'customer' && (
                   <button
                     type="button"

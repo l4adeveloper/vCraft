@@ -7,7 +7,10 @@ import {
   PRODUCTION_STAGES,
 } from '#/lib/artisan'
 import { isoDate } from '#/lib/quote'
+import { VISIT_DAYS } from '#/lib/workshop-hours'
+import { WorkshopLocationField } from './WorkshopLocationField'
 import {
+  readWorkshopOpeningHours,
   validateWorkspaceForm,
   workshopPhotoUrls,
 } from './workspace-validation'
@@ -17,6 +20,7 @@ import type {
   ArtisanQuote,
   WorkshopProfile,
 } from '#/lib/artisan'
+import type { WorkshopOpeningHours } from '#/lib/workshop-hours'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 
 type Action = 'profile' | 'product' | 'quote'
@@ -132,23 +136,23 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
       }
       if (response.ok) {
         onSaved?.(form)
-        setMessage('Đã lưu.')
+        setMessage('Đã lưu')
         await router.invalidate()
       } else {
         setFailed(true)
         if (response.status === 409 || response.status === 404) {
           setMessage(
-            'Yêu cầu đã hoàn tất hoặc không còn được phân bổ cho xưởng. Hãy tải lại trang.',
+            'Yêu cầu đã hoàn tất hoặc không còn được phân bổ cho xưởng. Hãy tải lại trang',
           )
         } else if (response.status === 400) {
-          setMessage('Kiểm tra thông tin đã nhập và thử lại.')
+          setMessage('Kiểm tra thông tin đã nhập và thử lại')
         } else {
-          setMessage('Chưa lưu được thay đổi. Vui lòng thử lại.')
+          setMessage('Chưa lưu được thay đổi. Vui lòng thử lại')
         }
       }
     } catch {
       setFailed(true)
-      setMessage('Không thể kết nối. Vui lòng thử lại.')
+      setMessage('Không thể kết nối. Vui lòng thử lại')
     } finally {
       setSaving(false)
     }
@@ -186,7 +190,69 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
   )
 }
 
+function WorkshopHoursFields({
+  hours,
+}: {
+  hours: WorkshopOpeningHours | null
+}) {
+  const error = useContext(FieldErrors).visitDays
+  const errorId = useId()
+
+  return (
+    <fieldset className="workshop-hours">
+      <legend>Giờ đón khách</legend>
+      <small>Để trống ngày và giờ nếu xưởng chưa có lịch cố định</small>
+      <fieldset
+        className="workshop-hours__days"
+        aria-describedby={error ? errorId : undefined}
+      >
+        <legend>Ngày đón khách</legend>
+        {VISIT_DAYS.map(({ day, label }) => (
+          <label key={day} className="workshop-hours__choice">
+            <input
+              type="checkbox"
+              name="visitDays"
+              value={day}
+              defaultChecked={hours?.days.includes(day)}
+            />
+            {label}
+          </label>
+        ))}
+        {error && (
+          <small id={errorId} className="field__error">
+            {error}
+          </small>
+        )}
+      </fieldset>
+      <div className="artisan-form__pair">
+        <WorkspaceField
+          name="opensAt"
+          type="time"
+          label="Mở cửa từ"
+          defaultValue={hours?.opensAt ?? ''}
+        />
+        <WorkspaceField
+          name="closesAt"
+          type="time"
+          label="Đóng cửa lúc"
+          defaultValue={hours?.closesAt ?? ''}
+        />
+      </div>
+      <label className="workshop-hours__choice">
+        <input
+          type="checkbox"
+          name="appointmentOnly"
+          defaultChecked={hours?.appointmentOnly}
+        />
+        Chỉ đón khách theo hẹn
+      </label>
+    </fieldset>
+  )
+}
+
 export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
+  const [location, setLocation] = useState(profile?.location ?? null)
+
   return (
     <WorkspaceForm
       action="profile"
@@ -196,6 +262,8 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
         history: fields.get('history'),
         photoUrls: workshopPhotoUrls(String(fields.get('photos') ?? '')),
         certificates: fields.get('certificates'),
+        location,
+        openingHours: readWorkshopOpeningHours(fields),
       })}
     >
       <WorkspaceField
@@ -214,13 +282,15 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
         required
         maxLength={2000}
       />
+      <WorkshopLocationField location={location} onChange={setLocation} />
+      <WorkshopHoursFields hours={profile?.openingHours ?? null} />
       <WorkspaceField
         name="photos"
         label="Hình ảnh xưởng"
         rows={3}
         defaultValue={profile?.photoUrls.join('\n')}
         maxLength={(MAX_IMAGE_URL_LENGTH + 1) * MAX_WORKSHOP_PHOTOS}
-        hint={`Không bắt buộc. Tối đa ${MAX_WORKSHOP_PHOTOS} đường dẫn ảnh HTTPS, mỗi đường dẫn một dòng.`}
+        hint={`Không bắt buộc. Tối đa ${MAX_WORKSHOP_PHOTOS} đường dẫn ảnh HTTPS, mỗi đường dẫn một dòng`}
       />
       <WorkspaceField
         name="certificates"
@@ -228,7 +298,7 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
         rows={3}
         defaultValue={profile?.certificates}
         maxLength={1200}
-        hint="Ghi tên chứng nhận, đơn vị cấp, số hiệu và ngày cấp nếu có."
+        hint="Ghi tên chứng nhận, đơn vị cấp, số hiệu và ngày cấp nếu có"
       />
     </WorkspaceForm>
   )
@@ -302,7 +372,7 @@ export function ProductForm({ product }: { product?: ArtisanProduct }) {
         <legend>Nhật ký sản xuất</legend>
         <p>
           Nhập ngày thực hiện theo thứ tự. Các công đoạn có thể diễn ra cùng
-          ngày.
+          ngày
         </p>
         {PRODUCTION_STAGES.map((stage, index) => (
           <div className="artisan-stagerow" key={stage}>

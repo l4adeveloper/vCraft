@@ -127,8 +127,8 @@ export function ProductSheet({ id }: { id: string }) {
         <section className="sheet__section sheet__panel">
           <h3>{workshop.name}</h3>
           <p>
-            {workshop.tagline}.
-            {artisan ? ` ${artisan.name} – ${artisan.role.toLowerCase()}.` : ''}
+            {workshop.tagline}
+            {artisan ? `. ${artisan.name} – ${artisan.role.toLowerCase()}` : ''}
           </p>
           <div className="sheet__links">
             {artisan ? (
@@ -161,7 +161,7 @@ export function ProductSheet({ id }: { id: string }) {
             {siblings > 0
               ? `, cùng lô với ${siblings} tác phẩm khác trên triển lãm.`
               : '.'}{' '}
-            Mọi tác phẩm cùng lô dùng chung một hồ sơ nguồn gốc.
+            Mọi tác phẩm cùng lô dùng chung một hồ sơ nguồn gốc
           </p>
           <div className="sheet__links">
             <button

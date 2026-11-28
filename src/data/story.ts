@@ -13,7 +13,7 @@ export const storyChapters: Array<StoryChapter> = [
   {
     id: 'dat',
     word: 'Đất',
-    text: 'Đất được ủ, lọc sạn và nhào cho đến khi mịn dẻo dưới lòng bàn tay. Mọi dáng gốm bắt đầu ở đây, trước cả khi có hình.',
+    text: 'Đất được ủ, lọc sạn và nhào cho đến khi mịn dẻo dưới lòng bàn tay. Mọi dáng gốm bắt đầu ở đây, trước cả khi có hình',
     image: image(
       'story/dat',
       880,
@@ -25,7 +25,7 @@ export const storyChapters: Array<StoryChapter> = [
   {
     id: 'ban-tay',
     word: 'Bàn tay',
-    text: 'Không có hai nét vẽ nào trùng nhau. Bàn tay người thợ nhớ độ dày của thành bình, độ nghiêng của ngọn bút, và biết lúc nào nên dừng.',
+    text: 'Không có hai nét vẽ nào trùng nhau. Bàn tay người thợ nhớ độ dày của thành bình, độ nghiêng của ngọn bút, và biết lúc nào nên dừng',
     image: image(
       'story/ban-tay',
       1100,
@@ -37,7 +37,7 @@ export const storyChapters: Array<StoryChapter> = [
   {
     id: 'lua',
     word: 'Lửa',
-    text: 'Lửa quyết định phần còn lại. Qua một đêm lò, đất hóa sành, sắt trong men nổi thành đốm nâu – thứ dấu vết không ai sắp đặt được.',
+    text: 'Lửa quyết định phần còn lại. Qua một đêm lò, đất hóa sành, sắt trong men nổi thành đốm nâu – thứ dấu vết không ai sắp đặt được',
     image: image(
       'story/lua',
       800,
@@ -49,7 +49,7 @@ export const storyChapters: Array<StoryChapter> = [
   {
     id: 'men',
     word: 'Men',
-    text: 'Men giữ lại ánh sáng. Men rạn, men tro hay men lam đều là cách người làng ghi một mùa lửa lên bề mặt gốm.',
+    text: 'Men giữ lại ánh sáng. Men rạn, men tro hay men lam đều là cách người làng ghi một mùa lửa lên bề mặt gốm',
     image: image(
       'story/men',
       704,

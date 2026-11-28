@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   HeadContent,
   Link,
@@ -5,6 +6,7 @@ import {
   Scripts,
   createRootRoute,
   useLocation,
+  useNavigate,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
@@ -23,6 +25,20 @@ import stylesheet from '../styles.css?url'
 const NO_SCRIPT_CSS =
   '[data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}'
 
+const legacyHomeSections = new Map([
+  ['cau-chuyen', 'story'],
+  ['trien-lam', 'exhibition'],
+  ['nghe-nhan', 'artisans'],
+  ['ban-do', 'map'],
+  ['dat-hang', 'custom-orders'],
+])
+
+const legacyWorkshopSections = new Map([
+  ['ho-so', 'profile'],
+  ['san-pham', 'products'],
+  ['bao-gia', 'quotes'],
+])
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -32,7 +48,7 @@ export const Route = createRootRoute({
       {
         name: 'description',
         content:
-          'Từ đất làng, thành câu chuyện. Khám phá tác phẩm gốm, người làm nghề, hành trình của từng mẻ gốm và bản đồ xưởng ở Bát Tràng.',
+          'Từ đất làng, thành câu chuyện. Khám phá tác phẩm gốm, người làm nghề, hành trình của từng mẻ gốm và bản đồ xưởng ở Bát Tràng',
       },
       { name: 'theme-color', content: '#F4EFE6' },
     ],
@@ -63,6 +79,18 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const reduced = useReducedMotion()
+  const navigate = useNavigate()
+  const section = useLocation({
+    select: ({ pathname, hash }) => {
+      if (/^\/home\/?$/.test(pathname)) return legacyHomeSections.get(hash)
+      if (/^\/artisan\/?$/.test(pathname))
+        return legacyWorkshopSections.get(hash)
+    },
+  })
+  useEffect(() => {
+    if (section) void navigate({ hash: section, search: true, replace: true })
+  }, [navigate, section])
+
   const buyerAccountPage = useLocation({
     select: ({ pathname }) => /^\/account\/?$/.test(pathname),
   })
@@ -100,7 +128,7 @@ function NotFound() {
     <div className="not-found shell">
       <p className="eyebrow">Lỗi 404</p>
       <h1>Không tìm thấy trang</h1>
-      <p>Trang bạn tìm có thể đã được chuyển hoặc không còn tồn tại.</p>
+      <p>Trang bạn tìm có thể đã được chuyển hoặc không còn tồn tại</p>
       <Link className="btn btn--primary" to="/home">
         Về trang chủ
       </Link>

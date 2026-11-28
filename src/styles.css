@@ -445,6 +445,7 @@ html.motion {
 
 /* ---------- Header ---------- */
 .site-header {
+  --site-nav-gap: 36px;
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
@@ -485,7 +486,7 @@ html.motion {
 }
 .site-nav {
   display: none;
-  gap: 36px;
+  gap: var(--site-nav-gap);
 }
 .site-nav a {
   position: relative;
@@ -528,6 +529,24 @@ html.motion {
 .site-header__account a:hover {
   text-decoration: underline;
 }
+.site-header__account .btn {
+  padding-inline: 12px;
+  font-size: inherit;
+}
+.site-header__signed-in-actions {
+  position: relative;
+  display: none;
+}
+.site-header__signed-in-actions .form-alert {
+  position: absolute;
+  inset: 100% 0 auto auto;
+  width: max-content;
+  max-width: 16rem;
+  white-space: normal;
+}
+.site-header.is-menu-open .site-header__account-shortcut {
+  visibility: hidden;
+}
 .menu-toggle {
   display: inline-flex;
   align-items: center;
@@ -569,7 +588,7 @@ html.motion {
   padding-top: calc(var(--header-h) + 32px);
   padding-bottom: 40px;
 }
-.menu__nav a {
+.menu__nav ul a {
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -592,6 +611,13 @@ html.motion {
   font-size: 0.8125rem;
   opacity: 0.9;
 }
+.menu__account {
+  flex-wrap: wrap;
+}
+.menu__account .form-alert {
+  flex-basis: 100%;
+  white-space: normal;
+}
 @media (min-width: 64rem) {
   .site-nav {
     display: flex;
@@ -599,6 +625,14 @@ html.motion {
   .site-header__cta {
     display: inline-flex;
   }
+  .site-header__signed-in-actions {
+    display: flex;
+  }
+  .site-header__bar:has(.site-header__artisan-actions),
+  .site-header__artisan-actions {
+    gap: var(--site-nav-gap);
+  }
+  .site-header__account-shortcut,
   .menu-toggle,
   .menu {
     display: none;

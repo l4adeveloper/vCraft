@@ -1,5 +1,4 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { SignOutButton } from '#/components/account/SignOutButton'
 import { BuyerQuotation } from '#/components/quotation/QuotationCards'
 import { accountPage } from '#/lib/account'
 import { getBuyerDashboard } from '#/server/account'
@@ -65,12 +64,11 @@ function Account() {
             ))}
           </div>
         ) : (
-          <p>Chưa có yêu cầu báo giá nào được gửi từ tài khoản này.</p>
+          <p>Chưa có yêu cầu báo giá nào được gửi từ tài khoản này</p>
         )}
       </section>
       <div className="account-panel__actions">
         <Link to="/home">Về trang triển lãm</Link>
-        <SignOutButton />
       </div>
     </div>
   )

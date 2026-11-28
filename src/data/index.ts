@@ -21,7 +21,7 @@ export { batches, featuredBatchId } from './batches'
 export { photoUrl, hasPhoto } from './images'
 
 export const DEMO_NOTICE =
-  'Dữ liệu minh họa: tên xưởng, nghệ nhân, câu chuyện, giá và mã lô trên trang này được tạo để trình diễn, chưa qua xác minh của Ban quản lý làng nghề.'
+  'Dữ liệu minh họa: tên xưởng, nghệ nhân, câu chuyện, giá và mã lô trên trang này được tạo để trình diễn, chưa qua xác minh của Ban quản lý làng nghề'
 
 function index<T extends { id: string }>(items: Array<T>): Map<string, T> {
   return new Map(items.map((item) => [item.id, item]))

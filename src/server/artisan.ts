@@ -4,6 +4,7 @@ import {
   getArtisanProducts,
   getPublicArtisanProduct,
   getPublicArtisanProducts,
+  getPublicWorkshopLocations,
   getWorkshopProfile,
 } from './artisan-store'
 import { currentAccount } from './auth'
@@ -42,8 +43,17 @@ export const getArtisanDashboard = createServerFn().handler(async () => {
   }
 })
 
-export const listPublishedProducts = createServerFn().handler(
-  getPublicArtisanProducts,
+export const listPublishedProducts = createServerFn()
+  .validator((id: string | undefined) =>
+    id === undefined || typeof id === 'string' ? id : '',
+  )
+  .handler(({ data }) => getPublicArtisanProducts(data))
+
+export const listPublicWorkshopLocations = createServerFn().handler(
+  async () => {
+    setResponseHeader('Cache-Control', 'no-store')
+    return getPublicWorkshopLocations()
+  },
 )
 
 export const readPublishedProduct = createServerFn()

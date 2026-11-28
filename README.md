@@ -55,7 +55,11 @@ Run `npm run db:migrate` when upgrading an existing installation to enable artis
 
 On `/signup`, choose `Khách hàng` (customer) or `Nghệ nhân` (artisan), then complete the registration form. Signup signs you in automatically. `/login` accepts all account roles. Customers go to `/account`, artisans to `/artisan`, and admins to `/admin`.
 
-Artisans save their workshop profile in `/artisan`, then publish products with dated production journals in `/san-pham`. Use public HTTPS links for workshop and product photos. Workshop information and certificate details are provided by the artisan.
+Artisans save their workshop profile in `/artisan`, then publish products with dated production journals in `/products`. Use public HTTPS links for workshop and product photos. Workshop information and certificate details are provided by the artisan.
+
+In **Hồ sơ xưởng**, approved artisans can select a suggested address or drop a pin on the map. **Lưu hồ sơ xưởng** publishes the selected location on the homepage map. Run `npm run db:migrate` to add location and visiting-hour fields to existing workshop profiles.
+
+Use **Giờ đón khách** in the same profile to set visiting days and hours, or choose **Chỉ đón khách theo hẹn**. The homepage map displays the saved hours and uses Vietnam time for its open-now filter.
 
 Signed-in customers can write a quote request from `/account`. An unsent draft stays in the browser. Sending the request delivers it directly to every approved artisan account, including artisans without a workshop profile. An artisan can offer the proposed unit price and completion date, revise them, or decline. Declined requests can be hidden from the artisan's inbox and restored while bidding remains open. The buyer can accept one offer in `/account`, and the selected artisan updates the order to in production and then delivered. The admin allocation editor still handles earlier requests.
 
@@ -65,7 +69,7 @@ Signed-in customers can write a quote request from `/account`. An unsent draft s
 
 New artisan registrations wait for approval. In `/admin`, open **Hộ gia đình** and verify that the applicant is a local craft household before approving the account. Approval grants workshop access and makes its listings eligible for public display. Accounts created before the approval workflow also start in **Chờ duyệt** when migrating.
 
-In **Tin cộng đồng**, save or publish notices about material prices, power outages, and support policies. Published notices appear at `/tin-cong-dong`. **Yêu cầu báo giá** contains the existing wholesale allocation workflow.
+In **Tin cộng đồng**, save or publish notices about material prices, power outages, and support policies. Published notices appear at `/community-news`. **Yêu cầu báo giá** contains the existing wholesale allocation workflow.
 
 Create an admin from the repository root. In Bash, enter a password of at least 15 characters when prompted.
 
@@ -92,6 +96,8 @@ The import preserves admin password hashes, quote IDs, statuses, and workshop al
 ### Production configuration
 
 Set `DATABASE_URL` in the Node server environment and run `npm run db:migrate` with a role that can create tables in the target schema. The server uses PostgreSQL for accounts, sessions, and quote requests. Serve the app over HTTPS for production session cookies. If a reverse proxy changes the request origin seen by Node, set `VCRAFT_ORIGIN` to the public origin, such as `https://vcraft.example.com`, without a trailing slash.
+
+Address suggestions use Photon with OpenStreetMap data. The default Photon demo endpoint is for light traffic. Set `VCRAFT_GEOCODER_URL` to a private Photon `/api/` endpoint for higher traffic.
 
 ## Server features
 
