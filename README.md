@@ -55,7 +55,13 @@ Run `npm run db:migrate` when upgrading an existing installation to enable artis
 
 On `/signup`, choose `Khách hàng` (customer) or `Nghệ nhân` (artisan), then complete the registration form. Signup signs you in automatically. `/login` accepts all account roles. Customers go to `/account`, artisans to `/artisan`, and admins to `/admin`.
 
-Artisans save their workshop profile in `/artisan`, then publish products with dated production journals in `/products`. Use public HTTPS links for workshop and product photos. Workshop information and certificate details are provided by the artisan.
+Artisans save their workshop profile in `/artisan`, create production batches, then publish products in `/products`. Use public HTTPS links for workshop, product and milestone photos. Workshop information and certificate details are provided by the artisan.
+
+### Production batches and QR codes
+
+A production batch holds the production journal: an ordered list of milestones, each with a stage, a date, a note and up to four proof photos. Every product belongs to one batch, so products from the same batch share one journal and one QR code. Each batch gets a public code such as `LO-7K3M9Q2X` and a page at `/batches/LO-7K3M9Q2X` that tells the batch's story from the first milestone. The server generates the QR code (SVG) for that page; artisans download it from `/artisan` to print on labels.
+
+The QR code encodes an absolute address. Set `VCRAFT_ORIGIN` to the public site address (for example `https://vcraft.example.com`) so printed codes open from a phone; otherwise the address comes from the incoming request, which is `localhost` during local development. Migration `010-production-batches.sql` moves each existing product's journal into its own batch, so run `npm run db:migrate` when upgrading.
 
 In **Hồ sơ xưởng**, approved artisans can select a suggested address or drop a pin on the map. **Lưu hồ sơ xưởng** publishes the selected location on the homepage map. Run `npm run db:migrate` to add location and visiting-hour fields to existing workshop profiles.
 

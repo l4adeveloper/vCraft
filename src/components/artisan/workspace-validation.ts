@@ -1,5 +1,6 @@
 import {
   MAX_IMAGE_URL_LENGTH,
+  MAX_MILESTONE_PHOTOS,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_PHOTOS,
   parseHttpsImageUrl,
@@ -31,8 +32,15 @@ export function readWorkshopOpeningHours(
   }
 }
 
-function fieldError(field: HTMLInputElement | HTMLTextAreaElement) {
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+
+function fieldError(field: Control) {
   const value = field.value.trim()
+  if (field instanceof HTMLSelectElement) {
+    return field.required && !value
+      ? 'Chọn lô sản xuất của sản phẩm'
+      : undefined
+  }
   if (field.type === 'date') {
     if (field.validity.badInput || (value && !isValidDate(value)))
       return 'Chọn ngày hợp lệ trong lịch'
@@ -53,10 +61,13 @@ function fieldError(field: HTMLInputElement | HTMLTextAreaElement) {
     return
   }
 
-  if (field.name === 'photos') {
+  // "photos" là ảnh xưởng; "photos-…" là ảnh minh chứng của một mốc trong lô.
+  if (field.name === 'photos' || field.name.startsWith('photos-')) {
+    const limit =
+      field.name === 'photos' ? MAX_WORKSHOP_PHOTOS : MAX_MILESTONE_PHOTOS
     const urls = workshopPhotoUrls(value)
-    if (urls.length > MAX_WORKSHOP_PHOTOS)
-      return `Chỉ nhập tối đa ${MAX_WORKSHOP_PHOTOS} đường dẫn ảnh, mỗi đường dẫn một dòng`
+    if (urls.length > limit)
+      return `Chỉ nhập tối đa ${limit} đường dẫn ảnh, mỗi đường dẫn một dòng`
     if (urls.some((url) => !parseHttpsImageUrl(url)))
       return `${imageUrlHelp}. Mỗi đường dẫn một dòng`
     return
@@ -78,12 +89,14 @@ function fieldError(field: HTMLInputElement | HTMLTextAreaElement) {
 
 export function validateWorkspaceForm(form: HTMLFormElement) {
   const errors: WorkspaceErrors = {}
-  let firstInvalid: HTMLInputElement | HTMLTextAreaElement | undefined
+  let firstInvalid: Control | undefined
   let previousDate = ''
 
   for (const field of form.elements) {
     if (!(
-      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement ||
+      field instanceof HTMLSelectElement
     ))
       continue
     if (!field.name || !field.willValidate) continue

@@ -25,6 +25,7 @@ import { Route as ApiAuthRouteImport } from './routes/api/auth'
 import { Route as ApiQuotationRouteImport } from './routes/api/quotation'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
+import { Route as BatchesCodeRouteImport } from './routes/batches.$code'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
 import { Route as ProductsIdRouteImport } from './routes/products_.$id'
 import { Route as SanPhamIdRouteImport } from './routes/san-pham_.$id'
@@ -109,6 +110,11 @@ const ApiSignupRoute = ApiSignupRouteImport.update({
   path: '/api/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BatchesCodeRoute = BatchesCodeRouteImport.update({
+  id: '/batches/$code',
+  path: '/batches/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HomeIndexRoute = HomeIndexRouteImport.update({
   id: '/home/',
   path: '/home/',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home': typeof HomeIndexRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/batches/$code': typeof BatchesCodeRoute
   '/products_/$id': typeof ProductsIdRoute
   '/san-pham_/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
     | '/home/'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
     | '/home'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/batches/$code'
     | '/products_/$id'
     | '/san-pham_/$id'
     | '/home/'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   ApiQuotationRoute: typeof ApiQuotationRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSignupRoute: typeof ApiSignupRoute
+  BatchesCodeRoute: typeof BatchesCodeRoute
   ProductsIdRoute: typeof ProductsIdRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
   HomeIndexRoute: typeof HomeIndexRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/batches/$code': {
+      id: '/batches/$code'
+      path: '/batches/$code'
+      fullPath: '/batches/$code'
+      preLoaderRoute: typeof BatchesCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/home/': {
       id: '/home/'
       path: '/home'
@@ -432,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuotationRoute: ApiQuotationRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   ApiSignupRoute: ApiSignupRoute,
+  BatchesCodeRoute: BatchesCodeRoute,
   ProductsIdRoute: ProductsIdRoute,
   SanPhamIdRoute: SanPhamIdRoute,
   HomeIndexRoute: HomeIndexRoute,

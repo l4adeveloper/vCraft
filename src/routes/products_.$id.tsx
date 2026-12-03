@@ -1,10 +1,12 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { PRODUCTION_STAGES } from '#/lib/artisan'
-import { formatDate, formatPrice } from '#/lib/format'
+import { BatchQr } from '#/components/batch/BatchQr'
+import { BatchTimeline } from '#/components/batch/BatchTimeline'
+import { formatPrice } from '#/lib/format'
 import { readPublishedProduct } from '#/server/artisan'
 import { useExplore } from '#/state/explore'
 import { useSessionRole } from '#/state/session'
 import './artisan-catalog.css'
+import './batch.css'
 
 export const Route = createFileRoute('/products_/$id')({
   loader: async ({ params }) => {
@@ -26,7 +28,7 @@ export const Route = createFileRoute('/products_/$id')({
 
 function PublishedProduct() {
   const product = Route.useLoaderData()
-  const { workshop } = product
+  const { workshop, batch } = product
   const { open } = useExplore()
   const isBuyer = useSessionRole() === 'customer'
 
@@ -69,16 +71,23 @@ function PublishedProduct() {
       <div className="published-product__details">
         <section className="published-product__panel">
           <h2>Nhật ký sản xuất</h2>
-          <p className="published-product__note">Nhật ký do xưởng cung cấp</p>
-          <ol className="published-product__timeline">
-            {product.journal.map((entry, index) => (
-              <li key={PRODUCTION_STAGES[index]}>
-                <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-                <h3>{PRODUCTION_STAGES[index]}</h3>
-                {entry.note && <p>{entry.note}</p>}
-              </li>
-            ))}
-          </ol>
+          <p className="published-product__note">
+            Mã lô {batch.code} · {batch.name}. Nhật ký do xưởng cung cấp và dùng
+            chung cho mọi sản phẩm cùng lô
+          </p>
+          <div className="product-batch">
+            <BatchQr
+              code={batch.code}
+              url={batch.url}
+              qrSvg={batch.qrSvg}
+              name={batch.name}
+              className="batch-qr--compact"
+            />
+            <Link to="/batches/$code" params={{ code: batch.code }}>
+              Xem toàn bộ hành trình của lô
+            </Link>
+          </div>
+          <BatchTimeline journal={batch.journal} batchName={batch.name} />
         </section>
         <section className="published-product__panel">
           <h2>Hồ sơ {workshop.name}</h2>

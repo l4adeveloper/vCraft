@@ -1,25 +1,36 @@
 import {
+  MAX_BATCH_MILESTONES,
+  MAX_MILESTONE_NOTE_LENGTH,
+  MAX_MILESTONE_PHOTOS,
+  MAX_STAGE_LENGTH,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_ADDRESS_LENGTH,
   MAX_WORKSHOP_PHOTOS,
-  PRODUCTION_STAGES,
+  normalizeBatchCode,
   parseHttpsImageUrl,
 } from '#/lib/artisan'
 import { isoDate, isValidDate } from '#/lib/quote'
 import { isMapPosition } from '#/lib/village-map'
 import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
+import { withQr } from './batch-qr'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import type {
   ArtisanProduct,
-  JournalEntry,
+  BatchMilestone,
+  ProductionBatch,
   PublicArtisanProduct,
+  PublicBatch,
   PublicWorkshopLocation,
   WorkshopProfile,
 } from '#/lib/artisan'
 
 const PRODUCT_FIELDS =
-  'id, name, description, price, photo_url AS "photoUrl", journal'
+  'id, name, description, price, photo_url AS "photoUrl", batch_id AS "batchId"'
+const PUBLIC_WORKSHOP = `jsonb_build_object('id', w.id, 'name', w.name, 'history', w.history,
+  'photoUrls', w.photo_urls, 'certificates', w.certificates) AS workshop`
+/** Bảng chữ Crockford Base32: bỏ I, L, O, U để mã dễ đọc và gõ lại. */
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const OPENING_HOURS_FIELDS = `CASE WHEN w.visit_days IS NOT NULL OR w.appointment_only
   THEN jsonb_build_object(
     'days', COALESCE(w.visit_days, '{}'::SMALLINT[]),
@@ -94,18 +105,138 @@ export async function getPublicArtisanProducts(workshopId?: string) {
   return { workshopName, products: rows.filter((row) => row.id !== null) }
 }
 
-export async function getPublicArtisanProduct(id: string) {
+export async function getPublicArtisanProduct(
+  id: string,
+): Promise<PublicArtisanProduct | null> {
   if (!UUID_V4.test(id)) return null
-  const { rows } = await database().query<PublicArtisanProduct>(
-    `SELECT p.id, p.name, p.description, p.price, p.photo_url AS "photoUrl", p.journal,
-            jsonb_build_object('id', w.id, 'name', w.name, 'history', w.history,
-              'photoUrls', w.photo_urls, 'certificates', w.certificates) AS workshop
+  const { rows } = await database().query<
+    Omit<PublicArtisanProduct, 'batch'> & {
+      batch: Pick<ProductionBatch, 'code' | 'name' | 'journal'>
+    }
+  >(
+    `SELECT p.id, p.name, p.description, p.price, p.photo_url AS "photoUrl",
+            jsonb_build_object('code', b.code, 'name', b.name, 'journal', b.journal) AS batch,
+            ${PUBLIC_WORKSHOP}
      FROM artisan_products p JOIN artisan_workshops w ON w.id = p.workshop_id
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+     JOIN production_batches b ON b.id = p.batch_id
      WHERE p.id = $1`,
     [id],
   )
-  return rows.at(0) ?? null
+  const product = rows.at(0)
+  return product ? { ...product, batch: await withQr(product.batch) } : null
+}
+
+export async function getArtisanBatches(workshopId: string) {
+  const { rows } = await database().query<ProductionBatch>(
+    `SELECT b.id, b.code, b.name, b.journal, COUNT(p.id)::int AS "productCount"
+     FROM production_batches b LEFT JOIN artisan_products p ON p.batch_id = b.id
+     WHERE b.workshop_id = $1
+     GROUP BY b.id ORDER BY b.created_at DESC, b.id DESC`,
+    [workshopId],
+  )
+  return Promise.all(rows.map(withQr))
+}
+
+/** Trang công khai của lô; chỉ hiển thị lô của xưởng đã được duyệt. */
+export async function getPublicBatch(
+  value: string,
+): Promise<PublicBatch | null> {
+  const code = normalizeBatchCode(value)
+  if (!code) return null
+  const { rows } = await database().query<Omit<PublicBatch, 'url' | 'qrSvg'>>(
+    `SELECT b.code, b.name, b.journal,
+            to_char(b.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS "createdAt",
+            ${PUBLIC_WORKSHOP},
+            COALESCE((
+              SELECT jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'price', p.price,
+                       'photoUrl', p.photo_url) ORDER BY p.created_at DESC, p.id DESC)
+              FROM artisan_products p WHERE p.batch_id = b.id
+            ), '[]'::jsonb) AS products
+     FROM production_batches b JOIN artisan_workshops w ON w.id = b.workshop_id
+     JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+     WHERE b.code = $1`,
+    [code],
+  )
+  const batch = rows.at(0)
+  return batch ? withQr(batch) : null
+}
+
+/** Kiểm tra danh sách mốc: 1–12 mốc, ngày không lùi và không quá hôm nay. */
+function parseBatchJournal(value: unknown): Array<BatchMilestone> | null {
+  if (
+    !Array.isArray(value) ||
+    value.length < 1 ||
+    value.length > MAX_BATCH_MILESTONES
+  )
+    return null
+  const today = isoDate(0)
+  const milestones: Array<BatchMilestone> = []
+  for (const entry of value as Array<unknown>) {
+    if (
+      !record(entry) ||
+      typeof entry.date !== 'string' ||
+      !isValidDate(entry.date) ||
+      entry.date < '0001-01-01' ||
+      entry.date > today ||
+      entry.date < (milestones.at(-1)?.date ?? '') ||
+      !Array.isArray(entry.photoUrls) ||
+      entry.photoUrls.length > MAX_MILESTONE_PHOTOS
+    )
+      return null
+    const stage = cleanText(entry.stage, 1, MAX_STAGE_LENGTH)
+    const note = cleanText(entry.note, 0, MAX_MILESTONE_NOTE_LENGTH)
+    const photoUrls = (entry.photoUrls as Array<unknown>).map(
+      parseHttpsImageUrl,
+    )
+    if (stage === null || note === null || photoUrls.some((url) => !url))
+      return null
+    milestones.push({
+      stage,
+      date: entry.date,
+      note,
+      photoUrls: photoUrls as Array<string>,
+    })
+  }
+  return milestones
+}
+
+function newBatchCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8))
+  return `LO-${Array.from(bytes, (byte) => CODE_ALPHABET[byte % 32]).join('')}`
+}
+
+export async function saveProductionBatch(email: string, value: unknown) {
+  if (!record(value)) return 400
+  const { id } = value
+  const name = cleanText(value.name, 2, 120)
+  const journal = parseBatchJournal(value.journal)
+  if (typeof id !== 'string' || !UUID_V4.test(id) || !name || !journal)
+    return 400
+
+  // Mã lô được sinh một lần khi tạo; trùng mã (rất hiếm) thì sinh lại.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const result = await database().query(
+        `INSERT INTO production_batches (id, workshop_id, code, name, journal)
+         SELECT $1::uuid, w.id, $2, $3, $4::jsonb FROM artisan_workshops w
+         JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+         WHERE w.account_email = $5
+         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, journal = EXCLUDED.journal,
+           updated_at = CURRENT_TIMESTAMP
+         WHERE production_batches.workshop_id = EXCLUDED.workshop_id`,
+        [id, newBatchCode(), name, JSON.stringify(journal), email],
+      )
+      return result.rowCount ? 200 : 403
+    } catch (error) {
+      const duplicateCode =
+        record(error) &&
+        error.code === '23505' &&
+        error.constraint === 'production_batches_code_key'
+      if (!duplicateCode) throw error
+    }
+  }
+  return 503
 }
 
 export async function saveWorkshopProfile(email: string, value: unknown) {
@@ -179,48 +310,33 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
 
 export async function saveArtisanProduct(email: string, value: unknown) {
   if (!record(value)) return 400
-  const { id, price, journal } = value
+  const { id, price, batchId } = value
   const name = cleanText(value.name, 2, 120)
   const description = cleanText(value.description, 1, 1200)
   const photoUrl = parseHttpsImageUrl(value.photoUrl)
   if (
     typeof id !== 'string' ||
     !UUID_V4.test(id) ||
+    typeof batchId !== 'string' ||
+    !UUID_V4.test(batchId) ||
     !unitPrice(price) ||
     !name ||
     !description ||
-    !photoUrl ||
-    !Array.isArray(journal) ||
-    journal.length !== PRODUCTION_STAGES.length
+    !photoUrl
   )
     return 400
 
-  const entries: Array<JournalEntry> = []
-  const today = isoDate(0)
-  for (const entry of journal as Array<unknown>) {
-    if (
-      !record(entry) ||
-      typeof entry.date !== 'string' ||
-      !isValidDate(entry.date) ||
-      entry.date < '0001-01-01' ||
-      entry.date > today ||
-      entry.date < (entries.at(-1)?.date ?? '')
-    )
-      return 400
-    const note = cleanText(entry.note, 0, 400)
-    if (note === null) return 400
-    entries.push({ date: entry.date, note })
-  }
-
+  // Lô phải thuộc chính xưởng của nghệ nhân đang đăng sản phẩm.
   const result = await database().query(
-    `INSERT INTO artisan_products (id, workshop_id, name, description, price, photo_url, journal)
-     SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, $6::jsonb FROM artisan_workshops w
+    `INSERT INTO artisan_products (id, workshop_id, name, description, price, photo_url, batch_id)
+     SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, b.id FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+     JOIN production_batches b ON b.id = $6::uuid AND b.workshop_id = w.id
      WHERE w.account_email = $7
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
-       price = EXCLUDED.price, photo_url = EXCLUDED.photo_url, journal = EXCLUDED.journal
+       price = EXCLUDED.price, photo_url = EXCLUDED.photo_url, batch_id = EXCLUDED.batch_id
      WHERE artisan_products.workshop_id = EXCLUDED.workshop_id`,
-    [id, name, description, price, photoUrl, JSON.stringify(entries), email],
+    [id, name, description, price, photoUrl, batchId, email],
   )
   return result.rowCount ? 200 : 403
 }

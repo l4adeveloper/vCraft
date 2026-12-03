@@ -60,9 +60,42 @@ export interface WorkshopProfile {
   openingHours: WorkshopOpeningHours | null
 }
 
-export interface JournalEntry {
+/* ---------- Lô sản xuất và truy xuất nguồn gốc ---------- */
+
+export const MAX_BATCH_MILESTONES = 12
+export const MAX_MILESTONE_PHOTOS = 4
+export const MAX_STAGE_LENGTH = 80
+export const MAX_MILESTONE_NOTE_LENGTH = 400
+
+/** Mã công khai của lô: "LO-" và 8 ký tự Crockford Base32 (không có I, L, O, U). */
+export const BATCH_CODE_PATTERN = /^LO-[0-9A-HJKMNP-TV-Z]{8}$/
+
+export function normalizeBatchCode(value: unknown) {
+  if (typeof value !== 'string') return null
+  const code = value.trim().toUpperCase()
+  return BATCH_CODE_PATTERN.test(code) ? code : null
+}
+
+/** Một mốc trong vòng đời của lô: công đoạn, ngày làm và ảnh minh chứng. */
+export interface BatchMilestone {
+  stage: string
   date: string
   note: string
+  photoUrls: Array<string>
+}
+
+export interface ProductionBatch {
+  id: string
+  code: string
+  name: string
+  journal: Array<BatchMilestone>
+  productCount: number
+}
+
+/** Lô kèm đường dẫn công khai và mã QR (SVG) trỏ tới đường dẫn đó. */
+export interface BatchWithQr extends ProductionBatch {
+  url: string
+  qrSvg: string
 }
 
 export interface ArtisanProduct {
@@ -71,11 +104,21 @@ export interface ArtisanProduct {
   description: string
   price: number
   photoUrl: string
-  journal: Array<JournalEntry>
+  batchId: string
 }
 
-export interface PublicArtisanProduct extends ArtisanProduct {
-  workshop: Omit<WorkshopProfile, 'location' | 'openingHours'>
+type PublicWorkshop = Omit<WorkshopProfile, 'location' | 'openingHours'>
+
+export interface PublicArtisanProduct extends Omit<ArtisanProduct, 'batchId'> {
+  workshop: PublicWorkshop
+  batch: Pick<BatchWithQr, 'code' | 'name' | 'journal' | 'url' | 'qrSvg'>
+}
+
+/** Trang công khai của một lô, mở khi khách quét mã QR. */
+export interface PublicBatch extends Omit<BatchWithQr, 'id' | 'productCount'> {
+  createdAt: string
+  workshop: PublicWorkshop
+  products: Array<Pick<ArtisanProduct, 'id' | 'name' | 'price' | 'photoUrl'>>
 }
 
 export interface QuoteReply {

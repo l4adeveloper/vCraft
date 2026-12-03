@@ -1,7 +1,11 @@
 import { createContext, useContext, useId, useRef, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import {
+  MAX_BATCH_MILESTONES,
   MAX_IMAGE_URL_LENGTH,
+  MAX_MILESTONE_NOTE_LENGTH,
+  MAX_MILESTONE_PHOTOS,
+  MAX_STAGE_LENGTH,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_PHOTOS,
   PRODUCTION_STAGES,
@@ -18,12 +22,14 @@ import type { WorkspaceErrors } from './workspace-validation'
 import type {
   ArtisanProduct,
   ArtisanQuote,
+  BatchMilestone,
+  ProductionBatch,
   WorkshopProfile,
 } from '#/lib/artisan'
 import type { WorkshopOpeningHours } from '#/lib/workshop-hours'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 
-type Action = 'profile' | 'product' | 'quote'
+type Action = 'profile' | 'batch' | 'product' | 'quote'
 type FormProps = {
   action: Action
   label: string
@@ -44,6 +50,7 @@ type FieldProps = Pick<
   | 'step'
   | 'minLength'
   | 'maxLength'
+  | 'list'
 > & {
   name: string
   label: ReactNode
@@ -304,7 +311,207 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
   )
 }
 
-export function ProductForm({ product }: { product?: ArtisanProduct }) {
+type MilestoneRow = BatchMilestone & { key: number }
+
+function defaultMilestones(): Array<BatchMilestone> {
+  return PRODUCTION_STAGES.map((stage) => ({
+    stage,
+    date: '',
+    note: '',
+    photoUrls: [],
+  }))
+}
+
+/**
+ * Lô sản xuất: tên lô và danh sách mốc theo thứ tự thời gian. Mỗi mốc có công
+ * đoạn, ngày làm, ghi chú và tối đa 4 ảnh minh chứng.
+ */
+export function BatchForm({ batch }: { batch?: ProductionBatch }) {
+  const pendingId = useRef<string | null>(null)
+  const nextKey = useRef(0)
+  const stageList = useId()
+  const toRows = (milestones: Array<BatchMilestone>) =>
+    milestones.map((milestone) => ({ ...milestone, key: nextKey.current++ }))
+  const [rows, setRows] = useState<Array<MilestoneRow>>(() =>
+    toRows(batch?.journal ?? defaultMilestones()),
+  )
+
+  return (
+    <WorkspaceForm
+      action="batch"
+      label={batch ? 'Lưu lô sản xuất' : 'Tạo lô và mã QR'}
+      read={(fields) => ({
+        id: batch?.id ?? (pendingId.current ??= crypto.randomUUID()),
+        name: fields.get('name'),
+        journal: rows.map(({ key }) => ({
+          stage: fields.get(`stage-${key}`),
+          date: fields.get(`date-${key}`),
+          note: fields.get(`note-${key}`),
+          photoUrls: workshopPhotoUrls(
+            String(fields.get(`photos-${key}`) ?? ''),
+          ),
+        })),
+      })}
+      onSaved={(form) => {
+        if (!batch) {
+          pendingId.current = null
+          form.reset()
+          setRows(toRows(defaultMilestones()))
+        }
+      }}
+    >
+      <WorkspaceField
+        name="name"
+        label="Tên lô"
+        defaultValue={batch?.name}
+        required
+        minLength={2}
+        maxLength={120}
+        hint="Ví dụ: Lô bình men lam tháng 11. Mọi sản phẩm cùng lô dùng chung nhật ký và mã QR"
+      />
+      <datalist id={stageList}>
+        {PRODUCTION_STAGES.map((stage) => (
+          <option key={stage} value={stage} />
+        ))}
+      </datalist>
+      <fieldset className="artisan-journal-fields">
+        <legend>Nhật ký sản xuất của lô</legend>
+        <p>
+          Ghi các mốc theo thứ tự thời gian, kèm ảnh minh chứng nếu có. Các mốc
+          có thể diễn ra cùng ngày
+        </p>
+        <ol className="batch-milestones">
+          {rows.map((row, index) => (
+            <li className="batch-milestone" key={row.key}>
+              <div className="batch-milestone__head">
+                <span>Mốc {index + 1}</span>
+                {rows.length > 1 && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      setRows((current) =>
+                        current.filter((item) => item.key !== row.key),
+                      )
+                    }
+                  >
+                    Xóa mốc {index + 1}
+                  </button>
+                )}
+              </div>
+              <div className="artisan-form__pair">
+                <WorkspaceField
+                  name={`stage-${row.key}`}
+                  label="Công đoạn"
+                  list={stageList}
+                  defaultValue={row.stage}
+                  required
+                  maxLength={MAX_STAGE_LENGTH}
+                />
+                <WorkspaceField
+                  name={`date-${row.key}`}
+                  label="Ngày thực hiện"
+                  type="date"
+                  required
+                  min="0001-01-01"
+                  max={isoDate(0)}
+                  defaultValue={row.date}
+                />
+              </div>
+              <WorkspaceField
+                name={`note-${row.key}`}
+                label="Ghi chú"
+                maxLength={MAX_MILESTONE_NOTE_LENGTH}
+                defaultValue={row.note}
+              />
+              <WorkspaceField
+                name={`photos-${row.key}`}
+                label="Ảnh minh chứng"
+                rows={2}
+                defaultValue={row.photoUrls.join('\n')}
+                maxLength={(MAX_IMAGE_URL_LENGTH + 1) * MAX_MILESTONE_PHOTOS}
+                hint={`Không bắt buộc. Tối đa ${MAX_MILESTONE_PHOTOS} đường dẫn ảnh HTTPS, mỗi đường dẫn một dòng`}
+              />
+            </li>
+          ))}
+        </ol>
+        {rows.length < MAX_BATCH_MILESTONES && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--small"
+            onClick={() =>
+              setRows((current) => [
+                ...current,
+                {
+                  stage: '',
+                  date: '',
+                  note: '',
+                  photoUrls: [],
+                  key: nextKey.current++,
+                },
+              ])
+            }
+          >
+            + Thêm mốc
+          </button>
+        )}
+      </fieldset>
+    </WorkspaceForm>
+  )
+}
+
+function BatchSelect({
+  batches,
+  defaultValue,
+}: {
+  batches: Array<ProductionBatch>
+  defaultValue?: string
+}) {
+  const id = useId()
+  const error = useContext(FieldErrors).batchId
+  return (
+    <div className={error ? 'field is-invalid' : 'field'}>
+      <label htmlFor={id}>
+        Lô sản xuất
+        <span className="field__mark" aria-hidden="true">
+          {' '}
+          *
+        </span>
+      </label>
+      <select
+        id={id}
+        name="batchId"
+        required
+        defaultValue={defaultValue ?? ''}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+      >
+        <option value="">Chọn lô</option>
+        {batches.map((batch) => (
+          <option key={batch.id} value={batch.id}>
+            {batch.name} · {batch.code}
+          </option>
+        ))}
+      </select>
+      <small id={`${id}-hint`}>
+        Sản phẩm dùng nhật ký và mã QR của lô đã chọn
+      </small>
+      {error && (
+        <small id={`${id}-error`} className="field__error">
+          {error}
+        </small>
+      )}
+    </div>
+  )
+}
+
+export function ProductForm({
+  product,
+  batches,
+}: {
+  product?: ArtisanProduct
+  batches: Array<ProductionBatch>
+}) {
   const pendingId = useRef<string | null>(null)
 
   return (
@@ -319,10 +526,7 @@ export function ProductForm({ product }: { product?: ArtisanProduct }) {
           description: fields.get('description'),
           price: Number(fields.get('price')),
           photoUrl: fields.get('photoUrl'),
-          journal: PRODUCTION_STAGES.map((_, index) => ({
-            date: fields.get(`date-${index}`),
-            note: fields.get(`note-${index}`),
-          })),
+          batchId: fields.get('batchId'),
         }
       }}
       onSaved={(form) => {
@@ -368,36 +572,12 @@ export function ProductForm({ product }: { product?: ArtisanProduct }) {
         required
         maxLength={1200}
       />
-      <fieldset className="artisan-journal-fields">
-        <legend>Nhật ký sản xuất</legend>
-        <p>
-          Nhập ngày thực hiện theo thứ tự. Các công đoạn có thể diễn ra cùng
-          ngày
-        </p>
-        {PRODUCTION_STAGES.map((stage, index) => (
-          <div className="artisan-stagerow" key={stage}>
-            <WorkspaceField
-              name={`date-${index}`}
-              label={stage}
-              type="date"
-              required
-              min="0001-01-01"
-              max={isoDate(0)}
-              defaultValue={product?.journal[index]?.date}
-            />
-            <WorkspaceField
-              name={`note-${index}`}
-              label={
-                <>
-                  Ghi chú công đoạn <span className="sr-only">{stage}</span>
-                </>
-              }
-              maxLength={400}
-              defaultValue={product?.journal[index]?.note}
-            />
-          </div>
-        ))}
-      </fieldset>
+      <BatchSelect
+        batches={batches}
+        defaultValue={
+          product?.batchId ?? (batches.length === 1 ? batches[0].id : undefined)
+        }
+      />
     </WorkspaceForm>
   )
 }

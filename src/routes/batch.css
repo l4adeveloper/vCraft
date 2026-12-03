@@ -1,0 +1,290 @@
+/* ---------- Lô sản xuất: mã QR, dòng thời gian, trang truy xuất ---------- */
+
+/* Mã QR */
+.batch-qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  text-align: center;
+}
+.batch-qr__image {
+  width: min(100%, 11rem);
+  aspect-ratio: 1;
+}
+.batch-qr__image svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.batch-qr figcaption {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.batch-qr__code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.batch-qr__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+.batch-qr__tools a {
+  color: var(--lam-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.batch-qr--compact {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  text-align: left;
+  padding: 0.75rem;
+}
+.batch-qr--compact .batch-qr__image {
+  width: 6.5rem;
+}
+
+/* Dòng thời gian các mốc */
+.batch-timeline {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.batch-timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-bottom: 1.4rem;
+}
+/* Đường nối giữa các mốc */
+.batch-timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.25rem;
+  bottom: 0;
+  left: calc(1.125rem - 1px);
+  width: 2px;
+  background: var(--sand);
+}
+.batch-timeline__no {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--lam);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.batch-timeline__body time {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.batch-timeline__body h3 {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 550;
+}
+.batch-timeline__body p {
+  margin: 0.3rem 0 0;
+  white-space: pre-wrap;
+}
+.batch-timeline__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.batch-timeline__photos a {
+  display: block;
+  overflow: hidden;
+  border-radius: 0.35rem;
+}
+.batch-timeline__photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--paper-deep);
+  transition: transform var(--dur-swap) var(--ease-out);
+}
+.batch-timeline__photos a:hover img {
+  transform: scale(1.04);
+}
+
+/* Trang sản phẩm: khối mã QR của lô */
+.product-batch {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.product-batch > a,
+.batch-story a {
+  color: var(--lam-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Trang truy xuất nguồn gốc của lô */
+.batch-story {
+  max-width: 74rem;
+  padding-block: 7rem clamp(3rem, 8vw, 6rem);
+}
+.batch-story h1,
+.batch-story h2 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 550;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.batch-story h1 {
+  font-size: var(--text-display);
+  letter-spacing: -0.02em;
+}
+.batch-story h2 {
+  font-size: 1.5rem;
+}
+.batch-story__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+.batch-story__lead {
+  margin: 1rem 0 1.25rem;
+  font-size: var(--text-lead);
+  color: var(--ink-soft);
+}
+.batch-story__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 0 0 1rem;
+  padding-block: 0.9rem;
+  border-block: 1px solid var(--line);
+}
+.batch-story__facts dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.batch-story__facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.batch-story__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: var(--paper-deep);
+}
+.batch-story__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2rem);
+  align-items: start;
+}
+.batch-story__side {
+  display: grid;
+  gap: 1.25rem;
+}
+.batch-story__side p {
+  white-space: pre-wrap;
+}
+.batch-story__products,
+.batch-story__workshop {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+}
+.batch-story__products h2,
+.batch-story__workshop h2 {
+  margin-bottom: 1rem;
+}
+.batch-story__products h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 550;
+}
+
+@media (min-width: 48rem) {
+  .batch-story__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .batch-story__grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .batch-story__side {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+  }
+}
+
+/* Khu nghệ nhân: biên tập lô và các mốc */
+.batch-editor {
+  display: grid;
+  gap: 1.25rem;
+}
+.batch-milestones {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.batch-milestone {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #fff;
+}
+.batch-milestone__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 600;
+}
+.batch-milestone__head .text-button {
+  min-height: 36px;
+  color: var(--clay-deep);
+  font-weight: 500;
+}
+@media (min-width: 48rem) {
+  .batch-editor {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 40rem) {
+  .batch-milestone .artisan-form__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

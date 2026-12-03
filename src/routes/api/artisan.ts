@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import {
   saveArtisanProduct,
+  saveProductionBatch,
   saveQuoteReply,
   saveWorkshopProfile,
 } from '#/server/artisan-store'
@@ -26,6 +27,8 @@ export const Route = createFileRoute('/api/artisan')({
             return reply({}, await saveWorkshopProfile(account.email, data))
           case 'search-location':
             return searchWorkshopLocations(data)
+          case 'batch':
+            return reply({}, await saveProductionBatch(account.email, data))
           case 'product':
             return reply({}, await saveArtisanProduct(account.email, data))
           case 'quote':

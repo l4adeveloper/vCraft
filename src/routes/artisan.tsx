@@ -2,16 +2,19 @@ import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
 import { ArtisanQuotation } from '#/components/quotation/QuotationCards'
 import {
+  BatchForm,
   ProductForm,
   ProfileForm,
   ReplyForm,
 } from '#/components/artisan/WorkspaceForms'
+import { BatchQr } from '#/components/batch/BatchQr'
 import { QUOTE_STATUSES } from '#/data/types'
 import { accountPage } from '#/lib/account'
 import { formatDate, formatNumber, formatPrice } from '#/lib/format'
 import { getArtisanDashboard } from '#/server/artisan'
 import type { ArtisanQuote } from '#/lib/artisan'
 import './artisan.css'
+import './batch.css'
 
 export const Route = createFileRoute('/artisan')({
   loader: async () => {
@@ -35,8 +38,9 @@ export const Route = createFileRoute('/artisan')({
 })
 
 function ArtisanWorkspace() {
-  const { account, profile, products, quotes, invitations } =
+  const { account, profile, products, batches, quotes, invitations } =
     Route.useLoaderData()
+  const batchById = new Map(batches.map((batch) => [batch.id, batch]))
   const activeInvitations = invitations.filter((quote) => !quote.hidden)
   const hiddenInvitations = invitations.filter((quote) => quote.hidden)
   return (
@@ -70,6 +74,9 @@ function ArtisanWorkspace() {
         <div className="artisan-layout">
           <nav className="artisan-nav" aria-label="Quản lý xưởng">
             <a href="#profile">Hồ sơ xưởng</a>
+            <a href="#batches">
+              Lô sản xuất <span>{formatNumber(batches.length)}</span>
+            </a>
             <a href="#products">
               Sản phẩm <span>{formatNumber(products.length)}</span>
             </a>
@@ -94,6 +101,61 @@ function ArtisanWorkspace() {
             </section>
             <section
               className="artisan-panel"
+              id="batches"
+              aria-labelledby="batches-title"
+            >
+              <header>
+                <h2 id="batches-title">Lô sản xuất</h2>
+                <p>
+                  Ghi nhật ký từng lô kèm ảnh minh chứng. Mỗi lô có một mã QR
+                  dán lên sản phẩm; khách quét để xem toàn bộ quá trình làm ra
+                  lô đó
+                </p>
+              </header>
+              {batches.length > 0 && (
+                <div className="admin-quotes">
+                  {batches.map((batch) => (
+                    <details className="admin-quote" key={batch.id}>
+                      <summary>
+                        <span>
+                          <strong>{batch.name}</strong>
+                          <span>
+                            {batch.code} · {formatNumber(batch.journal.length)}{' '}
+                            mốc · {formatNumber(batch.productCount)} sản phẩm
+                          </span>
+                        </span>
+                      </summary>
+                      <div className="admin-quote__body batch-editor">
+                        <BatchQr
+                          code={batch.code}
+                          url={batch.url}
+                          qrSvg={batch.qrSvg}
+                          name={batch.name}
+                          tools
+                        />
+                        <BatchForm batch={batch} />
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              )}
+              {profile ? (
+                <details className="admin-quote" open={batches.length === 0}>
+                  <summary>
+                    <span>
+                      <strong>Tạo lô sản xuất mới</strong>
+                    </span>
+                  </summary>
+                  <div className="admin-quote__body">
+                    <BatchForm />
+                  </div>
+                </details>
+              ) : (
+                <p className="notice">Lưu hồ sơ xưởng để tạo lô sản xuất</p>
+              )}
+            </section>
+            <section
+              className="artisan-panel"
               id="products"
               aria-labelledby="products-title"
             >
@@ -107,7 +169,11 @@ function ArtisanWorkspace() {
                       <summary>
                         <span>
                           <strong>{product.name}</strong>
-                          <span>{formatPrice(product.price)}</span>
+                          <span>
+                            {formatPrice(product.price)}
+                            {batchById.has(product.batchId) &&
+                              ` · Lô ${batchById.get(product.batchId)?.code}`}
+                          </span>
                         </span>
                         <span className="admin-status admin-status--completed">
                           Đã đăng
@@ -119,13 +185,20 @@ function ArtisanWorkspace() {
                             Xem trang sản phẩm
                           </Link>
                         </p>
-                        <ProductForm product={product} />
+                        <ProductForm product={product} batches={batches} />
                       </div>
                     </details>
                   ))}
                 </div>
               )}
-              {profile ? (
+              {!profile ? (
+                <p className="notice">Lưu hồ sơ xưởng để đăng sản phẩm</p>
+              ) : batches.length === 0 ? (
+                <p className="notice">
+                  Tạo một <a href="#batches">lô sản xuất</a> trước khi đăng sản
+                  phẩm. Sản phẩm dùng nhật ký và mã QR của lô
+                </p>
+              ) : (
                 <details className="admin-quote" open={products.length === 0}>
                   <summary>
                     <span>
@@ -133,11 +206,9 @@ function ArtisanWorkspace() {
                     </span>
                   </summary>
                   <div className="admin-quote__body">
-                    <ProductForm />
+                    <ProductForm batches={batches} />
                   </div>
                 </details>
-              ) : (
-                <p className="notice">Lưu hồ sơ xưởng để đăng sản phẩm</p>
               )}
             </section>
             <section

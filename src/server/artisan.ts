@@ -1,9 +1,11 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import {
+  getArtisanBatches,
   getArtisanProducts,
   getPublicArtisanProduct,
   getPublicArtisanProducts,
+  getPublicBatch,
   getPublicWorkshopLocations,
   getWorkshopProfile,
 } from './artisan-store'
@@ -20,6 +22,7 @@ export const getArtisanDashboard = createServerFn().handler(async () => {
       account,
       profile: null,
       products: [],
+      batches: [],
       quotes: [],
       invitations: [],
     }
@@ -27,17 +30,19 @@ export const getArtisanDashboard = createServerFn().handler(async () => {
     getWorkshopProfile(account.email),
     getArtisanInvitations(account.email),
   ])
-  const [products, quotes] = profile
+  const [products, batches, quotes] = profile
     ? await Promise.all([
         getArtisanProducts(profile.id),
+        getArtisanBatches(profile.id),
         getArtisanQuotes(profile.id),
       ])
-    : [[], []]
+    : [[], [], []]
   return {
     role: 'artisan' as const,
     account,
     profile,
     products,
+    batches,
     quotes,
     invitations,
   }
@@ -59,3 +64,8 @@ export const listPublicWorkshopLocations = createServerFn().handler(
 export const readPublishedProduct = createServerFn()
   .validator((id: string) => (typeof id === 'string' ? id : ''))
   .handler(({ data }) => getPublicArtisanProduct(data))
+
+/** Trang truy xuất nguồn gốc mở từ mã QR của lô. */
+export const readPublicBatch = createServerFn()
+  .validator((code: string) => (typeof code === 'string' ? code : ''))
+  .handler(({ data }) => getPublicBatch(data))
