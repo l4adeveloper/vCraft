@@ -7,8 +7,8 @@ import {
   MAX_WORKSHOP_ADDRESS_LENGTH,
   MAX_WORKSHOP_PHOTOS,
   normalizeBatchCode,
-  parseHttpsImageUrl,
 } from '#/lib/artisan'
+import { parseImageUrl } from '#/lib/images'
 import { isoDate, isValidDate } from '#/lib/quote'
 import { isMapPosition } from '#/lib/village-map'
 import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
@@ -186,9 +186,7 @@ function parseBatchJournal(value: unknown): Array<BatchMilestone> | null {
       return null
     const stage = cleanText(entry.stage, 1, MAX_STAGE_LENGTH)
     const note = cleanText(entry.note, 0, MAX_MILESTONE_NOTE_LENGTH)
-    const photoUrls = (entry.photoUrls as Array<unknown>).map(
-      parseHttpsImageUrl,
-    )
+    const photoUrls = (entry.photoUrls as Array<unknown>).map(parseImageUrl)
     if (stage === null || note === null || photoUrls.some((url) => !url))
       return null
     milestones.push({
@@ -252,7 +250,7 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
     value.photoUrls.length > MAX_WORKSHOP_PHOTOS
   )
     return 400
-  const photos = (value.photoUrls as Array<unknown>).map(parseHttpsImageUrl)
+  const photos = (value.photoUrls as Array<unknown>).map(parseImageUrl)
   if (photos.some((url) => url === null)) return 400
   const location = value.location
   let latitude: number | null = null
@@ -313,7 +311,7 @@ export async function saveArtisanProduct(email: string, value: unknown) {
   const { id, price, batchId } = value
   const name = cleanText(value.name, 2, 120)
   const description = cleanText(value.description, 1, 1200)
-  const photoUrl = parseHttpsImageUrl(value.photoUrl)
+  const photoUrl = parseImageUrl(value.photoUrl)
   if (
     typeof id !== 'string' ||
     !UUID_V4.test(id) ||

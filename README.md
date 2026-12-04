@@ -55,7 +55,13 @@ Run `npm run db:migrate` when upgrading an existing installation to enable artis
 
 On `/signup`, choose `Khách hàng` (customer) or `Nghệ nhân` (artisan), then complete the registration form. Signup signs you in automatically. `/login` accepts all account roles. Customers go to `/account`, artisans to `/artisan`, and admins to `/admin`.
 
-Artisans save their workshop profile in `/artisan`, create production batches, then publish products in `/products`. Use public HTTPS links for workshop, product and milestone photos. Workshop information and certificate details are provided by the artisan.
+Artisans save their workshop profile in `/artisan`, create production batches, then publish products in `/products`. Workshop, product and milestone photos are uploaded from the device; an existing HTTPS image link is still accepted. Workshop information and certificate details are provided by the artisan.
+
+### Image uploads
+
+Approved artisans upload JPG, PNG, WebP, AVIF or GIF images up to 10 MB each, one request per image to `POST /api/uploads`. The server checks the file with sharp, applies the EXIF orientation, removes metadata such as GPS location, and stores two WebP files: `large.webp` (up to 1600 px) and `thumb.webp` (up to 480 px). They are served from `/images/<id>/large.webp` and `/images/<id>/thumb.webp` with a one-year immutable cache. Product lists, timelines and workshop galleries use the thumbnail. Each account can upload 120 images per hour.
+
+Files are written to `storage/uploads` in the working directory, which Git ignores. Set `UPLOAD_DIR` to keep them elsewhere, for example on a persistent volume in production. Run `npm run db:migrate` to add the `uploaded_images` table (migration `011-uploaded-images.sql`).
 
 ### Production batches and QR codes
 

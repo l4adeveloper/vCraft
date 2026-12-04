@@ -25,10 +25,12 @@ import { Route as ApiAuthRouteImport } from './routes/api/auth'
 import { Route as ApiQuotationRouteImport } from './routes/api/quotation'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
+import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BatchesCodeRouteImport } from './routes/batches.$code'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
 import { Route as ProductsIdRouteImport } from './routes/products_.$id'
 import { Route as SanPhamIdRouteImport } from './routes/san-pham_.$id'
+import { Route as ImagesIdFileRouteImport } from './routes/images.$id.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -110,6 +112,11 @@ const ApiSignupRoute = ApiSignupRouteImport.update({
   path: '/api/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadsRoute = ApiUploadsRouteImport.update({
+  id: '/api/uploads',
+  path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BatchesCodeRoute = BatchesCodeRouteImport.update({
   id: '/batches/$code',
   path: '/batches/$code',
@@ -130,6 +137,11 @@ const SanPhamIdRoute = SanPhamIdRouteImport.update({
   path: '/san-pham/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImagesIdFileRoute = ImagesIdFileRouteImport.update({
+  id: '/images/$id/$file',
+  path: '/images/$id/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -148,10 +160,12 @@ export interface FileRoutesByFullPath {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
+  '/images/$id/$file': typeof ImagesIdFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -170,10 +184,12 @@ export interface FileRoutesByTo {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/home': typeof HomeIndexRoute
+  '/images/$id/$file': typeof ImagesIdFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -193,10 +209,12 @@ export interface FileRoutesById {
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products_/$id': typeof ProductsIdRoute
   '/san-pham_/$id': typeof SanPhamIdRoute
   '/home/': typeof HomeIndexRoute
+  '/images/$id/$file': typeof ImagesIdFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -217,10 +235,12 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/api/uploads'
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
     | '/home/'
+    | '/images/$id/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -239,10 +259,12 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/api/uploads'
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
     | '/home'
+    | '/images/$id/$file'
   id:
     | '__root__'
     | '/'
@@ -261,10 +283,12 @@ export interface FileRouteTypes {
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
+    | '/api/uploads'
     | '/batches/$code'
     | '/products_/$id'
     | '/san-pham_/$id'
     | '/home/'
+    | '/images/$id/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -284,10 +308,12 @@ export interface RootRouteChildren {
   ApiQuotationRoute: typeof ApiQuotationRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSignupRoute: typeof ApiSignupRoute
+  ApiUploadsRoute: typeof ApiUploadsRoute
   BatchesCodeRoute: typeof BatchesCodeRoute
   ProductsIdRoute: typeof ProductsIdRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
   HomeIndexRoute: typeof HomeIndexRoute
+  ImagesIdFileRoute: typeof ImagesIdFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -404,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/uploads': {
+      id: '/api/uploads'
+      path: '/api/uploads'
+      fullPath: '/api/uploads'
+      preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/batches/$code': {
       id: '/batches/$code'
       path: '/batches/$code'
@@ -432,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SanPhamIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/images/$id/$file': {
+      id: '/images/$id/$file'
+      path: '/images/$id/$file'
+      fullPath: '/images/$id/$file'
+      preLoaderRoute: typeof ImagesIdFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -452,10 +492,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuotationRoute: ApiQuotationRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   ApiSignupRoute: ApiSignupRoute,
+  ApiUploadsRoute: ApiUploadsRoute,
   BatchesCodeRoute: BatchesCodeRoute,
   ProductsIdRoute: ProductsIdRoute,
   SanPhamIdRoute: SanPhamIdRoute,
   HomeIndexRoute: HomeIndexRoute,
+  ImagesIdFileRoute: ImagesIdFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

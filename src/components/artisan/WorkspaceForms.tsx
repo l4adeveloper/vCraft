@@ -1,8 +1,7 @@
-import { createContext, useContext, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import {
   MAX_BATCH_MILESTONES,
-  MAX_IMAGE_URL_LENGTH,
   MAX_MILESTONE_NOTE_LENGTH,
   MAX_MILESTONE_PHOTOS,
   MAX_STAGE_LENGTH,
@@ -12,6 +11,8 @@ import {
 } from '#/lib/artisan'
 import { isoDate } from '#/lib/quote'
 import { VISIT_DAYS } from '#/lib/workshop-hours'
+import { FieldErrors, UPLOADER_CHANGE } from './field-errors'
+import { ImageUploader } from './ImageUploader'
 import { WorkshopLocationField } from './WorkshopLocationField'
 import {
   readWorkshopOpeningHours,
@@ -37,8 +38,6 @@ type FormProps = {
   onSaved?: (form: HTMLFormElement) => void
   children: ReactNode
 }
-
-const FieldErrors = createContext<WorkspaceErrors>({})
 
 type FieldProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
@@ -115,6 +114,21 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [errors, setErrors] = useState<WorkspaceErrors>({})
+  const formRef = useRef<HTMLFormElement>(null)
+
+  // Ô tải ảnh báo thay đổi qua sự kiện riêng; chỉ kiểm tra lại khi đang có lỗi hiện.
+  useEffect(() => {
+    const form = formRef.current
+    if (!form) return
+    const recheck = () =>
+      setErrors((current) =>
+        Object.keys(current).length
+          ? validateWorkspaceForm(form).errors
+          : current,
+      )
+    form.addEventListener(UPLOADER_CHANGE, recheck)
+    return () => form.removeEventListener(UPLOADER_CHANGE, recheck)
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -167,6 +181,7 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
 
   return (
     <form
+      ref={formRef}
       className="artisan-form"
       method="post"
       noValidate
@@ -291,13 +306,12 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
       />
       <WorkshopLocationField location={location} onChange={setLocation} />
       <WorkshopHoursFields hours={profile?.openingHours ?? null} />
-      <WorkspaceField
+      <ImageUploader
         name="photos"
         label="Hình ảnh xưởng"
-        rows={3}
-        defaultValue={profile?.photoUrls.join('\n')}
-        maxLength={(MAX_IMAGE_URL_LENGTH + 1) * MAX_WORKSHOP_PHOTOS}
-        hint={`Không bắt buộc. Tối đa ${MAX_WORKSHOP_PHOTOS} đường dẫn ảnh HTTPS, mỗi đường dẫn một dòng`}
+        max={MAX_WORKSHOP_PHOTOS}
+        defaultUrls={profile?.photoUrls}
+        hint="Không bắt buộc"
       />
       <WorkspaceField
         name="certificates"
@@ -424,13 +438,12 @@ export function BatchForm({ batch }: { batch?: ProductionBatch }) {
                 maxLength={MAX_MILESTONE_NOTE_LENGTH}
                 defaultValue={row.note}
               />
-              <WorkspaceField
+              <ImageUploader
                 name={`photos-${row.key}`}
-                label="Ảnh minh chứng"
-                rows={2}
-                defaultValue={row.photoUrls.join('\n')}
-                maxLength={(MAX_IMAGE_URL_LENGTH + 1) * MAX_MILESTONE_PHOTOS}
-                hint={`Không bắt buộc. Tối đa ${MAX_MILESTONE_PHOTOS} đường dẫn ảnh HTTPS, mỗi đường dẫn một dòng`}
+                label={`Ảnh minh chứng mốc ${index + 1}`}
+                max={MAX_MILESTONE_PHOTOS}
+                defaultUrls={row.photoUrls}
+                hint="Không bắt buộc"
               />
             </li>
           ))}
@@ -556,13 +569,12 @@ export function ProductForm({
           step={1}
         />
       </div>
-      <WorkspaceField
+      <ImageUploader
         name="photoUrl"
-        label="Đường dẫn ảnh sản phẩm (HTTPS)"
-        type="url"
-        defaultValue={product?.photoUrl}
+        label="Ảnh sản phẩm"
+        max={1}
+        defaultUrls={product ? [product.photoUrl] : []}
         required
-        maxLength={MAX_IMAGE_URL_LENGTH}
       />
       <WorkspaceField
         name="description"

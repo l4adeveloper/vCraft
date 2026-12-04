@@ -1,4 +1,5 @@
 import { formatDate, pad2 } from '#/lib/format'
+import { thumbUrl } from '#/lib/images'
 import type { BatchMilestone } from '#/lib/artisan'
 
 /** Các mốc trong vòng đời của một lô, theo thứ tự thời gian, kèm ảnh minh chứng. */
@@ -32,7 +33,7 @@ export function BatchTimeline({
                   <li key={url}>
                     <a href={url} target="_blank" rel="noreferrer">
                       <img
-                        src={url}
+                        src={thumbUrl(url)}
                         alt={`${milestone.stage}, lô ${batchName}, ảnh ${photo + 1}`}
                         loading="lazy"
                         decoding="async"

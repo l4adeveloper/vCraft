@@ -89,7 +89,7 @@ function fieldError(field: Control) {
 
 export function validateWorkspaceForm(form: HTMLFormElement) {
   const errors: WorkspaceErrors = {}
-  let firstInvalid: Control | undefined
+  let firstInvalid: HTMLElement | undefined
   let previousDate = ''
 
   for (const field of form.elements) {
@@ -99,6 +99,26 @@ export function validateWorkspaceForm(form: HTMLFormElement) {
       field instanceof HTMLSelectElement
     ))
       continue
+    // Ô tải ảnh: giá trị nằm trong trường ẩn, kiểm tra riêng theo các thuộc tính data-.
+    if (
+      field instanceof HTMLInputElement &&
+      field.dataset.uploader !== undefined
+    ) {
+      const error =
+        field.dataset.busy !== undefined
+          ? 'Đợi ảnh tải lên xong rồi lưu'
+          : field.dataset.required !== undefined && !field.value.trim()
+            ? 'Tải lên ảnh sản phẩm'
+            : undefined
+      if (error) {
+        errors[field.name] = error
+        firstInvalid ??=
+          (field.dataset.focus &&
+            form.ownerDocument.getElementById(field.dataset.focus)) ||
+          undefined
+      }
+      continue
+    }
     if (!field.name || !field.willValidate) continue
 
     let error = fieldError(field)

@@ -267,3 +267,120 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Ô tải ảnh ---------- */
+.uploader {
+  display: grid;
+  gap: 0.55rem;
+}
+.uploader__label {
+  margin: 0;
+  font-weight: 500;
+}
+.uploader__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uploader__tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--paper-deep);
+}
+.uploader__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uploader__tile.is-error {
+  border-color: #b3402f;
+}
+.uploader__tile.is-error img {
+  opacity: 0.35;
+}
+.uploader__progress {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.uploader__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lam);
+  transition: width 0.2s linear;
+}
+.uploader__tile-error {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.35rem 0.45rem;
+  background: rgba(255, 250, 242, 0.94);
+  color: #8f2a1e;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.uploader__remove {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(48, 41, 34, 0.72);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.uploader__remove:hover,
+.uploader__remove:focus-visible {
+  background: #302922;
+}
+.uploader__drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: 0.4rem;
+  background: #fffdf8;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.uploader__drop.is-dragging {
+  border-color: var(--lam);
+  background: #e9eff2;
+}
+.uploader__link summary {
+  width: fit-content;
+  color: var(--lam-deep);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.uploader__link > div {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.uploader__link input {
+  flex: 1;
+  min-width: 0;
+}
+.uploader.is-invalid .uploader__drop {
+  border-color: #b3402f;
+}

@@ -2,6 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { BatchQr } from '#/components/batch/BatchQr'
 import { BatchTimeline } from '#/components/batch/BatchTimeline'
 import { formatPrice } from '#/lib/format'
+import { imageSrcSet, thumbUrl } from '#/lib/images'
 import { readPublishedProduct } from '#/server/artisan'
 import { useExplore } from '#/state/explore'
 import { useSessionRole } from '#/state/session'
@@ -41,6 +42,8 @@ function PublishedProduct() {
         <img
           className="published-product__photo"
           src={product.photoUrl}
+          srcSet={imageSrcSet(product.photoUrl)}
+          sizes="(min-width: 45rem) 50vw, 100vw"
           alt={product.name}
           referrerPolicy="no-referrer"
         />
@@ -98,7 +101,7 @@ function PublishedProduct() {
               {workshop.photoUrls.map((url, index) => (
                 <img
                   key={index}
-                  src={url}
+                  src={thumbUrl(url)}
                   alt={`Ảnh xưởng ${workshop.name} (${index + 1})`}
                   loading="lazy"
                   referrerPolicy="no-referrer"

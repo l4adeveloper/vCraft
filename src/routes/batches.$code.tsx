@@ -7,6 +7,7 @@ import {
   formatNumber,
   formatPrice,
 } from '#/lib/format'
+import { imageSrcSet, thumbUrl } from '#/lib/images'
 import { readPublicBatch } from '#/server/artisan'
 import './artisan-catalog.css'
 import './batch.css'
@@ -84,6 +85,8 @@ function BatchStory() {
           <img
             className="batch-story__cover"
             src={cover}
+            srcSet={imageSrcSet(cover)}
+            sizes="(min-width: 48rem) 50vw, 100vw"
             alt={`Ảnh lô ${batch.name}`}
             referrerPolicy="no-referrer"
           />
@@ -138,7 +141,7 @@ function BatchStory() {
               <li key={product.id}>
                 <Link to="/products/$id" params={{ id: product.id }}>
                   <img
-                    src={product.photoUrl}
+                    src={thumbUrl(product.photoUrl)}
                     alt=""
                     loading="lazy"
                     referrerPolicy="no-referrer"
@@ -164,7 +167,7 @@ function BatchStory() {
             {workshop.photoUrls.map((url, index) => (
               <img
                 key={url}
-                src={url}
+                src={thumbUrl(url)}
                 alt={`Ảnh xưởng ${workshop.name} (${index + 1})`}
                 loading="lazy"
                 referrerPolicy="no-referrer"

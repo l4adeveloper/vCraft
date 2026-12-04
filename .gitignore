@@ -37,3 +37,6 @@ __pycache__/
 
 # Legacy vCraft SQLite data
 /var/
+
+# Uploaded images (UPLOAD_DIR default)
+/storage/

@@ -1,3 +1,4 @@
+import { thumbUrl } from '#/lib/images'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { formatPrice } from '#/lib/format'
 import { listPublishedProducts } from '#/server/artisan'
@@ -52,7 +53,7 @@ function ArtisanCatalog() {
             <li key={product.id}>
               <Link to="/products/$id" params={{ id: product.id }}>
                 <img
-                  src={product.photoUrl}
+                  src={thumbUrl(product.photoUrl)}
                   alt=""
                   loading="lazy"
                   referrerPolicy="no-referrer"
