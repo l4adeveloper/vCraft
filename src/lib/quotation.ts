@@ -1,4 +1,5 @@
 import type { QuoteInput, QuoteReceipt } from '#/data/types'
+import type { Values } from '#/lib/quote'
 
 export const QUOTATION_STATES = {
   draft: 'Bản nháp',
@@ -17,6 +18,25 @@ export function canBid(state: QuotationState) {
 
 export type QuoteSubmission = QuoteInput & {
   targetUnitPrice: number
+}
+
+/** Bản nháp yêu cầu báo giá lưu trong tài khoản khách hàng. */
+export interface QuoteDraft {
+  id: string
+  /** Lần lưu gần nhất (ISO). */
+  savedAt: string
+  values: Values
+  /** Đơn giá đề xuất như khách đã nhập; rỗng nếu chưa nhập. */
+  targetPrice: string
+  productId: string | null
+  productName: string | null
+}
+
+/** Biên nhận khi gửi yêu cầu: số xưởng nhận và yêu cầu có khớp năng lực xưởng không. */
+export type SentQuote = QuoteReceipt & {
+  recipients: number
+  /** `false` khi chưa xưởng nào nhận làm loại này nên yêu cầu đến mọi xưởng đã duyệt. */
+  matched: boolean
 }
 
 export interface WorkshopOffer {

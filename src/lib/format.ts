@@ -14,6 +14,20 @@ export function formatDate(iso: string): string {
   return `${day}/${month}/${year}`
 }
 
+const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+/** Thời điểm ISO → "14:05 06/11/2026" theo giờ Việt Nam. */
+export function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso))
+}
+
 export function daysBetween(startIso: string, endIso: string): number {
   const start = Date.parse(`${startIso}T00:00:00Z`)
   const end = Date.parse(`${endIso}T00:00:00Z`)

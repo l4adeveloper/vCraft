@@ -1,15 +1,21 @@
 import { thumbUrl } from '#/lib/images'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { formatPrice } from '#/lib/format'
+import { cx, formatPrice } from '#/lib/format'
+import { PRODUCT_TYPES } from '#/lib/quote'
 import { listPublishedProducts } from '#/server/artisan'
 import './artisan-catalog.css'
 
+type CatalogSearch = { workshop?: string; type?: string }
+
 export const Route = createFileRoute('/products')({
-  validateSearch: ({
-    workshop,
-  }: Record<string, unknown>): { workshop?: string } => {
-    if (workshop === undefined) return {}
-    return { workshop: typeof workshop === 'string' ? workshop : '' }
+  validateSearch: ({ workshop, type }: Record<string, unknown>) => {
+    const search: CatalogSearch = {}
+    if (workshop !== undefined)
+      search.workshop = typeof workshop === 'string' ? workshop : ''
+    // Phân loại lạ bị bỏ qua thay vì trả về trang trống.
+    if (typeof type === 'string' && PRODUCT_TYPES.includes(type))
+      search.type = type
+    return search
   },
   loaderDeps: ({ search }) => ({ workshop: search.workshop }),
   loader: async ({ deps }) => {
@@ -31,6 +37,14 @@ export const Route = createFileRoute('/products')({
 
 function ArtisanCatalog() {
   const { products, workshopName } = Route.useLoaderData()
+  const { workshop, type } = Route.useSearch()
+  const types = PRODUCT_TYPES.filter((item) =>
+    products.some((product) => product.productType === item),
+  )
+  const visible = type
+    ? products.filter((product) => product.productType === type)
+    : products
+
   return (
     <div className="artisan-catalog shell">
       <header className="artisan-catalog__heading">
@@ -47,9 +61,32 @@ function ArtisanCatalog() {
           {workshopName ? `Sản phẩm của ${workshopName}` : 'Sản phẩm làng nghề'}
         </h1>
       </header>
-      {products.length ? (
+      {types.length > 0 && (
+        <nav className="artisan-catalog__filters" aria-label="Phân loại">
+          <Link
+            to="/products"
+            search={{ workshop }}
+            className={cx(!type && 'is-active')}
+            aria-current={type ? undefined : 'page'}
+          >
+            Tất cả
+          </Link>
+          {types.map((item) => (
+            <Link
+              key={item}
+              to="/products"
+              search={{ workshop, type: item }}
+              className={cx(type === item && 'is-active')}
+              aria-current={type === item ? 'page' : undefined}
+            >
+              {item}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {visible.length ? (
         <ul className="artisan-catalog__grid">
-          {products.map((product) => (
+          {visible.map((product) => (
             <li key={product.id}>
               <Link to="/products/$id" params={{ id: product.id }}>
                 <img
@@ -60,7 +97,10 @@ function ArtisanCatalog() {
                 />
                 <div>
                   <h2>{product.name}</h2>
-                  <p>{product.workshopName}</p>
+                  <p>
+                    {product.workshopName}
+                    {product.productType ? ` · ${product.productType}` : ''}
+                  </p>
                   <strong>{formatPrice(product.price)}</strong>
                 </div>
               </Link>
@@ -69,9 +109,11 @@ function ArtisanCatalog() {
         </ul>
       ) : (
         <p className="notice">
-          {workshopName
-            ? 'Xưởng này chưa đăng sản phẩm'
-            : 'Chưa có sản phẩm nào được đăng'}
+          {type
+            ? `Chưa có sản phẩm thuộc nhóm ${type.toLowerCase()}`
+            : workshopName
+              ? 'Xưởng này chưa đăng sản phẩm'
+              : 'Chưa có sản phẩm nào được đăng'}
         </p>
       )}
     </div>

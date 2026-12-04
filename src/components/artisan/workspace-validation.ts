@@ -38,7 +38,7 @@ function fieldError(field: Control) {
   const value = field.value.trim()
   if (field instanceof HTMLSelectElement) {
     return field.required && !value
-      ? 'Chọn lô sản xuất của sản phẩm'
+      ? (field.dataset.missing ?? 'Chọn lô sản xuất của sản phẩm')
       : undefined
   }
   if (field.type === 'date') {

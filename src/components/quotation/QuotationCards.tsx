@@ -3,14 +3,21 @@ import { useHydrated, useRouter } from '@tanstack/react-router'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
 import { QUOTE_STATUSES } from '#/data/types'
 import { MAX_UNIT_PRICE } from '#/lib/artisan'
-import { formatDate, formatNumber, formatPrice } from '#/lib/format'
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  formatPrice,
+} from '#/lib/format'
 import { isoDate } from '#/lib/quote'
 import { canBid, QUOTATION_STATES } from '#/lib/quotation'
 import { removeQuoteRequestReceipt } from '#/lib/storage'
+import { useExplore } from '#/state/explore'
 import type {
   ArtisanInvitation,
   DirectQuote,
   QuotationAction,
+  QuoteDraft,
 } from '#/lib/quotation'
 import type { QuoteReceipt, QuoteStatus } from '#/data/types'
 import type { QuoteReply } from '#/lib/artisan'
@@ -53,6 +60,62 @@ function useQuotationAction() {
   }
 
   return { send, disabled: !hydrated || busy, error }
+}
+
+/** Bản nháp chưa gửi: soạn tiếp trong drawer hoặc xóa. */
+export function BuyerDraft({ draft }: { draft: QuoteDraft }) {
+  const { open } = useExplore()
+  const { disabled, error, send } = useQuotationAction()
+  const { values } = draft
+  const title = values.productType
+    ? `${values.quantity ? `${formatNumber(Number(values.quantity))} × ` : ''}${values.productType}`
+    : 'Chưa chọn loại sản phẩm'
+  return (
+    <article className="admin-quote quote-draft">
+      <div className="quote-draft__main">
+        <p className="admin-status admin-status--draft">
+          {QUOTATION_STATES.draft}
+        </p>
+        <h3>{title}</h3>
+        <p>
+          {[
+            draft.productName && `Hỏi mua ${draft.productName}`,
+            values.deadline && `Hạn giao ${formatDate(values.deadline)}`,
+            `Lưu lúc ${formatDateTime(draft.savedAt)}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
+      <div className="quote-draft__actions">
+        <button
+          type="button"
+          className="btn btn--primary btn--small"
+          disabled={disabled}
+          onClick={() => open({ type: 'quote', draft })}
+        >
+          Tiếp tục soạn
+        </button>
+        <button
+          type="button"
+          className="text-button"
+          disabled={disabled}
+          onClick={() => {
+            if (window.confirm('Xóa bản nháp này? Bạn không thể hoàn tác')) {
+              void send({ action: 'delete', id: draft.id })
+            }
+          }}
+        >
+          Xóa bản nháp
+        </button>
+      </div>
+      {error && (
+        <p className="form-alert" role="alert">
+          {error}
+        </p>
+      )}
+    </article>
+  )
 }
 
 export function BuyerQuotation({

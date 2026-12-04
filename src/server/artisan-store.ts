@@ -1,5 +1,6 @@
 import {
   MAX_BATCH_MILESTONES,
+  MAX_EXPERIENCE_LENGTH,
   MAX_MILESTONE_NOTE_LENGTH,
   MAX_MILESTONE_PHOTOS,
   MAX_STAGE_LENGTH,
@@ -9,7 +10,7 @@ import {
   normalizeBatchCode,
 } from '#/lib/artisan'
 import { parseImageUrl } from '#/lib/images'
-import { isoDate, isValidDate } from '#/lib/quote'
+import { isoDate, isValidDate, PRODUCT_TYPES } from '#/lib/quote'
 import { isMapPosition } from '#/lib/village-map'
 import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
 import { withQr } from './batch-qr'
@@ -22,11 +23,14 @@ import type {
   PublicArtisanProduct,
   PublicBatch,
   PublicWorkshopLocation,
+  HomeShowcase,
+  ShowcaseProduct,
+  ShowcaseWorkshop,
   WorkshopProfile,
 } from '#/lib/artisan'
 
-const PRODUCT_FIELDS =
-  'id, name, description, price, photo_url AS "photoUrl", batch_id AS "batchId"'
+const PRODUCT_FIELDS = `id, name, description, price, photo_url AS "photoUrl",
+  batch_id AS "batchId", product_type AS "productType"`
 const PUBLIC_WORKSHOP = `jsonb_build_object('id', w.id, 'name', w.name, 'history', w.history,
   'photoUrls', w.photo_urls, 'certificates', w.certificates) AS workshop`
 /** Bảng chữ Crockford Base32: bỏ I, L, O, U để mã dễ đọc và gõ lại. */
@@ -51,6 +55,7 @@ function unitPrice(value: unknown): value is number {
 export async function getWorkshopProfile(email: string) {
   const { rows } = await database().query<WorkshopProfile>(
     `SELECT id, name, history, photo_urls AS "photoUrls", certificates,
+            product_types AS "productTypes", experience,
             CASE WHEN latitude IS NOT NULL THEN jsonb_build_object(
               'position', ARRAY[latitude, longitude], 'address', address
             ) END AS location,
@@ -64,6 +69,8 @@ export async function getWorkshopProfile(email: string) {
 export async function getPublicWorkshopLocations() {
   const { rows } = await database().query<PublicWorkshopLocation>(
     `SELECT w.id, w.name, ARRAY[w.latitude, w.longitude] AS position, w.address,
+            w.experience, w.product_types AS "productTypes",
+            (SELECT COUNT(*)::int FROM artisan_products p WHERE p.workshop_id = w.id) AS "productCount",
             ${OPENING_HOURS_FIELDS}
      FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
@@ -81,7 +88,10 @@ export async function getArtisanProducts(workshopId: string) {
   return rows
 }
 
-type CatalogProduct = Pick<ArtisanProduct, 'id' | 'name' | 'price' | 'photoUrl'>
+type CatalogProduct = Pick<
+  ArtisanProduct,
+  'id' | 'name' | 'price' | 'photoUrl' | 'productType'
+>
 
 export async function getPublicArtisanProducts(workshopId?: string) {
   if (workshopId !== undefined && !UUID_V4.test(workshopId)) return null
@@ -91,7 +101,7 @@ export async function getPublicArtisanProducts(workshopId?: string) {
     }
   >(
     `SELECT p.id, p.name, p.price, p.photo_url AS "photoUrl",
-            w.name AS "workshopName"
+            p.product_type AS "productType", w.name AS "workshopName"
      FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
      LEFT JOIN artisan_products p ON p.workshop_id = w.id
@@ -115,6 +125,7 @@ export async function getPublicArtisanProduct(
     }
   >(
     `SELECT p.id, p.name, p.description, p.price, p.photo_url AS "photoUrl",
+            p.product_type AS "productType",
             jsonb_build_object('code', b.code, 'name', b.name, 'journal', b.journal) AS batch,
             ${PUBLIC_WORKSHOP}
      FROM artisan_products p JOIN artisan_workshops w ON w.id = p.workshop_id
@@ -242,10 +253,20 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
   const name = cleanText(value.name, 2, 120)
   const history = cleanText(value.history, 1, 2000)
   const certificates = cleanText(value.certificates, 0, 1200)
+  const experience = cleanText(value.experience ?? '', 0, MAX_EXPERIENCE_LENGTH)
+  const productTypes = value.productTypes ?? []
   if (
     !name ||
     !history ||
     certificates === null ||
+    experience === null ||
+    !Array.isArray(productTypes) ||
+    productTypes.some(
+      (type, index) =>
+        typeof type !== 'string' ||
+        !PRODUCT_TYPES.includes(type) ||
+        productTypes.indexOf(type) !== index,
+    ) ||
     !Array.isArray(value.photoUrls) ||
     value.photoUrls.length > MAX_WORKSHOP_PHOTOS
   )
@@ -271,13 +292,14 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
   const result = await database().query(
     `INSERT INTO artisan_workshops (
        id, account_email, name, history, photo_urls, certificates, latitude, longitude, address,
-       visit_days, opens_at, closes_at, appointment_only
+       visit_days, opens_at, closes_at, appointment_only, product_types, experience
      ) SELECT $1::uuid, email, $3, $4, $5::text[], $6, $7, $8, $9,
-              $11, $12, $13, $14 FROM accounts
+              $11, $12, $13, $14, $16::text[], $17 FROM accounts
      WHERE email = $2 AND artisan_status = 'approved'
      ON CONFLICT (account_email) DO UPDATE SET name = EXCLUDED.name,
        history = EXCLUDED.history, photo_urls = EXCLUDED.photo_urls,
        certificates = EXCLUDED.certificates,
+       product_types = EXCLUDED.product_types, experience = EXCLUDED.experience,
        latitude = CASE WHEN $10 THEN EXCLUDED.latitude ELSE artisan_workshops.latitude END,
        longitude = CASE WHEN $10 THEN EXCLUDED.longitude ELSE artisan_workshops.longitude END,
        address = CASE WHEN $10 THEN EXCLUDED.address ELSE artisan_workshops.address END,
@@ -301,6 +323,8 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
       openingHours?.closesAt ?? null,
       openingHours?.appointmentOnly ?? false,
       value.openingHours !== undefined,
+      productTypes,
+      experience,
     ],
   )
   return result.rowCount ? 200 : 403
@@ -308,7 +332,7 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
 
 export async function saveArtisanProduct(email: string, value: unknown) {
   if (!record(value)) return 400
-  const { id, price, batchId } = value
+  const { id, price, batchId, productType } = value
   const name = cleanText(value.name, 2, 120)
   const description = cleanText(value.description, 1, 1200)
   const photoUrl = parseImageUrl(value.photoUrl)
@@ -317,6 +341,8 @@ export async function saveArtisanProduct(email: string, value: unknown) {
     !UUID_V4.test(id) ||
     typeof batchId !== 'string' ||
     !UUID_V4.test(batchId) ||
+    typeof productType !== 'string' ||
+    !PRODUCT_TYPES.includes(productType) ||
     !unitPrice(price) ||
     !name ||
     !description ||
@@ -326,15 +352,17 @@ export async function saveArtisanProduct(email: string, value: unknown) {
 
   // Lô phải thuộc chính xưởng của nghệ nhân đang đăng sản phẩm.
   const result = await database().query(
-    `INSERT INTO artisan_products (id, workshop_id, name, description, price, photo_url, batch_id)
-     SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, b.id FROM artisan_workshops w
+    `INSERT INTO artisan_products (
+       id, workshop_id, name, description, price, photo_url, batch_id, product_type
+     ) SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, b.id, $8 FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
      JOIN production_batches b ON b.id = $6::uuid AND b.workshop_id = w.id
      WHERE w.account_email = $7
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
-       price = EXCLUDED.price, photo_url = EXCLUDED.photo_url, batch_id = EXCLUDED.batch_id
+       price = EXCLUDED.price, photo_url = EXCLUDED.photo_url, batch_id = EXCLUDED.batch_id,
+       product_type = EXCLUDED.product_type
      WHERE artisan_products.workshop_id = EXCLUDED.workshop_id`,
-    [id, name, description, price, photoUrl, batchId, email],
+    [id, name, description, price, photoUrl, batchId, email, productType],
   )
   return result.rowCount ? 200 : 403
 }
@@ -379,4 +407,54 @@ export async function saveQuoteReply(email: string, value: unknown) {
     )
     return 200
   })
+}
+
+const APPROVED_WORKSHOP = `artisan_workshops w
+  JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'`
+
+/** Dữ liệu trang chủ: sản phẩm mới, các xưởng, số liệu và lô gần nhất. */
+export async function getHomeShowcase(): Promise<HomeShowcase> {
+  const db = database()
+  const [products, workshops, counts, batches, locations] = await Promise.all([
+    db.query<ShowcaseProduct>(
+      `SELECT p.id, p.name, p.price, p.photo_url AS "photoUrl",
+              p.product_type AS "productType", w.id AS "workshopId",
+              w.name AS "workshopName", b.code AS "batchCode"
+       FROM artisan_products p JOIN ${APPROVED_WORKSHOP} ON w.id = p.workshop_id
+       JOIN production_batches b ON b.id = p.batch_id
+       ORDER BY p.created_at DESC, p.id DESC LIMIT 12`,
+    ),
+    db.query<ShowcaseWorkshop>(
+      `SELECT w.id, w.name, w.history, w.product_types AS "productTypes", w.experience,
+              w.latitude IS NOT NULL AS "hasLocation", ${OPENING_HOURS_FIELDS},
+              COUNT(p.id)::int AS "productCount",
+              COALESCE(w.photo_urls[1],
+                (ARRAY_AGG(p.photo_url ORDER BY p.created_at DESC)
+                  FILTER (WHERE p.id IS NOT NULL))[1]) AS "photoUrl"
+       FROM ${APPROVED_WORKSHOP}
+       LEFT JOIN artisan_products p ON p.workshop_id = w.id
+       GROUP BY w.id ORDER BY "productCount" DESC, w.name, w.id LIMIT 8`,
+    ),
+    db.query<HomeShowcase['counts']>(
+      `SELECT (SELECT COUNT(*) FROM ${APPROVED_WORKSHOP})::int AS workshops,
+              (SELECT COUNT(*) FROM artisan_products p
+                 JOIN ${APPROVED_WORKSHOP} ON w.id = p.workshop_id)::int AS products,
+              (SELECT COUNT(*) FROM production_batches b
+                 JOIN ${APPROVED_WORKSHOP} ON w.id = b.workshop_id)::int AS batches`,
+    ),
+    db.query<NonNullable<HomeShowcase['latestBatch']>>(
+      `SELECT b.code, b.name, b.journal->0->>'date' AS "startedAt",
+              b.journal->-1->>'date' AS "finishedAt"
+       FROM production_batches b JOIN ${APPROVED_WORKSHOP} ON w.id = b.workshop_id
+       ORDER BY b.updated_at DESC, b.id DESC LIMIT 1`,
+    ),
+    getPublicWorkshopLocations(),
+  ])
+  return {
+    products: products.rows,
+    workshops: workshops.rows,
+    locations,
+    counts: counts.rows[0],
+    latestBatch: batches.rows.at(0) ?? null,
+  }
 }

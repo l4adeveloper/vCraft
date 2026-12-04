@@ -25,7 +25,7 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
       const result = await database().query(
         `DELETE FROM quotes
          WHERE id = $1 AND buyer_email = $2 AND (
-           flow_state IN ('sent', 'bidding') OR (flow_state IS NULL AND status = 'new')
+           flow_state IN ('draft', 'sent', 'bidding') OR (flow_state IS NULL AND status = 'new')
          )`,
         [id, actor.email],
       )

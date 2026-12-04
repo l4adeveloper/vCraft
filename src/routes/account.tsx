@@ -1,5 +1,8 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { BuyerQuotation } from '#/components/quotation/QuotationCards'
+import {
+  BuyerDraft,
+  BuyerQuotation,
+} from '#/components/quotation/QuotationCards'
 import { accountPage } from '#/lib/account'
 import { getBuyerDashboard } from '#/server/account'
 import { useExplore } from '#/state/explore'
@@ -7,11 +10,11 @@ import { useSessionRole } from '#/state/session'
 
 export const Route = createFileRoute('/account')({
   loader: async () => {
-    const { account, quotes } = await getBuyerDashboard()
+    const { account, quotes, drafts } = await getBuyerDashboard()
     if (!account) throw redirect({ to: '/login', replace: true })
     if (account.role !== 'customer')
       throw redirect({ to: accountPage(account.role), replace: true })
-    return { account, quotes }
+    return { account, quotes, drafts }
   },
   headers: () => ({ 'Cache-Control': 'private, no-store' }),
   head: () => ({
@@ -27,6 +30,7 @@ function Account() {
   const {
     account: { displayName, email },
     quotes,
+    drafts,
   } = Route.useLoaderData()
   const { open } = useExplore()
   const role = useSessionRole()
@@ -57,6 +61,16 @@ function Account() {
             Soạn yêu cầu báo giá
           </button>
         </div>
+        {drafts.length > 0 && (
+          <div className="quote-drafts">
+            <h3 className="quote-drafts__title">
+              Bản nháp chưa gửi ({drafts.length})
+            </h3>
+            {drafts.map((draft) => (
+              <BuyerDraft key={draft.id} draft={draft} />
+            ))}
+          </div>
+        )}
         {quotes.length ? (
           <div className="admin-quotes">
             {quotes.map((quote) => (

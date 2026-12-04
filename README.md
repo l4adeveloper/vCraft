@@ -41,8 +41,8 @@ The build produces browser assets in `dist/client` and a server bundle in `dist/
 - `src/routes/__root.tsx` defines the HTML document, metadata, stylesheet, and shared layout.
 - `src/routes/index.tsx` redirects to `/home`; `src/routes/home/` is the public home page.
 - `src/components/home/` holds the home page sections, `src/components/overlays/` the drawer contents (product, artisan, batch, quote form), `src/components/ui/` shared pieces.
-- `src/data/` is the demo dataset (workshops, artisans, products, batches) linked by ID.
-- `src/routes/api/` and `src/server/` handle sign-in, sessions, and quote requests. `src/lib/storage.ts` keeps drafts and receipts on the visitor’s device.
+- The home page loads its products, workshops, figures, latest batch and map locations from the database (`src/server/home.ts`). `src/data/` keeps the hero and village-story imagery and the sample workshops still listed in the older admin allocation editor.
+- `src/routes/api/` and `src/server/` handle sign-in, sessions, and quote requests. Quote drafts are stored in the customer’s account; `src/lib/storage.ts` only keeps sent-request receipts on the visitor’s device.
 - `src/lib/motion.ts` and the tokens at the top of `src/styles.css` are the single source for motion, color and type.
 - `assets/photos/` is the image registry: any `.webp` dropped there is picked up by key (see `src/data/images.ts`).
 - `src/routeTree.gen.ts` is generated automatically by the Start plugin.
@@ -55,7 +55,7 @@ Run `npm run db:migrate` when upgrading an existing installation to enable artis
 
 On `/signup`, choose `Khách hàng` (customer) or `Nghệ nhân` (artisan), then complete the registration form. Signup signs you in automatically. `/login` accepts all account roles. Customers go to `/account`, artisans to `/artisan`, and admins to `/admin`.
 
-Artisans save their workshop profile in `/artisan`, create production batches, then publish products in `/products`. Workshop, product and milestone photos are uploaded from the device; an existing HTTPS image link is still accepted. Workshop information and certificate details are provided by the artisan.
+Artisans save their workshop profile in `/artisan`, create production batches, then publish products in `/products`. Every product has a category (**Phân loại**) from the same list as the quote form, and `/products` can be filtered by it. In **Hồ sơ xưởng**, **Loại sản phẩm xưởng nhận làm** lists the categories the workshop accepts and **Trải nghiệm cho khách** describes an optional visitor activity. Run `npm run db:migrate` to add these fields (migration `012-drafts-and-matching.sql`); products published earlier have no category until the artisan edits them. Workshop, product and milestone photos are uploaded from the device; an existing HTTPS image link is still accepted. Workshop information and certificate details are provided by the artisan.
 
 ### Image uploads
 
@@ -69,11 +69,11 @@ A production batch holds the production journal: an ordered list of milestones, 
 
 The QR code encodes an absolute address. Set `VCRAFT_ORIGIN` to the public site address (for example `https://vcraft.example.com`) so printed codes open from a phone; otherwise the address comes from the incoming request, which is `localhost` during local development. Migration `010-production-batches.sql` moves each existing product's journal into its own batch, so run `npm run db:migrate` when upgrading.
 
-In **Hồ sơ xưởng**, approved artisans can select a suggested address or drop a pin on the map. **Lưu hồ sơ xưởng** publishes the selected location on the homepage map. Run `npm run db:migrate` to add location and visiting-hour fields to existing workshop profiles.
+In **Hồ sơ xưởng**, approved artisans can select a suggested address or drop a pin on the map. **Lưu hồ sơ xưởng** publishes the selected location on the homepage map, which shows only approved workshops. Selecting a pin or a list entry opens a popup on the pin with the workshop's status, hours, address, visitor activity, accepted categories, a link to its products and directions in OpenStreetMap. **Có trải nghiệm làm gốm** filters to workshops that filled in **Trải nghiệm cho khách**. Run `npm run db:migrate` to add location and visiting-hour fields to existing workshop profiles.
 
 Use **Giờ đón khách** in the same profile to set visiting days and hours, or choose **Chỉ đón khách theo hẹn**. The homepage map displays the saved hours and uses Vietnam time for its open-now filter.
 
-Signed-in customers can write a quote request from `/account`. An unsent draft stays in the browser. Sending the request delivers it directly to every approved artisan account, including artisans without a workshop profile. An artisan can offer the proposed unit price and completion date, revise them, or decline. Declined requests can be hidden from the artisan's inbox and restored while bidding remains open. The buyer can accept one offer in `/account`, and the selected artisan updates the order to in production and then delivered. The admin allocation editor still handles earlier requests.
+Signed-in customers can write a quote request from `/account`. **Lưu bản nháp** stores the request in the account as a draft (state `draft`): fields may still be empty, the draft is listed under **Bản nháp chưa gửi** in `/account`, and it can be reopened with **Tiếp tục soạn** or deleted. Drafts are not sent to artisans and do not appear in admin lists or statistics. Sending checks every field and delivers the request to the suitable workshops: approved artisans whose profile accepts the requested category, who have published a product in that category, or who own the product being asked about. If no workshop matches, the request goes to every approved artisan account, including artisans without a workshop profile; the confirmation tells the customer which case applied and how many workshops received it. An artisan can offer the proposed unit price and completion date, revise them, or decline. Declined requests can be hidden from the artisan's inbox and restored while bidding remains open. The buyer can accept one offer in `/account`, and the selected artisan updates the order to in production and then delivered. The admin allocation editor still handles earlier requests.
 
 ## Admin setup
 

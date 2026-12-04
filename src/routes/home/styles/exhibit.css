@@ -133,6 +133,8 @@
 }
 .piece__open {
   font: inherit;
+  color: inherit;
+  text-decoration: none;
 }
 .piece__open::after {
   content: '';

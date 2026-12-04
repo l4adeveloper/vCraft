@@ -48,7 +48,10 @@ function PublishedProduct() {
           referrerPolicy="no-referrer"
         />
         <div className="published-product__intro">
-          <p>{workshop.name}</p>
+          <p>
+            {workshop.name}
+            {product.productType ? ` · ${product.productType}` : ''}
+          </p>
           <h1>{product.name}</h1>
           <p>{product.description}</p>
           <p>
@@ -63,6 +66,7 @@ function PublishedProduct() {
                   type: 'quote',
                   productId: product.id,
                   publishedProductName: product.name,
+                  publishedProductType: product.productType ?? undefined,
                 })
               }
             >

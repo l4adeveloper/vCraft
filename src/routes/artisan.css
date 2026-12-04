@@ -158,6 +158,11 @@
   height: 1rem;
   accent-color: var(--lam);
 }
+.artisan-form .product-types .workshop-hours__days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0 1rem;
+}
 .workshop-hours__days .field__error {
   grid-column: 1 / -1;
 }

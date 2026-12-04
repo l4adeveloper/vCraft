@@ -48,7 +48,13 @@ export interface PublicWorkshopLocation extends WorkshopLocation {
   id: string
   name: string
   openingHours: WorkshopOpeningHours | null
+  /** Hoạt động trải nghiệm xưởng mở cho khách; rỗng nếu không có. */
+  experience: string
+  productTypes: Array<string>
+  productCount: number
 }
+
+export const MAX_EXPERIENCE_LENGTH = 300
 
 export interface WorkshopProfile {
   id: string
@@ -58,6 +64,9 @@ export interface WorkshopProfile {
   certificates: string
   location: WorkshopLocation | null
   openingHours: WorkshopOpeningHours | null
+  /** Loại sản phẩm xưởng nhận làm, theo danh mục của form báo giá. */
+  productTypes: Array<string>
+  experience: string
 }
 
 /* ---------- Lô sản xuất và truy xuất nguồn gốc ---------- */
@@ -105,9 +114,14 @@ export interface ArtisanProduct {
   price: number
   photoUrl: string
   batchId: string
+  /** `null` với sản phẩm đăng trước khi có phân loại. */
+  productType: string | null
 }
 
-type PublicWorkshop = Omit<WorkshopProfile, 'location' | 'openingHours'>
+type PublicWorkshop = Omit<
+  WorkshopProfile,
+  'location' | 'openingHours' | 'productTypes' | 'experience'
+>
 
 export interface PublicArtisanProduct extends Omit<ArtisanProduct, 'batchId'> {
   workshop: PublicWorkshop
@@ -136,4 +150,44 @@ export interface ArtisanQuote extends QuoteReceipt {
   status: QuoteStatus
   allocatedQuantity: number
   reply: QuoteReply | null
+}
+
+/* ---------- Trang chủ: dữ liệu thật từ các xưởng đã duyệt ---------- */
+
+export interface ShowcaseProduct {
+  id: string
+  name: string
+  price: number
+  photoUrl: string
+  productType: string | null
+  workshopId: string
+  workshopName: string
+  batchCode: string
+}
+
+export interface ShowcaseWorkshop {
+  id: string
+  name: string
+  history: string
+  /** Ảnh xưởng đầu tiên, nếu không có thì ảnh sản phẩm mới nhất. */
+  photoUrl: string | null
+  productTypes: Array<string>
+  experience: string
+  productCount: number
+  hasLocation: boolean
+  openingHours: WorkshopOpeningHours | null
+}
+
+export interface HomeShowcase {
+  products: Array<ShowcaseProduct>
+  workshops: Array<ShowcaseWorkshop>
+  locations: Array<PublicWorkshopLocation>
+  counts: { workshops: number; products: number; batches: number }
+  /** Lô cập nhật gần nhất, để dẫn tới trang truy xuất nguồn gốc. */
+  latestBatch: {
+    code: string
+    name: string
+    startedAt: string
+    finishedAt: string
+  } | null
 }

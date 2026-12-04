@@ -29,6 +29,7 @@ const FACTS = `
       COALESCE(i.unit_price::bigint * (q.request->>'quantity')::bigint, 0) AS value
     FROM quotes q
     LEFT JOIN quote_invitations i ON i.quote_id = q.id AND i.id = q.accepted_invitation_id
+    WHERE q.flow_state IS DISTINCT FROM 'draft'
   ) f`
 
 const IN_RANGE = `created_at >= CURRENT_TIMESTAMP - make_interval(days => $1)`
@@ -114,7 +115,8 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
     ),
     db.query<{ budget: string; quotes: number }>(
       `SELECT request->>'budget' AS budget, COUNT(*)::int AS quotes
-       FROM quotes WHERE ${IN_RANGE} GROUP BY 1`,
+       FROM quotes WHERE ${IN_RANGE} AND flow_state IS DISTINCT FROM 'draft'
+       GROUP BY 1`,
       [days],
     ),
     db.query<Row>(

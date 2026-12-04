@@ -32,7 +32,9 @@ function Sheet({ overlay }: { overlay: Overlay }) {
         <QuoteSheet
           productId={overlay.productId}
           publishedProductName={overlay.publishedProductName}
+          publishedProductType={overlay.publishedProductType}
           preset={overlay.preset}
+          draft={overlay.draft}
         />
       )
   }

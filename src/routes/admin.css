@@ -133,6 +133,47 @@
   background: #e1ebdd;
   color: #25472d;
 }
+.quote-drafts {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.quote-drafts__title {
+  font-size: 1rem;
+}
+.quote-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  border-style: dashed;
+}
+.quote-draft__main {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.quote-draft__main .admin-status {
+  justify-self: start;
+}
+.quote-draft__main h3 {
+  font-size: 1.05rem;
+}
+.quote-draft__main p:last-child {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.quote-draft__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.quote-draft .form-alert {
+  flex-basis: 100%;
+}
 .admin-quote__body {
   padding: 1.2rem clamp(1rem, 3vw, 1.5rem);
   border-top: 1px solid var(--line);

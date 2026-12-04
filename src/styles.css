@@ -1094,6 +1094,19 @@ html.motion {
   flex-wrap: wrap;
   gap: 12px;
 }
+.quote-done__reach {
+  max-width: 44ch;
+  color: var(--ink-soft);
+}
+.quote__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.quote__actions .btn--primary {
+  flex: 1 1 14rem;
+  justify-content: center;
+}
 
 html:not(.motion) {
   *,

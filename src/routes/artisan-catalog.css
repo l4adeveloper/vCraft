@@ -21,6 +21,31 @@
 .artisan-catalog h1 {
   font-size: var(--text-title);
 }
+.artisan-catalog__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.artisan-catalog__filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.artisan-catalog__filters a:hover {
+  border-color: var(--ink-soft);
+}
+.artisan-catalog__filters a.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
 .artisan-catalog__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));

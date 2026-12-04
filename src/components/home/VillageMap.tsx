@@ -6,36 +6,42 @@ import {
   useRef,
   useState,
 } from 'react'
-import { AnimatePresence, motion, useInView } from 'motion/react'
+import { createPortal } from 'react-dom'
+import { useInView } from 'motion/react'
 import { Link } from '@tanstack/react-router'
 import type * as LeafletModule from 'leaflet'
-import type { Map as LeafletMap, Marker } from 'leaflet'
-import { ArrowUpRight, Close } from '#/components/ui/Icon'
-import { Photo } from '#/components/ui/Photo'
+import type { Map as LeafletMap, Marker, Popup } from 'leaflet'
+import { ArrowUpRight } from '#/components/ui/Icon'
 import { Reveal } from '#/components/ui/Reveal'
 import { SectionTitle } from '#/components/ui/SectionTitle'
 import { WheelMark } from '#/components/ui/WheelMark'
-import { getArtisan, visitStatusLabel, workshops } from '#/data'
-import { cx, pad2 } from '#/lib/format'
-import { DUR, EASE_OUT } from '#/lib/motion'
+import { cx, formatNumber, pad2 } from '#/lib/format'
 import { openStreetMapTiles, VILLAGE_CENTER } from '#/lib/village-map'
 import {
   formatWorkshopHours,
   isWorkshopOpen,
   vietnamVisitTime,
 } from '#/lib/workshop-hours'
-import { listPublicWorkshopLocations } from '#/server/artisan'
 import { useExplore } from '#/state/explore'
-import type { VisitStatus, Workshop } from '#/data/types'
 import type { PublicWorkshopLocation } from '#/lib/artisan'
 
 type Leaflet = typeof LeafletModule
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
+type VisitStatus = 'open' | 'appointment' | 'closed'
 
-type WorkshopOnMap = Workshop | (PublicWorkshopLocation & { isDemo: false })
-type MapWorkshop = WorkshopOnMap & { currentStatus: VisitStatus | null }
+type MapWorkshop = PublicWorkshopLocation & {
+  number: number
+  currentStatus: VisitStatus | null
+  hoursLabel: string | null
+}
 
 const VISIBLE_WORKSHOP_ROWS = 4
+
+const STATUS_LABELS: Record<VisitStatus, string> = {
+  open: 'Đang đón khách',
+  appointment: 'Đón khách theo hẹn',
+  closed: 'Ngoài giờ đón khách',
+}
 
 function normalizeWorkshopName(value: string) {
   return value
@@ -48,19 +54,12 @@ function normalizeWorkshopName(value: string) {
 }
 
 function workshopStatus(
-  workshop: WorkshopOnMap,
+  workshop: PublicWorkshopLocation,
   openIds: ReadonlySet<string>,
 ): VisitStatus | null {
-  if (workshop.isDemo) return workshop.visitStatus
   if (!workshop.openingHours) return null
   if (workshop.openingHours.appointmentOnly) return 'appointment'
   return openIds.has(workshop.id) ? 'open' : 'closed'
-}
-
-function statusLabel(status: VisitStatus, isDemo: boolean) {
-  return !isDemo && status === 'closed'
-    ? 'Ngoài giờ đón khách'
-    : visitStatusLabel[status]
 }
 
 function matchesFilters(
@@ -70,12 +69,64 @@ function matchesFilters(
 ) {
   return (
     (!onlyOpen || workshop.currentStatus === 'open') &&
-    (!onlyExperience || (workshop.isDemo && workshop.hasExperience))
+    (!onlyExperience || workshop.experience.trim() !== '')
   )
 }
 
-export function VillageMap() {
-  const { selectedWorkshopId, selectWorkshop, open } = useExplore()
+/** Nội dung popup trên ghim của xưởng đang chọn. */
+function PlacePopup({ workshop }: { workshop: MapWorkshop }) {
+  const [lat, lng] = workshop.position
+  return (
+    <article className="place-pop" aria-label={`Thông tin ${workshop.name}`}>
+      {workshop.currentStatus && (
+        <p className={cx('status', `status--${workshop.currentStatus}`)}>
+          {STATUS_LABELS[workshop.currentStatus]}
+        </p>
+      )}
+      <h3>{workshop.name}</h3>
+      {workshop.address && <p>{workshop.address}</p>}
+      {workshop.hoursLabel && (
+        <p className="place-pop__hours">{workshop.hoursLabel}</p>
+      )}
+      {workshop.experience && (
+        <p className="place-pop__experience">
+          <strong>Trải nghiệm:</strong> {workshop.experience}
+        </p>
+      )}
+      {workshop.productTypes.length > 0 && (
+        <p className="place-pop__types">
+          Nhận làm {workshop.productTypes.join(', ').toLowerCase()}
+        </p>
+      )}
+      <div className="place-pop__actions">
+        <Link
+          className="btn btn--primary btn--small"
+          to="/products"
+          search={{ workshop: workshop.id }}
+        >
+          {workshop.productCount
+            ? `Xem ${formatNumber(workshop.productCount)} sản phẩm`
+            : 'Xem xưởng'}
+        </Link>
+        <a
+          className="link-arrow"
+          href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Chỉ đường <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </article>
+  )
+}
+
+export function VillageMap({
+  workshops,
+}: {
+  workshops: Array<PublicWorkshopLocation>
+}) {
+  const { selectedWorkshopId, selectWorkshop } = useExplore()
   const searchId = useId()
   const [search, setSearch] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
@@ -83,34 +134,30 @@ export function VillageMap() {
   const [state, setState] = useState<LoadState>('idle')
   const [attempt, setAttempt] = useState(0)
   const [tilesFailed, setTilesFailed] = useState(false)
-  const [published, setPublished] = useState<Array<PublicWorkshopLocation>>([])
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set())
-  const [locationsFailed, setLocationsFailed] = useState(false)
-  const [locationsAttempt, setLocationsAttempt] = useState(0)
+  // Nơi React vẽ nội dung popup; Leaflet giữ phần khung và mũi chỉ xuống ghim.
+  const [popupNode, setPopupNode] = useState<HTMLElement | null>(null)
 
   const section = useRef<HTMLElement>(null)
   const results = useRef<HTMLUListElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
   const leaflet = useRef<Leaflet | null>(null)
   const map = useRef<LeafletMap | null>(null)
-  const fittedLocations = useRef(false)
+  const popup = useRef<Popup | null>(null)
   const markers = useRef(new Map<string, Marker>())
+  const fitted = useRef(false)
   const near = useInView(section, { once: true, margin: '600px 0px' })
 
-  const mapWorkshops = useMemo(() => {
-    const all: Array<WorkshopOnMap> = [
-      ...published.map((workshop) => ({ ...workshop, isDemo: false as const })),
-      ...workshops,
-    ]
-    return all.map((workshop, index) => ({
-      ...workshop,
-      number: index + 1,
-      currentStatus: workshopStatus(workshop, openIds),
-      hoursLabel: workshop.isDemo
-        ? workshop.hours
-        : formatWorkshopHours(workshop.openingHours),
-    }))
-  }, [published, openIds])
+  const mapWorkshops = useMemo(
+    () =>
+      workshops.map((workshop, index): MapWorkshop => ({
+        ...workshop,
+        number: index + 1,
+        currentStatus: workshopStatus(workshop, openIds),
+        hoursLabel: formatWorkshopHours(workshop.openingHours),
+      })),
+    [workshops, openIds],
+  )
   const searchName = normalizeWorkshopName(search)
   const visible = useMemo(
     () =>
@@ -166,8 +213,9 @@ export function VillageMap() {
     }
   }, [scrollable, selectedId])
 
+  // Trạng thái "đang đón khách" tính theo giờ Việt Nam, cập nhật mỗi phút.
   useEffect(() => {
-    const scheduled = published.filter(
+    const scheduled = workshops.filter(
       ({ openingHours }) => openingHours && !openingHours.appointmentOnly,
     )
     if (!scheduled.length) return
@@ -193,42 +241,21 @@ export function VillageMap() {
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [published])
+  }, [workshops])
 
+  // Xưởng được chọn từ nơi khác (thẻ nghệ nhân) mà đang bị bộ lọc che thì bỏ
+  // lọc để nó hiện ra; mã không có trên bản đồ thì bỏ chọn.
   useEffect(() => {
-    if (!near) return
-    let cancelled = false
-    listPublicWorkshopLocations()
-      .then((locations) => {
-        if (cancelled) return
-        setPublished(locations)
-        setLocationsFailed(false)
-      })
-      .catch(() => {
-        if (!cancelled) setLocationsFailed(true)
-      })
-    return () => {
-      cancelled = true
+    if (!selectedWorkshopId || selectedId) return
+    const workshop = mapWorkshops.find(({ id }) => id === selectedWorkshopId)
+    if (!workshop) {
+      selectWorkshop(null)
+      return
     }
-  }, [near, locationsAttempt])
-
-  // Xưởng được chọn từ nơi khác (hồ sơ nghệ nhân, tác phẩm) mà đang bị bộ lọc
-  // che thì bỏ lọc để nó hiện ra.
-  useEffect(() => {
-    if (selectedWorkshopId && !selectedId) {
-      const workshop = mapWorkshops.find(({ id }) => id === selectedWorkshopId)
-      if (workshop && !workshop.isDemo) {
-        selectWorkshop(null)
-        return
-      }
-      setOnlyOpen(false)
-      setOnlyExperience(false)
-      if (
-        workshop &&
-        !normalizeWorkshopName(workshop.name).includes(searchName)
-      )
-        setSearch('')
-    }
+    setOnlyOpen(false)
+    setOnlyExperience(false)
+    if (!normalizeWorkshopName(workshop.name).includes(searchName))
+      setSearch('')
   }, [mapWorkshops, searchName, selectedWorkshopId, selectedId, selectWorkshop])
 
   // Tải Leaflet khi phần bản đồ sắp vào màn hình.
@@ -249,8 +276,29 @@ export function VillageMap() {
         tiles.on('tileerror', () => setTilesFailed(true))
         tiles.addTo(instance)
         instance.attributionControl.setPrefix(false)
+
+        const node = document.createElement('div')
+        popup.current = L.popup({
+          className: 'village-popup',
+          // Ghim cao 48px, mũi popup đặt ngay trên đầu ghim.
+          offset: [0, -42],
+          maxWidth: 300,
+          minWidth: 220,
+          autoPanPadding: [24, 24],
+          closeButton: true,
+        }).setContent(node)
+        instance.on('popupclose', () => selectWorkshop(null))
+        // Leaflet ghi sẵn nhãn tiếng Anh cho nút đóng.
+        instance.on('popupopen', ({ popup: opened }) => {
+          opened
+            .getElement()
+            ?.querySelector('.leaflet-popup-close-button')
+            ?.setAttribute('aria-label', 'Đóng thông tin xưởng')
+        })
+
         leaflet.current = L
         map.current = instance
+        setPopupNode(node)
         setState('ready')
       })
       .catch(() => {
@@ -259,7 +307,7 @@ export function VillageMap() {
     return () => {
       cancelled = true
     }
-  }, [near, attempt])
+  }, [near, attempt, selectWorkshop])
 
   useEffect(
     () => () => {
@@ -269,23 +317,19 @@ export function VillageMap() {
     [],
   )
 
+  // Đưa mọi xưởng vào khung nhìn một lần khi bản đồ sẵn sàng.
   useEffect(() => {
     const instance = map.current
-    if (
-      state !== 'ready' ||
-      !instance ||
-      !published.length ||
-      fittedLocations.current
-    )
+    if (state !== 'ready' || !instance || fitted.current || !workshops.length)
       return
-    fittedLocations.current = true
-    if (!selectedId) {
-      instance.fitBounds(
-        mapWorkshops.map((workshop) => workshop.position),
-        { maxZoom: 16, padding: [24, 24] },
-      )
-    }
-  }, [state, mapWorkshops, published.length, selectedId])
+    fitted.current = true
+    // Đã chọn sẵn một xưởng (từ thẻ nghệ nhân) thì để hiệu ứng chọn đưa nó vào giữa.
+    if (selectedWorkshopId) return
+    instance.fitBounds(
+      workshops.map((workshop) => workshop.position),
+      { maxZoom: 16, padding: [48, 48] },
+    )
+  }, [state, workshops, selectedWorkshopId])
 
   // Đồng bộ pin với danh sách đang lọc.
   useEffect(() => {
@@ -313,20 +357,28 @@ export function VillageMap() {
     })
   }, [state, visible, selectWorkshop])
 
-  // Đồng bộ lựa chọn: nhấn mạnh pin và đưa xưởng vào giữa bản đồ.
+  // Đồng bộ lựa chọn: nhấn mạnh pin và mở popup ngay trên ghim.
   useEffect(() => {
     const instance = map.current
-    if (state !== 'ready' || !instance) return
+    const card = popup.current
+    if (state !== 'ready' || !instance || !card) return
     markers.current.forEach((marker, id) => {
       marker.getElement()?.classList.toggle('is-selected', id === selectedId)
       marker.setZIndexOffset(id === selectedId ? 1000 : 0)
     })
-    if (selected) {
+    if (!selected) {
+      if (instance.hasLayer(card)) instance.closePopup(card)
+      return
+    }
+    // Đưa ghim vào khung nhìn trước, rồi để popup tự lùi bản đồ cho vừa nội dung.
+    if (!instance.getBounds().pad(-0.15).contains(selected.position)) {
       instance.setView(selected.position, Math.max(instance.getZoom(), 16), {
-        animate: true,
-        duration: 0.6,
+        animate: false,
       })
     }
+    card.setLatLng(selected.position)
+    if (instance.hasLayer(card)) card.update()
+    else card.openOn(instance)
   }, [state, selected, selectedId, visible])
 
   const toggle = (which: 'open' | 'experience') => {
@@ -356,10 +408,6 @@ export function VillageMap() {
       selectWorkshop(null)
     }
   }
-
-  const selectedArtisan = selected?.isDemo
-    ? getArtisan(selected.artisanId)
-    : undefined
 
   return (
     <section
@@ -402,7 +450,7 @@ export function VillageMap() {
               </button>
             </div>
             <p className="village__note">
-              Các xưởng có nhãn Minh họa dùng vị trí và giờ mở cửa mẫu
+              Vị trí và giờ đón khách do các xưởng đã được duyệt cung cấp
             </p>
           </Reveal>
         </header>
@@ -440,101 +488,9 @@ export function VillageMap() {
                 Một số ô nền bản đồ chưa tải được. Vị trí các xưởng vẫn hiển thị
               </p>
             ) : null}
-
-            <AnimatePresence>
-              {selected ? (
-                <motion.article
-                  key={selected.id}
-                  className={cx(
-                    'place-card',
-                    !selected.isDemo && 'place-card--published',
-                  )}
-                  aria-label={`Thông tin ${selected.name}`}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 12 }}
-                  transition={{ duration: DUR.swap, ease: EASE_OUT }}
-                >
-                  {selected.isDemo && (
-                    <div className="place-card__photo">
-                      <Photo image={selected.image} />
-                    </div>
-                  )}
-                  <div className="place-card__body">
-                    {selected.currentStatus && (
-                      <p
-                        className={cx(
-                          'status',
-                          `status--${selected.currentStatus}`,
-                        )}
-                      >
-                        {statusLabel(selected.currentStatus, selected.isDemo)}
-                        {selected.isDemo && ' · Minh họa'}
-                      </p>
-                    )}
-                    <h3>{selected.name}</h3>
-                    {selected.isDemo ? (
-                      <>
-                        <p className="place-card__hours">
-                          {selected.hoursLabel}
-                        </p>
-                        <ul>
-                          {selected.experiences.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </>
-                    ) : (
-                      <>
-                        {selected.address && <p>{selected.address}</p>}
-                        {selected.hoursLabel && (
-                          <p className="place-card__hours">
-                            {selected.hoursLabel}
-                          </p>
-                        )}
-                        <div className="place-card__actions">
-                          <Link
-                            className="btn btn--primary btn--small"
-                            to="/products"
-                            search={{ workshop: selected.id }}
-                          >
-                            Xem sản phẩm
-                          </Link>
-                          <a
-                            className="link-arrow"
-                            href={`https://www.openstreetmap.org/?mlat=${selected.position[0]}&mlon=${selected.position[1]}#map=18/${selected.position.join('/')}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Mở trên OpenStreetMap <ArrowUpRight size={16} />
-                          </a>
-                        </div>
-                      </>
-                    )}
-                    {selectedArtisan ? (
-                      <button
-                        type="button"
-                        className="link-arrow"
-                        onClick={() =>
-                          open({ type: 'artisan', id: selectedArtisan.id })
-                        }
-                      >
-                        Hồ sơ {selectedArtisan.name}
-                        <ArrowUpRight size={16} />
-                      </button>
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-button place-card__close"
-                    aria-label="Đóng thông tin xưởng"
-                    onClick={() => selectWorkshop(null)}
-                  >
-                    <Close size={18} />
-                  </button>
-                </motion.article>
-              ) : null}
-            </AnimatePresence>
+            {popupNode && selected
+              ? createPortal(<PlacePopup workshop={selected} />, popupNode)
+              : null}
           </div>
 
           <div className="village__list">
@@ -544,25 +500,21 @@ export function VillageMap() {
                 id={searchId}
                 type="search"
                 value={search}
+                disabled={!workshops.length}
                 onChange={(event) => searchWorkshops(event.currentTarget.value)}
               />
             </div>
             <p className="village__count" role="status">
               {visible.length} / {mapWorkshops.length} xưởng
             </p>
-            {locationsFailed && (
-              <div className="village__note" role="status">
-                Chưa tải được vị trí do các xưởng cung cấp{' '}
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => setLocationsAttempt(locationsAttempt + 1)}
-                >
-                  Thử lại
-                </button>
+            {!workshops.length ? (
+              <div className="empty">
+                <p>
+                  Chưa có xưởng nào công bố vị trí. Nghệ nhân chọn vị trí xưởng
+                  trong Hồ sơ xưởng để xuất hiện trên bản đồ
+                </p>
               </div>
-            )}
-            {visible.length === 0 ? (
+            ) : visible.length === 0 ? (
               <div className="empty">
                 <p>
                   {searchName
@@ -609,15 +561,9 @@ export function VillageMap() {
                         </span>
                         <span className="place__main">
                           <span className="place__name">{workshop.name}</span>
-                          {workshop.isDemo ? (
-                            <span className="place__line">
-                              {workshop.tagline}
-                            </span>
-                          ) : (
-                            <span className="place__line">
-                              {workshop.address ?? 'Vị trí do xưởng cung cấp'}
-                            </span>
-                          )}
+                          <span className="place__line">
+                            {workshop.address ?? 'Vị trí do xưởng cung cấp'}
+                          </span>
                           {workshop.hoursLabel && (
                             <span className="place__line">
                               {workshop.hoursLabel}
@@ -632,19 +578,11 @@ export function VillageMap() {
                                 `status--${workshop.currentStatus}`,
                               )}
                             >
-                              {statusLabel(
-                                workshop.currentStatus,
-                                workshop.isDemo,
-                              )}
+                              {STATUS_LABELS[workshop.currentStatus]}
                             </span>
                           )}
-                          {workshop.isDemo && (
-                            <>
-                              {workshop.hasExperience && (
-                                <span className="tag">Trải nghiệm làm gốm</span>
-                              )}
-                              <span className="tag">Minh họa</span>
-                            </>
+                          {workshop.experience && (
+                            <span className="tag">Trải nghiệm làm gốm</span>
                           )}
                         </span>
                       </button>
