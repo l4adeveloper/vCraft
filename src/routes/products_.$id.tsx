@@ -1,8 +1,11 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { BatchQr } from '#/components/batch/BatchQr'
 import { BatchTimeline } from '#/components/batch/BatchTimeline'
-import { formatPrice } from '#/lib/format'
+import { STOCK_STATUSES } from '#/lib/artisan'
+import { formatNumber, formatPrice } from '#/lib/format'
 import { imageSrcSet, thumbUrl } from '#/lib/images'
+import { retailLimit } from '#/lib/retail'
+import { usePageView } from '#/lib/track'
 import { readPublishedProduct } from '#/server/artisan'
 import { useExplore } from '#/state/explore'
 import { useSessionRole } from '#/state/session'
@@ -29,9 +32,11 @@ export const Route = createFileRoute('/products_/$id')({
 
 function PublishedProduct() {
   const product = Route.useLoaderData()
+  usePageView('product', product.id)
   const { workshop, batch } = product
   const { open } = useExplore()
   const isBuyer = useSessionRole() === 'customer'
+  const limit = retailLimit(product)
 
   return (
     <article className="artisan-catalog shell">
@@ -57,22 +62,82 @@ function PublishedProduct() {
           <p>
             <strong>{formatPrice(product.price)}</strong> / sản phẩm
           </p>
-          {isBuyer && (
-            <button
-              className="btn btn--primary"
-              type="button"
-              onClick={() =>
-                open({
-                  type: 'quote',
-                  productId: product.id,
-                  publishedProductName: product.name,
-                  publishedProductType: product.productType ?? undefined,
-                })
-              }
-            >
-              Yêu cầu báo giá mua sỉ
-            </button>
-          )}
+          <dl className="published-product__terms">
+            <div>
+              <dt>Đặt tối thiểu</dt>
+              <dd>{formatNumber(product.minOrder)} sản phẩm</dd>
+            </div>
+            <div>
+              <dt>Tình trạng</dt>
+              <dd>
+                {STOCK_STATUSES[product.stockStatus]}
+                {product.stockStatus === 'in-stock' &&
+                  product.stockQuantity !== null &&
+                  ` · sẵn ${formatNumber(product.stockQuantity)}`}
+              </dd>
+            </div>
+            {product.leadTimeDays !== null && (
+              <div>
+                <dt>Thời gian làm</dt>
+                <dd>Khoảng {formatNumber(product.leadTimeDays)} ngày</dd>
+              </div>
+            )}
+          </dl>
+          <div className="published-product__buy">
+            {isBuyer ? (
+              <>
+                <button
+                  className="btn btn--primary"
+                  type="button"
+                  disabled={limit === 0}
+                  onClick={() =>
+                    open({
+                      type: 'order',
+                      product: {
+                        id: product.id,
+                        name: product.name,
+                        price: product.price,
+                        photoUrl: product.photoUrl,
+                        workshopName: workshop.name,
+                        limit,
+                        minOrder: product.minOrder,
+                        leadTimeDays: product.leadTimeDays,
+                        madeToOrder: product.stockStatus === 'made-to-order',
+                      },
+                    })
+                  }
+                >
+                  {limit === 0 ? 'Tạm hết hàng' : 'Đặt mua'}
+                </button>
+                <button
+                  className="btn btn--ghost"
+                  type="button"
+                  onClick={() =>
+                    open({
+                      type: 'quote',
+                      productId: product.id,
+                      publishedProductName: product.name,
+                      publishedProductType: product.productType ?? undefined,
+                    })
+                  }
+                >
+                  Báo giá mua sỉ
+                </button>
+              </>
+            ) : (
+              <Link className="btn btn--primary" to="/login">
+                Đăng nhập để đặt mua
+              </Link>
+            )}
+          </div>
+          <p className="published-product__note">
+            Mua lẻ: giá niêm yết, xưởng xác nhận rồi giao, thanh toán khi nhận
+            hàng. Mua sỉ
+            {product.minOrder > 1
+              ? ` từ ${formatNumber(product.minOrder)} sản phẩm`
+              : ''}
+            : gửi yêu cầu để xưởng chào giá riêng
+          </p>
         </div>
       </div>
       <div className="published-product__details">

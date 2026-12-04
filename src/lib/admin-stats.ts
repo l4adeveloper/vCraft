@@ -7,7 +7,11 @@ export const ADMIN_TABS = {
   overview: 'Tổng quan',
   quotes: 'Yêu cầu báo giá',
   artisans: 'Hộ gia đình',
+  moderation: 'Kiểm duyệt',
+  performance: 'Hiệu suất xưởng',
   notices: 'Tin cộng đồng',
+  accounts: 'Tài khoản',
+  settings: 'Cài đặt',
 } as const
 
 export type AdminTab = keyof typeof ADMIN_TABS
@@ -165,4 +169,25 @@ export function monthShort(month: string): string {
 /** "2026-11" → "tháng 11/2026". */
 export function monthLong(month: string): string {
   return `tháng ${Number(month.slice(5, 7))}/${month.slice(0, 4)}`
+}
+
+/** Một dòng trong bảng hiệu suất xưởng. */
+export interface WorkshopPerformance {
+  email: string
+  name: string
+  workshop: string | null
+  workshopId: string | null
+  invited: number
+  responded: number
+  offered: number
+  won: number
+  delivered: number
+  value: number
+  /** Số giờ trung bình từ lúc nhận yêu cầu đến lần phản hồi đầu; `null` nếu chưa có dữ liệu. */
+  responseHours: number | null
+  /** Lời mời chưa phản hồi quá 3 ngày trong khi khách vẫn đang chờ. */
+  overdue: number
+  products: number
+  views: number
+  lastSignInAt: string | null
 }

@@ -72,6 +72,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         (response.status === 401 || response.status === 400)
       ) {
         setError('Email hoặc mật khẩu chưa đúng')
+      } else if (
+        !signingUp &&
+        response.status === 403 &&
+        ((await response.json().catch(() => null)) as { error?: string } | null)
+          ?.error === 'disabled'
+      ) {
+        setError('Tài khoản đã bị khóa. Vui lòng liên hệ Ban quản lý làng nghề')
       } else {
         setError('Không thể tiếp tục lúc này. Vui lòng thử lại')
       }

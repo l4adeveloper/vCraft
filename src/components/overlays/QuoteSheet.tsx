@@ -9,7 +9,9 @@ import { getBatch, getProduct, getWorkshop } from '#/data'
 import { formatDate, formatDateTime, formatNumber } from '#/lib/format'
 import { saveQuoteDraft, saveQuoteRequest } from '#/lib/storage'
 import { useExplore } from '#/state/explore'
-import { BUDGETS, PRODUCT_TYPES, isoDate, validate } from '#/lib/quote'
+import { UNKNOWN_BUDGET } from '#/lib/catalog'
+import { isoDate, validate } from '#/lib/quote'
+import { useCatalog } from '#/lib/use-catalog'
 import type { Errors, Field, Values } from '#/lib/quote'
 import type { Product } from '#/data'
 
@@ -50,10 +52,11 @@ function initialValues(
   preset: 'example' | undefined,
   draft: QuoteDraft | undefined,
   productType: string | undefined,
+  productTypes: Array<string>,
 ): Values {
   if (draft) return { ...EMPTY, ...draft.values }
   const base = EMPTY
-  if (productType && PRODUCT_TYPES.includes(productType)) {
+  if (productType && productTypes.includes(productType)) {
     return { ...base, productType }
   }
   if (preset === 'example') {
@@ -103,6 +106,7 @@ export function QuoteSheet({
   draft,
 }: QuoteSheetProps) {
   const { close } = useExplore()
+  const catalog = useCatalog()
   const router = useRouter()
   const productId = draft ? (draft.productId ?? undefined) : requestedProductId
   const product = productId ? getProduct(productId) : undefined
@@ -111,7 +115,13 @@ export function QuoteSheet({
     product?.name ?? draft?.productName ?? publishedProductName
 
   const [values, setValues] = useState<Values>(() =>
-    initialValues(product, preset, draft, publishedProductType),
+    initialValues(
+      product,
+      preset,
+      draft,
+      publishedProductType,
+      catalog.productTypes,
+    ),
   )
   const [errors, setErrors] = useState<Errors>({})
   const [phase, setPhase] = useState<Phase>('editing')
@@ -215,7 +225,7 @@ export function QuoteSheet({
         productType: values.productType,
         quantity: Number(values.quantity),
         deadline: values.deadline,
-        budget: values.budget || 'Chưa xác định',
+        budget: values.budget || UNKNOWN_BUDGET,
         customization: values.customization.trim(),
         name: values.name.trim(),
         organization: values.organization.trim(),
@@ -355,7 +365,7 @@ export function QuoteSheet({
         >
           <select {...control('productType')} required>
             <option value="">Chọn loại sản phẩm</option>
-            {PRODUCT_TYPES.map((type) => (
+            {catalog.productTypes.map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>
@@ -400,11 +410,13 @@ export function QuoteSheet({
         >
           <select {...control('budget')}>
             <option value="">Chưa xác định</option>
-            {BUDGETS.slice(0, 4).map((budget) => (
-              <option key={budget} value={budget}>
-                {budget}
-              </option>
-            ))}
+            {catalog.budgets
+              .filter((budget) => budget !== UNKNOWN_BUDGET)
+              .map((budget) => (
+                <option key={budget} value={budget}>
+                  {budget}
+                </option>
+              ))}
           </select>
         </FieldRow>
         <label className="field" htmlFor="quote-target-price">

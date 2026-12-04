@@ -48,12 +48,38 @@ export interface WorkshopOffer {
   available: boolean
 }
 
+/** Một lần xưởng cập nhật tiến độ đơn đã chốt. */
+export interface ProgressEntry {
+  id: string
+  stage: string
+  note: string
+  photoUrls: Array<string>
+  percent: number | null
+  createdAt: string
+}
+
+/** Gợi ý công đoạn khi cập nhật tiến độ; xưởng vẫn được ghi công đoạn khác. */
+export const PROGRESS_STAGES = [
+  'Chuẩn bị nguyên liệu',
+  'Tạo hình',
+  'Phơi khô',
+  'Vẽ, trang trí',
+  'Tráng men',
+  'Nung gốm',
+  'Kiểm tra chất lượng',
+  'Đóng gói',
+  'Sẵn sàng giao',
+]
+
+export const MAX_PROGRESS_PHOTOS = 4
+
 export interface DirectQuote {
   state: QuotationState
   acceptedInvitationId: string | null
   offers: Array<WorkshopOffer>
   sentCount: number
   declinedCount: number
+  progress: Array<ProgressEntry>
 }
 
 export interface ArtisanInvitation extends QuoteReceipt {
@@ -67,6 +93,8 @@ export interface ArtisanInvitation extends QuoteReceipt {
   version: number
   customization: string
   productName: string | null
+  /** Tiến độ đã cập nhật; chỉ có khi khách chọn xưởng này. */
+  progress: Array<ProgressEntry>
 }
 
 export type QuotationAction =
@@ -81,6 +109,14 @@ export type QuotationAction =
     }
   | { action: 'decline' | 'restore' | 'hide'; id: string; version: number }
   | { action: 'start' | 'deliver'; id: string }
+  | {
+      action: 'progress'
+      id: string
+      stage: string
+      note: string
+      percent: number | null
+      photoUrls: Array<string>
+    }
 
 export function validUnitPrice(value: unknown): value is number {
   return (

@@ -67,6 +67,10 @@ export interface WorkshopProfile {
   /** Loại sản phẩm xưởng nhận làm, theo danh mục của form báo giá. */
   productTypes: Array<string>
   experience: string
+  /** Lý do Ban quản lý ẩn xưởng; `null` nếu không bị ẩn. */
+  moderationNote?: string | null
+  /** Xưởng đã sửa hồ sơ sau khi bị ẩn, đang chờ xem lại. */
+  resubmitted?: boolean
 }
 
 /* ---------- Lô sản xuất và truy xuất nguồn gốc ---------- */
@@ -116,14 +120,44 @@ export interface ArtisanProduct {
   batchId: string
   /** `null` với sản phẩm đăng trước khi có phân loại. */
   productType: string | null
+  /** Số lượng đặt tối thiểu cho một đơn sỉ. */
+  minOrder: number
+  /** Số ngày làm một đơn, nếu xưởng khai. */
+  leadTimeDays: number | null
+  stockStatus: StockStatus
+  stockQuantity: number | null
+  /** Xưởng tạm ẩn khỏi cửa hàng. */
+  hidden: boolean
+  /** Lý do Ban quản lý ẩn sản phẩm; `null` nếu không bị ẩn. */
+  moderationNote: string | null
+  /** Xưởng đã sửa sau khi bị ẩn, đang chờ Ban quản lý xem lại. */
+  resubmitted: boolean
 }
+
+export const STOCK_STATUSES = {
+  'in-stock': 'Còn hàng',
+  'made-to-order': 'Làm theo đơn',
+  'out-of-stock': 'Tạm hết hàng',
+} as const
+export type StockStatus = keyof typeof STOCK_STATUSES
+
+/** Trường quản lý nội bộ, không gửi ra trang công khai. */
+type PrivateProductFields = 'hidden' | 'moderationNote' | 'resubmitted'
 
 type PublicWorkshop = Omit<
   WorkshopProfile,
-  'location' | 'openingHours' | 'productTypes' | 'experience'
+  | 'location'
+  | 'openingHours'
+  | 'productTypes'
+  | 'experience'
+  | 'moderationNote'
+  | 'resubmitted'
 >
 
-export interface PublicArtisanProduct extends Omit<ArtisanProduct, 'batchId'> {
+export interface PublicArtisanProduct extends Omit<
+  ArtisanProduct,
+  'batchId' | PrivateProductFields
+> {
   workshop: PublicWorkshop
   batch: Pick<BatchWithQr, 'code' | 'name' | 'journal' | 'url' | 'qrSvg'>
 }

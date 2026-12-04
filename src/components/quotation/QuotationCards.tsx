@@ -13,6 +13,7 @@ import { isoDate } from '#/lib/quote'
 import { canBid, QUOTATION_STATES } from '#/lib/quotation'
 import { removeQuoteRequestReceipt } from '#/lib/storage'
 import { useExplore } from '#/state/explore'
+import { ProgressForm, ProgressTimeline } from './OrderProgress'
 import type {
   ArtisanInvitation,
   DirectQuote,
@@ -29,8 +30,9 @@ function useQuotationAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  /** Gửi thao tác; trả về `true` khi máy chủ đã lưu. */
   async function send(action: QuotationAction) {
-    if (busy) return
+    if (busy) return false
     setBusy(true)
     setError('')
     try {
@@ -44,6 +46,7 @@ function useQuotationAction() {
       } else if (response.ok) {
         if (action.action === 'delete') removeQuoteRequestReceipt(action.id)
         await router.invalidate()
+        return true
       } else if (response.status === 409 || response.status === 404) {
         await router.invalidate()
         setError(
@@ -57,6 +60,7 @@ function useQuotationAction() {
     } finally {
       setBusy(false)
     }
+    return false
   }
 
   return { send, disabled: !hydrated || busy, error }
@@ -262,6 +266,16 @@ export function BuyerQuotation({
             : 'Chưa có chào giá từ xưởng'}
         </p>
       )}
+      {!open && (
+        <ProgressTimeline
+          entries={direct.progress}
+          empty={
+            direct.state === 'delivered'
+              ? 'Xưởng đã giao hàng mà không ghi tiến độ'
+              : 'Xưởng chưa cập nhật tiến độ. Bạn sẽ nhận thông báo khi có cập nhật mới'
+          }
+        />
+      )}
       {open && deleteButton}
       {actionError}
     </article>
@@ -398,6 +412,24 @@ export function ArtisanQuotation({ quote }: { quote: ArtisanInvitation }) {
           {formatDate(quote.completionDate)}
         </p>
       )}
+      {quote.selected && (
+        <ProgressTimeline
+          entries={quote.progress}
+          empty="Chưa có cập nhật nào. Khách sẽ thấy các mốc bạn gửi ở đây"
+        />
+      )}
+      {quote.selected &&
+        (quote.state === 'accepted' || quote.state === 'in-production') && (
+          <ProgressForm
+            disabled={disabled}
+            lastPercent={
+              [...quote.progress]
+                .reverse()
+                .find((entry) => entry.percent !== null)?.percent ?? null
+            }
+            onSubmit={(entry) => send({ action: 'progress', id, ...entry })}
+          />
+        )}
       {quote.selected &&
         (quote.state === 'accepted' || quote.state === 'in-production') && (
           <button

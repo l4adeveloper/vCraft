@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { BatchQr } from '#/components/batch/BatchQr'
 import { BatchTimeline } from '#/components/batch/BatchTimeline'
@@ -8,12 +9,18 @@ import {
   formatPrice,
 } from '#/lib/format'
 import { imageSrcSet, thumbUrl } from '#/lib/images'
+import { usePageView } from '#/lib/track'
 import { readPublicBatch } from '#/server/artisan'
 import './artisan-catalog.css'
 import './batch.css'
 
 /** Trang truy xuất nguồn gốc của một lô. Mã QR in trên sản phẩm trỏ tới đây. */
 export const Route = createFileRoute('/batches/$code')({
+  // `?qr=1` có trong mã QR in trên sản phẩm, để đếm lượt quét.
+  validateSearch: (search: Record<string, unknown>): { qr?: boolean } =>
+    search.qr === 1 || search.qr === '1' || search.qr === true
+      ? { qr: true }
+      : {},
   loader: async ({ params }) => {
     const batch = await readPublicBatch({ data: params.code })
     if (!batch) throw notFound()
@@ -37,6 +44,13 @@ export const Route = createFileRoute('/batches/$code')({
 
 function BatchStory() {
   const batch = Route.useLoaderData()
+  const { qr } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  usePageView('batch', batch.code, qr)
+  // Bỏ `?qr=1` khỏi thanh địa chỉ để đường dẫn khách chia sẻ không bị tính là lượt quét.
+  useEffect(() => {
+    if (qr) void navigate({ search: {}, replace: true })
+  }, [qr, navigate])
   const { workshop, journal, products } = batch
   const first = journal[0]
   const last = journal[journal.length - 1]

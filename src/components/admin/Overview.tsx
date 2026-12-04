@@ -10,7 +10,7 @@ import {
   monthShort,
 } from '#/lib/admin-stats'
 import { cx, daysBetween, formatDate, formatNumber } from '#/lib/format'
-import { BUDGETS } from '#/lib/quote'
+import { useCatalog } from '#/lib/use-catalog'
 import {
   Area,
   BarList,
@@ -35,6 +35,14 @@ interface OverviewProps {
 }
 
 export function Overview({ stats, name }: OverviewProps) {
+  const catalog = useCatalog()
+  // Mức ngân sách đã bỏ khỏi danh mục nhưng còn trong yêu cầu cũ vẫn được tính.
+  const budgets = [
+    ...catalog.budgets,
+    ...stats.budgets
+      .map((row) => row.budget)
+      .filter((budget) => !catalog.budgets.includes(budget)),
+  ]
   const range = STAT_RANGES[stats.range]
   const { quotes, deals } = stats
   const rate = quotes.current ? deals.current / quotes.current : 0
@@ -279,14 +287,17 @@ export function Overview({ stats, name }: OverviewProps) {
           subtitle={`Số yêu cầu · ${range.label} qua`}
         >
           <BarList
-            rows={BUDGETS.map((budget) => ({
-              key: budget,
-              label: budget,
-              value:
-                stats.budgets.find((row) => row.budget === budget)?.quotes ?? 0,
-            })).filter(
-              (row, _, all) => row.value > 0 || all.some((r) => r.value > 0),
-            )}
+            rows={budgets
+              .map((budget) => ({
+                key: budget,
+                label: budget,
+                value:
+                  stats.budgets.find((row) => row.budget === budget)?.quotes ??
+                  0,
+              }))
+              .filter(
+                (row, _, all) => row.value > 0 || all.some((r) => r.value > 0),
+              )}
             format={formatNumber}
             caption="Số yêu cầu theo mức ngân sách dự kiến"
           />
@@ -337,7 +348,7 @@ export function Overview({ stats, name }: OverviewProps) {
 
 /* ---------- Thành phần nhỏ ---------- */
 
-function Card({
+export function Card({
   title,
   subtitle,
   className,
@@ -366,9 +377,11 @@ const KPI_ICONS = {
   rate: 'M4 18 10 12l4 4 6-8M15 8h5v5',
   artisans:
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5',
+  views:
+    'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 } as const
 
-function Kpi({
+export function Kpi({
   icon,
   label,
   value,
@@ -468,7 +481,7 @@ function Delta({
   )
 }
 
-function MiniStat({
+export function MiniStat({
   label,
   value,
   trend,

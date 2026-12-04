@@ -7,11 +7,13 @@ import {
 } from 'react'
 import type { ReactNode } from 'react'
 import type { QuoteDraft } from '#/lib/quotation'
+import type { OrderProduct } from '#/components/overlays/OrderSheet'
 
 export type Overlay =
   | { type: 'product'; id: string }
   | { type: 'artisan'; id: string }
   | { type: 'batch'; id: string }
+  | { type: 'order'; product: OrderProduct }
   | {
       type: 'quote'
       productId?: string
@@ -41,6 +43,7 @@ export function overlayKey(overlay: Overlay): string {
   if (overlay.type === 'quote') {
     return `quote:${overlay.productId ?? ''}:${overlay.preset ?? ''}:${overlay.draft?.id ?? ''}`
   }
+  if (overlay.type === 'order') return `order:${overlay.product.id}`
   return `${overlay.type}:${overlay.id}`
 }
 

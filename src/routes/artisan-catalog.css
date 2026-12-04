@@ -152,3 +152,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.published-product__terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.25rem 0 1rem;
+}
+.published-product__terms dt {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.published-product__terms dd {
+  margin: 0;
+  font-weight: 600;
+}
+.published-product__buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

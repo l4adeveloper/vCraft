@@ -1121,3 +1121,52 @@ html:not(.motion) {
 .quote-done__code {
   overflow-wrap: anywhere;
 }
+
+/* Đặt mua lẻ */
+.order-item {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+}
+.order-item img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  flex: none;
+}
+.order-item p {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.order-stepper {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  border: 1px solid var(--line);
+}
+.order-stepper button {
+  width: 44px;
+  font-size: 1.25rem;
+  background: var(--paper);
+}
+.order-stepper button:disabled {
+  opacity: 0.4;
+}
+.order-stepper input {
+  width: 72px;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  text-align: center;
+}
+.order-total {
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+.order-total strong {
+  font-size: 1.25rem;
+}

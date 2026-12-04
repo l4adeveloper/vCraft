@@ -7,7 +7,7 @@ import { SectionTitle } from '#/components/ui/SectionTitle'
 import { UploadedPhoto } from '#/components/ui/UploadedPhoto'
 import { cx, formatNumber, formatPrice, pad2 } from '#/lib/format'
 import { DUR, EASE_OUT } from '#/lib/motion'
-import { PRODUCT_TYPES } from '#/lib/quote'
+import { useCatalog } from '#/lib/use-catalog'
 import type { ShowcaseProduct } from '#/lib/artisan'
 
 const itemTransition = { duration: DUR.swap + 0.1, ease: EASE_OUT }
@@ -32,10 +32,14 @@ export function Exhibition({
   const [filter, setFilter] = useState<string>(ALL)
 
   // Chỉ hiện các nhóm đang có sản phẩm, theo thứ tự của danh mục báo giá.
+  const catalog = useCatalog()
   const filters = useMemo(() => {
     const present = new Set(products.map(typeOf))
-    return [ALL, ...[...PRODUCT_TYPES, UNSORTED].filter((t) => present.has(t))]
-  }, [products])
+    const ordered = [...catalog.productTypes, UNSORTED]
+    // Loại không còn trong danh mục vẫn lọc được, xếp sau cùng.
+    const extra = [...present].filter((type) => !ordered.includes(type))
+    return [ALL, ...[...ordered, ...extra].filter((t) => present.has(t))]
+  }, [products, catalog.productTypes])
 
   const visible = useMemo(
     () =>

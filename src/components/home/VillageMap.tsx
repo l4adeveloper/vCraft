@@ -16,7 +16,7 @@ import { Reveal } from '#/components/ui/Reveal'
 import { SectionTitle } from '#/components/ui/SectionTitle'
 import { WheelMark } from '#/components/ui/WheelMark'
 import { cx, formatNumber, pad2 } from '#/lib/format'
-import { openStreetMapTiles, VILLAGE_CENTER } from '#/lib/village-map'
+import { addBaseTiles, VILLAGE_CENTER } from '#/lib/village-map'
 import {
   formatWorkshopHours,
   isWorkshopOpen,
@@ -272,9 +272,7 @@ export function VillageMap({
           // Giữ thao tác cuộn trang tự nhiên: thu phóng bằng nút hoặc chụm tay.
           scrollWheelZoom: false,
         })
-        const tiles = openStreetMapTiles(L)
-        tiles.on('tileerror', () => setTilesFailed(true))
-        tiles.addTo(instance)
+        addBaseTiles(L, instance, () => setTilesFailed(true))
         instance.attributionControl.setPrefix(false)
 
         const node = document.createElement('div')

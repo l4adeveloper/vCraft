@@ -1,16 +1,13 @@
 import { getProduct, getWorkshop, workshops } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
-import {
-  BUDGETS,
-  isoDate,
-  isValidDate,
-  PRODUCT_TYPES,
-  validate,
-} from '#/lib/quote'
+import { isoDate, isValidDate, validate } from '#/lib/quote'
 import { validUnitPrice } from '#/lib/quotation'
+import { getCatalog } from './catalog'
 import { database, withTransaction } from './db'
 import { record, UUID_V4 } from './http'
+import { notifyMany } from './notifications'
 import type { ArtisanQuote, QuoteReply } from '#/lib/artisan'
+import type { Catalog } from '#/lib/catalog'
 import type {
   ArtisanInvitation,
   DirectQuote,
@@ -38,11 +35,20 @@ type QuoteRow = {
   flow_state: QuotationState | 'draft' | null
 }
 
+/** Các mốc tiến độ của đơn `q`, cũ trước mới sau. */
+const PROGRESS = `COALESCE((
+  SELECT jsonb_agg(jsonb_build_object(
+    'id', p.id, 'stage', p.stage, 'note', p.note, 'photoUrls', p.photo_urls, 'percent', p.percent,
+    'createdAt', to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  ) ORDER BY p.created_at)
+  FROM quote_progress p WHERE p.quote_id = q.id
+), '[]'::jsonb)`
+
 const directQuote = (
   todayParameter: 2 | 3,
 ) => `CASE WHEN q.flow_state IS NOT NULL THEN (
   SELECT jsonb_build_object(
-    'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id,
+    'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id, 'progress', ${PROGRESS},
     'sentCount', COUNT(*), 'declinedCount', COUNT(*) FILTER (WHERE i.response = 'declined'),
     'offers', COALESCE(jsonb_agg(jsonb_build_object(
       'invitationId', i.id, 'artisanName', i.artisan_name, 'unitPrice', i.unit_price,
@@ -79,6 +85,9 @@ export async function getQuoteWorkshops() {
     ...workshops.map(({ id, name }) => ({ id, name, active: true })),
   ]
 }
+
+const formatQuantity = (value: number) =>
+  new Intl.NumberFormat('vi-VN').format(value)
 
 export function quoteCode(id: string) {
   return `YC-${Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url')}`
@@ -134,7 +143,8 @@ async function knownProduct(productId: string) {
     `SELECT 1 FROM artisan_products p
      JOIN artisan_workshops w ON w.id = p.workshop_id
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
-     WHERE p.id = $1`,
+       AND a.disabled_at IS NULL AND w.moderation_note IS NULL
+     WHERE p.id = $1 AND NOT p.hidden AND p.moderation_note IS NULL`,
     [productId],
   )
   return Boolean(product.rowCount)
@@ -161,7 +171,10 @@ const DRAFT_TEXT_LIMITS = {
 } as const
 
 /** Kiểm tra lỏng cho bản nháp: được bỏ trống, nhưng không lưu giá trị sai kiểu. */
-function draftRequest(value: Record<string, unknown>): DraftRequest | null {
+function draftRequest(
+  value: Record<string, unknown>,
+  catalog: Catalog,
+): DraftRequest | null {
   const text = {} as Record<keyof typeof DRAFT_TEXT_LIMITS, string>
   for (const [field, limit] of Object.entries(DRAFT_TEXT_LIMITS)) {
     const raw = value[field] ?? ''
@@ -171,8 +184,8 @@ function draftRequest(value: Record<string, unknown>): DraftRequest | null {
   }
   const { quantity, targetUnitPrice, productId } = value
   if (
-    (text.productType && !PRODUCT_TYPES.includes(text.productType)) ||
-    (text.budget && !BUDGETS.includes(text.budget)) ||
+    (text.productType && !catalog.productTypes.includes(text.productType)) ||
+    (text.budget && !catalog.budgets.includes(text.budget)) ||
     (text.deadline && !isValidDate(text.deadline)) ||
     (quantity != null &&
       (typeof quantity !== 'number' ||
@@ -195,7 +208,7 @@ function draftRequest(value: Record<string, unknown>): DraftRequest | null {
 export async function saveQuoteDraft(value: unknown, buyerEmail: string) {
   if (!record(value) || typeof value.id !== 'string' || !UUID_V4.test(value.id))
     return 400
-  const request = draftRequest(value)
+  const request = draftRequest(value, await getCatalog())
   if (!request) return 400
   if (request.productId && !(await knownProduct(request.productId))) return 400
   const { rows } = await database().query<{ created_at: Date }>(
@@ -222,6 +235,7 @@ const SUITABLE = `COALESCE(w.product_types @> ARRAY[$1::text] OR EXISTS (
 
 export async function createQuote(value: unknown, buyerEmail: string) {
   if (!record(value)) return null
+  const catalog = await getCatalog()
   const {
     id,
     productType,
@@ -241,11 +255,11 @@ export async function createQuote(value: unknown, buyerEmail: string) {
     typeof id !== 'string' ||
     !UUID_V4.test(id) ||
     typeof productType !== 'string' ||
-    !PRODUCT_TYPES.includes(productType) ||
+    !catalog.productTypes.includes(productType) ||
     typeof quantity !== 'number' ||
     typeof deadline !== 'string' ||
     typeof budget !== 'string' ||
-    !BUDGETS.includes(budget) ||
+    !catalog.budgets.includes(budget) ||
     typeof customization !== 'string' ||
     typeof name !== 'string' ||
     typeof organization !== 'string' ||
@@ -346,6 +360,14 @@ export async function createQuote(value: unknown, buyerEmail: string) {
         artisans.map((artisan) => artisan.email),
         artisans.map((artisan) => artisan.label),
       ],
+    )
+    await notifyMany(
+      client,
+      artisans.map((artisan) => artisan.email),
+      'new-request',
+      `Yêu cầu báo giá mới: ${formatQuantity(input.quantity)} × ${input.productType}`,
+      `Hạn giao ${input.deadline}`,
+      '/artisan?tab=quotes',
     )
     return {
       ...receipt(key, input),
@@ -476,7 +498,8 @@ export async function getArtisanInvitations(email: string) {
     `SELECT q.id, q.request, q.flow_state AS state,
        COALESCE(q.accepted_invitation_id = i.id, FALSE) AS selected,
        i.response, i.unit_price AS "unitPrice", to_char(i.completion_date, 'YYYY-MM-DD') AS "completionDate",
-       i.hidden, i.version, p.name AS "productName"
+       i.hidden, i.version, p.name AS "productName",
+       CASE WHEN q.accepted_invitation_id = i.id THEN ${PROGRESS} ELSE '[]'::jsonb END AS progress
      FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
      LEFT JOIN artisan_products p ON p.id::text = q.request->>'productId'
      WHERE i.artisan_email = $1 ORDER BY q.created_at DESC, q.id DESC`,

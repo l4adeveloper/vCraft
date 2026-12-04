@@ -29,6 +29,7 @@ export const Route = createFileRoute('/api/auth')({
         )
         if (result === 'limited') return reply({}, 429)
         if (result === 'invalid') return reply({}, 401)
+        if (result === 'disabled') return reply({ error: 'disabled' }, 403)
         return reply({ ok: true, role: result })
       },
       DELETE: async ({ request }) => {

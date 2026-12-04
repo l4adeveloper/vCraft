@@ -1,7 +1,7 @@
 import { thumbUrl } from '#/lib/images'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { cx, formatPrice } from '#/lib/format'
-import { PRODUCT_TYPES } from '#/lib/quote'
+import { useCatalog } from '#/lib/use-catalog'
 import { listPublishedProducts } from '#/server/artisan'
 import './artisan-catalog.css'
 
@@ -12,9 +12,8 @@ export const Route = createFileRoute('/products')({
     const search: CatalogSearch = {}
     if (workshop !== undefined)
       search.workshop = typeof workshop === 'string' ? workshop : ''
-    // Phân loại lạ bị bỏ qua thay vì trả về trang trống.
-    if (typeof type === 'string' && PRODUCT_TYPES.includes(type))
-      search.type = type
+    if (typeof type === 'string' && type.trim() && type.length <= 40)
+      search.type = type.trim()
     return search
   },
   loaderDeps: ({ search }) => ({ workshop: search.workshop }),
@@ -38,9 +37,16 @@ export const Route = createFileRoute('/products')({
 function ArtisanCatalog() {
   const { products, workshopName } = Route.useLoaderData()
   const { workshop, type } = Route.useSearch()
-  const types = PRODUCT_TYPES.filter((item) =>
-    products.some((product) => product.productType === item),
+  const catalog = useCatalog()
+  const present = new Set(
+    products.flatMap((product) =>
+      product.productType ? [product.productType] : [],
+    ),
   )
+  const types = [
+    ...catalog.productTypes.filter((item) => present.has(item)),
+    ...[...present].filter((item) => !catalog.productTypes.includes(item)),
+  ]
   const visible = type
     ? products.filter((product) => product.productType === type)
     : products

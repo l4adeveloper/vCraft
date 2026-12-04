@@ -21,11 +21,15 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TinCongDongRouteImport } from './routes/tin-cong-dong'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiArtisanRouteImport } from './routes/api/artisan'
+import { Route as ApiArtisanOrdersRouteImport } from './routes/api/artisan-orders'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
+import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiQuotationRouteImport } from './routes/api/quotation'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSignupRouteImport } from './routes/api/signup'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as ApiViewsRouteImport } from './routes/api/views'
 import { Route as BatchesCodeRouteImport } from './routes/batches.$code'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
 import { Route as ProductsIdRouteImport } from './routes/products_.$id'
@@ -92,9 +96,24 @@ const ApiArtisanRoute = ApiArtisanRouteImport.update({
   path: '/api/artisan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiArtisanOrdersRoute = ApiArtisanOrdersRouteImport.update({
+  id: '/api/artisan-orders',
+  path: '/api/artisan-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthRoute = ApiAuthRouteImport.update({
   id: '/api/auth',
   path: '/api/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
+  id: '/api/notifications',
+  path: '/api/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersRoute = ApiOrdersRouteImport.update({
+  id: '/api/orders',
+  path: '/api/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiQuotationRoute = ApiQuotationRouteImport.update({
@@ -115,6 +134,11 @@ const ApiSignupRoute = ApiSignupRouteImport.update({
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiViewsRoute = ApiViewsRouteImport.update({
+  id: '/api/views',
+  path: '/api/views',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BatchesCodeRoute = BatchesCodeRouteImport.update({
@@ -156,11 +180,15 @@ export interface FileRoutesByFullPath {
   '/tin-cong-dong': typeof TinCongDongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
+  '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/views': typeof ApiViewsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
@@ -180,11 +208,15 @@ export interface FileRoutesByTo {
   '/tin-cong-dong': typeof TinCongDongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
+  '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/views': typeof ApiViewsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
@@ -205,11 +237,15 @@ export interface FileRoutesById {
   '/tin-cong-dong': typeof TinCongDongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
+  '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/signup': typeof ApiSignupRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/views': typeof ApiViewsRoute
   '/batches/$code': typeof BatchesCodeRoute
   '/products_/$id': typeof ProductsIdRoute
   '/san-pham_/$id': typeof SanPhamIdRoute
@@ -231,11 +267,15 @@ export interface FileRouteTypes {
     | '/tin-cong-dong'
     | '/api/admin'
     | '/api/artisan'
+    | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/notifications'
+    | '/api/orders'
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
     | '/api/uploads'
+    | '/api/views'
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
@@ -255,11 +295,15 @@ export interface FileRouteTypes {
     | '/tin-cong-dong'
     | '/api/admin'
     | '/api/artisan'
+    | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/notifications'
+    | '/api/orders'
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
     | '/api/uploads'
+    | '/api/views'
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
@@ -279,11 +323,15 @@ export interface FileRouteTypes {
     | '/tin-cong-dong'
     | '/api/admin'
     | '/api/artisan'
+    | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/notifications'
+    | '/api/orders'
     | '/api/quotation'
     | '/api/quotes'
     | '/api/signup'
     | '/api/uploads'
+    | '/api/views'
     | '/batches/$code'
     | '/products_/$id'
     | '/san-pham_/$id'
@@ -304,11 +352,15 @@ export interface RootRouteChildren {
   TinCongDongRoute: typeof TinCongDongRoute
   ApiAdminRoute: typeof ApiAdminRoute
   ApiArtisanRoute: typeof ApiArtisanRoute
+  ApiArtisanOrdersRoute: typeof ApiArtisanOrdersRoute
   ApiAuthRoute: typeof ApiAuthRoute
+  ApiNotificationsRoute: typeof ApiNotificationsRoute
+  ApiOrdersRoute: typeof ApiOrdersRoute
   ApiQuotationRoute: typeof ApiQuotationRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSignupRoute: typeof ApiSignupRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  ApiViewsRoute: typeof ApiViewsRoute
   BatchesCodeRoute: typeof BatchesCodeRoute
   ProductsIdRoute: typeof ProductsIdRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
@@ -402,11 +454,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiArtisanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/artisan-orders': {
+      id: '/api/artisan-orders'
+      path: '/api/artisan-orders'
+      fullPath: '/api/artisan-orders'
+      preLoaderRoute: typeof ApiArtisanOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth': {
       id: '/api/auth'
       path: '/api/auth'
       fullPath: '/api/auth'
       preLoaderRoute: typeof ApiAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications': {
+      id: '/api/notifications'
+      path: '/api/notifications'
+      fullPath: '/api/notifications'
+      preLoaderRoute: typeof ApiNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders': {
+      id: '/api/orders'
+      path: '/api/orders'
+      fullPath: '/api/orders'
+      preLoaderRoute: typeof ApiOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/quotation': {
@@ -435,6 +508,13 @@ declare module '@tanstack/react-router' {
       path: '/api/uploads'
       fullPath: '/api/uploads'
       preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/views': {
+      id: '/api/views'
+      path: '/api/views'
+      fullPath: '/api/views'
+      preLoaderRoute: typeof ApiViewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/batches/$code': {
@@ -488,11 +568,15 @@ const rootRouteChildren: RootRouteChildren = {
   TinCongDongRoute: TinCongDongRoute,
   ApiAdminRoute: ApiAdminRoute,
   ApiArtisanRoute: ApiArtisanRoute,
+  ApiArtisanOrdersRoute: ApiArtisanOrdersRoute,
   ApiAuthRoute: ApiAuthRoute,
+  ApiNotificationsRoute: ApiNotificationsRoute,
+  ApiOrdersRoute: ApiOrdersRoute,
   ApiQuotationRoute: ApiQuotationRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   ApiSignupRoute: ApiSignupRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  ApiViewsRoute: ApiViewsRoute,
   BatchesCodeRoute: BatchesCodeRoute,
   ProductsIdRoute: ProductsIdRoute,
   SanPhamIdRoute: SanPhamIdRoute,

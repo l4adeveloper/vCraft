@@ -1,7 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { ADMIN_TABS, DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
+import { getAuditLog, listAccounts, readAccountQuery } from './account-admin'
 import { getAdminStats } from './admin-stats'
+import { getWorkshopPerformance } from './performance'
+import { countResubmitted, getModerationQueue } from './content-moderation'
 import { currentAdmin } from './auth'
 import { getAdminNotices } from './community-store'
 import { database } from './db'
@@ -15,6 +18,8 @@ export interface AdminDashboardQuery {
   page: number
   range: StatRange
   q: string
+  role?: string
+  state?: string
 }
 
 function readQuery(input: unknown): AdminDashboardQuery {
@@ -30,6 +35,8 @@ function readQuery(input: unknown): AdminDashboardQuery {
         : 1,
     range: isStatRange(value.range) ? value.range : DEFAULT_RANGE,
     q: typeof value.q === 'string' ? value.q.slice(0, 120) : '',
+    role: typeof value.role === 'string' ? value.role : undefined,
+    state: typeof value.state === 'string' ? value.state : undefined,
   }
 }
 
@@ -40,21 +47,38 @@ export const getAdminDashboard = createServerFn()
     setResponseHeader('Cache-Control', 'private, no-store')
     const admin = await currentAdmin()
     if (!admin) return null
-    const [stats, quotes, workshops, registrations, notices] =
-      await Promise.all([
-        data.tab === 'overview' ? getAdminStats(data.range) : null,
-        data.tab === 'quotes' ? getQuotes(data.page, data.q) : null,
-        data.tab === 'quotes' ? getQuoteWorkshops() : [],
-        database().query<ArtisanRegistration>(
-          `SELECT a.email, a.display_name AS "displayName", a.artisan_status AS status,
+    const [
+      stats,
+      quotes,
+      workshops,
+      registrations,
+      notices,
+      accounts,
+      log,
+      moderation,
+      resubmitted,
+      performance,
+    ] = await Promise.all([
+      data.tab === 'overview' ? getAdminStats(data.range) : null,
+      data.tab === 'quotes' ? getQuotes(data.page, data.q) : null,
+      data.tab === 'quotes' ? getQuoteWorkshops() : [],
+      database().query<ArtisanRegistration>(
+        `SELECT a.email, a.display_name AS "displayName", a.artisan_status AS status,
                   w.name AS "workshopName"
            FROM accounts a LEFT JOIN artisan_workshops w ON w.account_email = a.email
            WHERE a.role = 'artisan'
            ORDER BY CASE a.artisan_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
                     a.display_name NULLS LAST, a.email`,
-        ),
-        getAdminNotices(),
-      ])
+      ),
+      getAdminNotices(),
+      data.tab === 'accounts'
+        ? listAccounts(readAccountQuery({ ...data }))
+        : null,
+      data.tab === 'accounts' ? getAuditLog() : [],
+      data.tab === 'moderation' ? getModerationQueue(data.q) : null,
+      countResubmitted(),
+      data.tab === 'performance' ? getWorkshopPerformance(data.range) : null,
+    ])
     return {
       admin,
       stats,
@@ -62,5 +86,10 @@ export const getAdminDashboard = createServerFn()
       workshops,
       registrations: registrations.rows,
       notices,
+      accounts,
+      log,
+      moderation,
+      resubmitted,
+      performance,
     }
   })
