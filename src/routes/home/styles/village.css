@@ -90,56 +90,72 @@
   padding: 8px 12px;
   background: var(--paper);
 }
-.place-card {
-  position: relative;
-  z-index: 1001;
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 16px 48px 16px 16px;
+/* Popup trên ghim: Leaflet vẽ khung và mũi chỉ, nội dung do React vẽ. */
+.village-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgb(30 25 20 / 0.18);
+}
+.village-popup .leaflet-popup-content {
+  margin: 0;
+  font: inherit;
+  line-height: 1.45;
+}
+.village-popup .leaflet-popup-tip {
   background: var(--paper);
   border: 1px solid var(--line);
+  box-shadow: none;
 }
-.place-card__photo {
-  aspect-ratio: 1;
-  overflow: hidden;
-  background: var(--sand);
-}
-.place-card--published {
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-}
-.place-card__body {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  font-size: 0.8125rem;
+.village-popup a.leaflet-popup-close-button {
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  font: 400 22px/32px var(--font-body);
   color: var(--ink-soft);
 }
-.place-card h3 {
-  font-size: 1.375rem;
+.village-popup a.leaflet-popup-close-button:hover {
+  color: var(--ink);
+}
+.place-pop {
+  display: grid;
+  gap: 4px;
+  padding: 16px 40px 16px 16px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.place-pop .status {
+  justify-self: start;
+}
+.place-pop h3 {
+  font-size: 1.25rem;
   line-height: 1.25;
   color: var(--ink);
 }
-.place-card li::before {
-  content: '– ';
+/* Leaflet đặt lề 17px cho mọi đoạn trong popup; bỏ để thẻ gọn. */
+.village-popup .place-pop p {
+  margin: 0;
 }
-.place-card .link-arrow {
-  justify-self: start;
+.place-pop__experience strong {
   color: var(--ink);
+  font-weight: 600;
 }
-.place-card__actions {
+.place-pop__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
   margin-top: 8px;
 }
-.place-card__close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+.place-pop .btn--primary {
+  color: var(--paper);
+}
+.place-pop .link-arrow {
+  color: var(--ink);
 }
 .village__search {
   margin-bottom: 12px;
@@ -212,13 +228,6 @@
   .village__grid {
     grid-template-columns: 7fr 5fr;
     align-items: start;
-  }
-  .place-card {
-    position: absolute;
-    left: 16px;
-    bottom: 16px;
-    width: min(440px, calc(100% - 32px));
-    margin: 0;
   }
 }
 /* Leaflet: hòa nền bản đồ vào bảng màu và vẽ pin riêng */

@@ -1,7 +1,10 @@
-import { canBid, validUnitPrice } from '#/lib/quotation'
+import { parseImageUrl } from '#/lib/images'
+import { canBid, MAX_PROGRESS_PHOTOS, validUnitPrice } from '#/lib/quotation'
 import { isoDate, isValidDate } from '#/lib/quote'
 import { database, withTransaction } from './db'
-import { record, UUID_V4 } from './http'
+import { cleanText, record, UUID_V4 } from './http'
+import { notify } from './notifications'
+import type { PoolClient } from 'pg'
 import type { QuotationState } from '#/lib/quotation'
 
 type Actor = { role: 'customer' | 'artisan'; email: string }
@@ -25,7 +28,7 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
       const result = await database().query(
         `DELETE FROM quotes
          WHERE id = $1 AND buyer_email = $2 AND (
-           flow_state IN ('sent', 'bidding') OR (flow_state IS NULL AND status = 'new')
+           flow_state IN ('draft', 'sent', 'bidding') OR (flow_state IS NULL AND status = 'new')
          )`,
         [id, actor.email],
       )
@@ -71,9 +74,27 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
         `UPDATE quotes SET flow_state = 'accepted', accepted_invitation_id = $2 WHERE id = $1`,
         [id, invitationId],
       )
+      const winner = await client.query<{ email: string; type: string }>(
+        `SELECT i.artisan_email AS email, q.request->>'productType' AS type
+         FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
+         WHERE i.quote_id = $1 AND i.id = $2`,
+        [id, invitationId],
+      )
+      const won = winner.rows.at(0)
+      if (won)
+        await notify(
+          client,
+          won.email,
+          'order-won',
+          `Khách đã chọn chào giá của xưởng: ${won.type}`,
+          'Bắt đầu sản xuất và cập nhật tiến độ để khách theo dõi',
+          '/artisan?tab=orders',
+        )
       return 200
     })
   }
+
+  if (action === 'progress') return saveProgress(actor.email, id, input)
 
   if (
     action !== 'offer' &&
@@ -132,6 +153,14 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
         id,
         next,
       ])
+      await notifyBuyer(
+        client,
+        id,
+        action === 'start' ? 'order-started' : 'order-delivered',
+        action === 'start'
+          ? 'Xưởng đã bắt đầu sản xuất đơn của bạn'
+          : 'Xưởng đã giao đơn hàng của bạn',
+      )
       return 200
     }
 
@@ -156,7 +185,10 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
           : 'pending'
     await client.query(
       `UPDATE quote_invitations SET response = $3, unit_price = $4, completion_date = $5,
-         hidden = FALSE, version = version + 1 WHERE quote_id = $1 AND id = $2`,
+         hidden = FALSE, version = version + 1,
+         responded_at = CASE WHEN $3 = 'pending' THEN responded_at
+           ELSE COALESCE(responded_at, CURRENT_TIMESTAMP) END
+       WHERE quote_id = $1 AND id = $2`,
       [
         id,
         quote.id,
@@ -170,6 +202,94 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
         "UPDATE quotes SET flow_state = 'bidding' WHERE id = $1",
         [id],
       )
+    if (action === 'offer' && quote.response !== 'offered')
+      await notifyBuyer(client, id, 'offer', 'Có chào giá mới từ xưởng')
+    return 200
+  })
+}
+
+/** Báo cho khách (nếu yêu cầu gắn tài khoản) về thay đổi của đơn. */
+async function notifyBuyer(
+  client: Pick<PoolClient, 'query'>,
+  id: string,
+  kind: string,
+  title: string,
+  body = '',
+) {
+  const { rows } = await client.query<{
+    buyer_email: string | null
+    type: string
+  }>(
+    `SELECT buyer_email, request->>'productType' AS type FROM quotes WHERE id = $1`,
+    [id],
+  )
+  const quote = rows.at(0)
+  if (quote?.buyer_email)
+    await notify(
+      client,
+      quote.buyer_email,
+      kind,
+      `${title}: ${quote.type}`,
+      body,
+      '/account',
+    )
+}
+
+/**
+ * Xưởng được chọn ghi một mốc tiến độ cho đơn đang làm. Mốc đầu tiên của đơn
+ * vừa chốt cũng chuyển đơn sang "đang sản xuất".
+ */
+async function saveProgress(
+  email: string,
+  id: string,
+  input: Record<string, unknown>,
+) {
+  const stage = cleanText(input.stage, 1, 80)
+  const note = cleanText(input.note ?? '', 0, 600)
+  const { percent, photoUrls } = input
+  if (
+    !stage ||
+    note === null ||
+    (percent != null &&
+      (typeof percent !== 'number' ||
+        !Number.isInteger(percent) ||
+        percent < 0 ||
+        percent > 100)) ||
+    !Array.isArray(photoUrls) ||
+    photoUrls.length > MAX_PROGRESS_PHOTOS
+  )
+    return 400
+  const photos = (photoUrls as Array<unknown>).map(parseImageUrl)
+  if (photos.some((url) => url === null)) return 400
+
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<{ flow_state: QuotationState }>(
+      `SELECT q.flow_state FROM quotes q
+       JOIN quote_invitations i ON i.quote_id = q.id AND i.id = q.accepted_invitation_id
+       WHERE q.id = $1 AND i.artisan_email = $2 FOR UPDATE OF q`,
+      [id, email],
+    )
+    const quote = rows.at(0)
+    if (!quote) return 404
+    if (quote.flow_state !== 'accepted' && quote.flow_state !== 'in-production')
+      return 409
+    await client.query(
+      `INSERT INTO quote_progress (id, quote_id, stage, note, photo_urls, percent)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [crypto.randomUUID(), id, stage, note, photos, percent ?? null],
+    )
+    if (quote.flow_state === 'accepted')
+      await client.query(
+        "UPDATE quotes SET flow_state = 'in-production' WHERE id = $1",
+        [id],
+      )
+    await notifyBuyer(
+      client,
+      id,
+      'progress',
+      `Đơn vừa cập nhật tiến độ (${stage}${percent != null ? `, ${percent}%` : ''})`,
+      note,
+    )
     return 200
   })
 }

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { Link, useHydrated, useRouter } from '@tanstack/react-router'
 import { ARTISAN_STATUSES } from '#/lib/account'
-import { NOTICE_CATEGORIES } from '#/lib/community'
+import { NOTICE_AUDIENCES, NOTICE_CATEGORIES } from '#/lib/community'
+import { useCatalog } from '#/lib/use-catalog'
 import type { ArtisanRegistration } from '#/lib/account'
-import type { CommunityNotice } from '#/lib/community'
+import type { CommunityNotice, NoticeAudience } from '#/lib/community'
 import type { FormEvent, ReactNode } from 'react'
 
 type Action = 'review-artisan' | 'save-notice'
@@ -205,7 +206,11 @@ export function ManageNotices({
             <summary>
               <span>
                 <strong>{notice.title}</strong>
-                <span>{NOTICE_CATEGORIES[notice.category]}</span>
+                <span>
+                  {NOTICE_CATEGORIES[notice.category]}
+                  {notice.audience === 'artisans' &&
+                    ` · Gửi riêng các hộ${notice.audienceTypes.length ? ` làm ${notice.audienceTypes.join(', ').toLowerCase()}` : ''}`}
+                </span>
               </span>
               <span
                 className={`admin-status ${notice.publishedAt ? 'admin-status--completed' : ''}`}
@@ -223,6 +228,47 @@ export function ManageNotices({
   )
 }
 
+/** Người nhận tin: mọi người, hoặc chỉ các hộ (có thể lọc theo loại sản phẩm). */
+function NoticeAudienceFields({ notice }: { notice?: CommunityNotice }) {
+  const catalog = useCatalog()
+  const [audience, setAudience] = useState<NoticeAudience>(
+    notice?.audience ?? 'public',
+  )
+  return (
+    <fieldset className="notice-audience">
+      <legend>Người nhận</legend>
+      {(Object.keys(NOTICE_AUDIENCES) as Array<NoticeAudience>).map((key) => (
+        <label key={key} className="workshop-hours__choice">
+          <input
+            type="radio"
+            name="audience"
+            value={key}
+            checked={audience === key}
+            onChange={() => setAudience(key)}
+          />
+          {NOTICE_AUDIENCES[key]}
+        </label>
+      ))}
+      {audience === 'artisans' && (
+        <fieldset className="notice-audience__types">
+          <legend>Chỉ gửi hộ nhận làm (bỏ trống để gửi mọi hộ)</legend>
+          {catalog.productTypes.map((type) => (
+            <label key={type} className="workshop-hours__choice">
+              <input
+                type="checkbox"
+                name="audienceTypes"
+                value={type}
+                defaultChecked={notice?.audienceTypes.includes(type)}
+              />
+              {type}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </fieldset>
+  )
+}
+
 function NoticeEditor({ notice }: { notice?: CommunityNotice }) {
   const pendingId = useRef<string | null>(null)
   return (
@@ -235,6 +281,8 @@ function NoticeEditor({ notice }: { notice?: CommunityNotice }) {
         category: fields.get('category'),
         body: fields.get('body'),
         published: fields.get('publication') === 'published',
+        audience: fields.get('audience'),
+        audienceTypes: fields.getAll('audienceTypes'),
       })}
       onSaved={(form) => {
         if (!notice) {
@@ -263,6 +311,7 @@ function NoticeEditor({ notice }: { notice?: CommunityNotice }) {
           ))}
         </select>
       </label>
+      <NoticeAudienceFields notice={notice} />
       <label className="field">
         Nội dung
         <textarea

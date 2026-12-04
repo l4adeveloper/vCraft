@@ -6,7 +6,13 @@ import {
   useHydrated,
   useRouter,
 } from '@tanstack/react-router'
+import { AccountsPanel } from '#/components/admin/AccountsPanel'
 import { AdminShell } from '#/components/admin/AdminShell'
+import { ModerationPanel } from '#/components/admin/ModerationPanel'
+import { PerformancePanel } from '#/components/admin/PerformancePanel'
+import { SettingsPanel } from '#/components/admin/SettingsPanel'
+import { useCatalog } from '#/lib/use-catalog'
+import { NotificationBell } from '#/components/notifications/NotificationBell'
 import {
   ArtisanRegistrations,
   ManageNotices,
@@ -15,12 +21,15 @@ import { Overview } from '#/components/admin/Overview'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
 import { getProduct } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
+import { ACCOUNT_ROLES, ACCOUNT_STATES } from '#/lib/account-admin'
 import { ADMIN_TABS, DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { formatDate, formatNumber } from '#/lib/format'
 import { vietnamCalendarDate } from '#/lib/quote'
 import { QUOTATION_STATES } from '#/lib/quotation'
 import { getAdminDashboard } from '#/server/admin'
 import type { AdminQuote, QuoteStatus } from '#/data/types'
+import type { AccountState } from '#/lib/account-admin'
+import type { AccountRole } from '#/lib/account'
 import type { AdminTab, StatRange } from '#/lib/admin-stats'
 import type { QuoteReply } from '#/lib/artisan'
 import type { DirectQuote } from '#/lib/quotation'
@@ -33,6 +42,8 @@ interface AdminSearch {
   range?: StatRange
   q?: string
   compose?: boolean
+  role?: AccountRole
+  state?: AccountState
 }
 
 export const Route = createFileRoute('/admin')({
@@ -60,12 +71,24 @@ export const Route = createFileRoute('/admin')({
         ? String(search.q).trim().slice(0, 120)
         : undefined,
     compose: search.compose === true || search.compose === 'true' || undefined,
+    role:
+      typeof search.role === 'string' &&
+      Object.hasOwn(ACCOUNT_ROLES, search.role)
+        ? (search.role as AccountRole)
+        : undefined,
+    state:
+      typeof search.state === 'string' &&
+      Object.hasOwn(ACCOUNT_STATES, search.state)
+        ? (search.state as AccountState)
+        : undefined,
   }),
   loaderDeps: ({ search }) => ({
     tab: search.tab ?? 'overview',
     page: search.page ?? 1,
     range: search.range ?? DEFAULT_RANGE,
     q: search.q ?? '',
+    role: search.role,
+    state: search.state,
   }),
   loader: async ({ deps }) => {
     const data = await getAdminDashboard({ data: deps })
@@ -90,7 +113,18 @@ type DashboardQuote = AdminQuote & {
 type DashboardWorkshops = Array<{ id: string; name: string; active: boolean }>
 
 function AdminDashboard() {
-  const { admin, stats, registrations, notices } = Route.useLoaderData()
+  const {
+    admin,
+    stats,
+    registrations,
+    notices,
+    accounts,
+    log,
+    moderation,
+    resubmitted,
+    performance,
+  } = Route.useLoaderData()
+  const catalog = useCatalog()
   const search = Route.useSearch()
   const tab: AdminTab = search.tab ?? 'overview'
   const pending = registrations.filter(
@@ -103,8 +137,9 @@ function AdminDashboard() {
     <AdminShell
       tab={tab}
       admin={admin}
-      badges={{ artisans: pending, notices: drafts }}
+      badges={{ artisans: pending, notices: drafts, moderation: resubmitted }}
       query={search.q ?? ''}
+      tools={<NotificationBell />}
     >
       {tab === 'overview' && stats && <Overview stats={stats} name={name} />}
       {tab === 'artisans' && (
@@ -124,6 +159,27 @@ function AdminDashboard() {
         </Panel>
       )}
       {tab === 'quotes' && <ManageQuotes />}
+      {tab === 'settings' && (
+        // Tải lại danh mục sau khi lưu thì dựng lại form với tên mới.
+        <SettingsPanel key={JSON.stringify(catalog)} catalog={catalog} />
+      )}
+      {tab === 'performance' && performance && (
+        <PerformancePanel
+          rows={performance}
+          range={search.range ?? DEFAULT_RANGE}
+        />
+      )}
+      {tab === 'moderation' && moderation && (
+        <ModerationPanel queue={moderation} query={search.q ?? ''} />
+      )}
+      {tab === 'accounts' && accounts && (
+        <AccountsPanel
+          list={accounts}
+          log={log}
+          self={admin.email}
+          search={{ q: search.q, role: search.role, state: search.state }}
+        />
+      )}
     </AdminShell>
   )
 }

@@ -18,6 +18,7 @@ import { OverlayHost } from '#/components/overlays/OverlayHost'
 import { MOTION_BOOT_SCRIPT, useReducedMotion } from '#/lib/motionPref'
 import { ExploreProvider } from '#/state/explore'
 import { SessionRoleProvider } from '#/state/session'
+import { readCatalog } from '#/server/catalog-fn'
 import './admin.css'
 import stylesheet from '../styles.css?url'
 
@@ -40,6 +41,9 @@ const legacyWorkshopSections = new Map([
 ])
 
 export const Route = createRootRoute({
+  // Danh mục loại sản phẩm và ngân sách do Ban quản lý chỉnh, dùng ở nhiều form.
+  loader: () => readCatalog(),
+  staleTime: 60_000,
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

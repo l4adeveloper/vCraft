@@ -1,20 +1,38 @@
 import { CountUp } from '#/components/ui/CountUp'
 import { Reveal } from '#/components/ui/Reveal'
-import { featuredBatchId, getBatch, products, workshops } from '#/data'
 import { daysBetween } from '#/lib/format'
+import type { HomeShowcase } from '#/lib/artisan'
 
-/** Dải số liệu ngay dưới hero; các con số lấy từ dữ liệu mẫu và đếm lên khi cuộn tới. */
-export function VillageNumbers() {
-  const batch = getBatch(featuredBatchId)
-  const days = batch ? daysBetween(batch.startedAt, batch.finishedAt) : 0
+/** Dải số liệu ngay dưới hero, đếm từ dữ liệu của các xưởng đã được duyệt. */
+export function VillageNumbers({
+  counts,
+  latestBatch,
+}: Pick<HomeShowcase, 'counts' | 'latestBatch'>) {
+  const days = latestBatch
+    ? daysBetween(latestBatch.startedAt, latestBatch.finishedAt)
+    : 0
   const items = [
-    { value: workshops.length, unit: 'xưởng', label: 'mở cửa kể chuyện nghề' },
     {
-      value: products.length,
-      unit: 'tác phẩm',
-      label: 'đang trưng bày mùa này',
+      value: counts.workshops,
+      unit: 'xưởng',
+      label: 'đã được duyệt trên vCraft',
     },
-    { value: days, unit: 'ngày', label: 'cho một mẻ gốm, từ đất đến bình' },
+    {
+      value: counts.products,
+      unit: 'sản phẩm',
+      label: 'do các xưởng đăng chào bán',
+    },
+    days > 1
+      ? {
+          value: days,
+          unit: 'ngày',
+          label: `cho lô ${latestBatch?.name ?? ''}, từ đất đến thành phẩm`,
+        }
+      : {
+          value: counts.batches,
+          unit: 'lô',
+          label: 'có nhật ký sản xuất và mã QR',
+        },
     { value: 1250, unit: '°C', label: 'ở đỉnh lửa của một đêm lò' },
   ]
 

@@ -1,5 +1,10 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { BuyerQuotation } from '#/components/quotation/QuotationCards'
+import {
+  BuyerDraft,
+  BuyerQuotation,
+} from '#/components/quotation/QuotationCards'
+import { NotificationBell } from '#/components/notifications/NotificationBell'
+import { BuyerRetailOrder } from '#/components/orders/RetailOrderCards'
 import { accountPage } from '#/lib/account'
 import { getBuyerDashboard } from '#/server/account'
 import { useExplore } from '#/state/explore'
@@ -7,11 +12,11 @@ import { useSessionRole } from '#/state/session'
 
 export const Route = createFileRoute('/account')({
   loader: async () => {
-    const { account, quotes } = await getBuyerDashboard()
+    const { account, quotes, drafts, orders } = await getBuyerDashboard()
     if (!account) throw redirect({ to: '/login', replace: true })
     if (account.role !== 'customer')
       throw redirect({ to: accountPage(account.role), replace: true })
-    return { account, quotes }
+    return { account, quotes, drafts, orders }
   },
   headers: () => ({ 'Cache-Control': 'private, no-store' }),
   head: () => ({
@@ -27,14 +32,19 @@ function Account() {
   const {
     account: { displayName, email },
     quotes,
+    drafts,
+    orders,
   } = Route.useLoaderData()
   const { open } = useExplore()
   const role = useSessionRole()
   return (
     <div className="account-panel account-panel--buyer">
-      <Link to="/home" className="wordmark">
-        vCraft
-      </Link>
+      <div className="account-panel__top">
+        <Link to="/home" className="wordmark">
+          vCraft
+        </Link>
+        <NotificationBell />
+      </div>
       <h1>Tài khoản của bạn</h1>
       <dl className="account-panel__details">
         <dt>Họ và tên</dt>
@@ -42,6 +52,29 @@ function Account() {
         <dt>Email</dt>
         <dd>{email}</dd>
       </dl>
+      <section
+        className="account-quotes"
+        aria-labelledby="account-orders-heading"
+      >
+        <div className="quotation-card__heading">
+          <h2 id="account-orders-heading">Đơn mua lẻ</h2>
+          <Link className="btn btn--ghost btn--small" to="/products">
+            Xem sản phẩm
+          </Link>
+        </div>
+        {orders.length ? (
+          <div className="admin-quotes">
+            {orders.map((order) => (
+              <BuyerRetailOrder key={order.id} order={order} />
+            ))}
+          </div>
+        ) : (
+          <p>
+            Chưa có đơn mua lẻ. Chọn một sản phẩm và bấm “Đặt mua” để mua ở giá
+            niêm yết
+          </p>
+        )}
+      </section>
       <section
         className="account-quotes"
         aria-labelledby="account-quotes-heading"
@@ -57,6 +90,16 @@ function Account() {
             Soạn yêu cầu báo giá
           </button>
         </div>
+        {drafts.length > 0 && (
+          <div className="quote-drafts">
+            <h3 className="quote-drafts__title">
+              Bản nháp chưa gửi ({drafts.length})
+            </h3>
+            {drafts.map((draft) => (
+              <BuyerDraft key={draft.id} draft={draft} />
+            ))}
+          </div>
+        )}
         {quotes.length ? (
           <div className="admin-quotes">
             {quotes.map((quote) => (

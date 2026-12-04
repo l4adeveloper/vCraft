@@ -3,7 +3,7 @@ import {
   MAX_LOCATION_QUERY_LENGTH,
   MIN_LOCATION_QUERY_LENGTH,
 } from '#/lib/artisan'
-import { openStreetMapTiles, VILLAGE_CENTER } from '#/lib/village-map'
+import { addBaseTiles, VILLAGE_CENTER } from '#/lib/village-map'
 import type {
   WorkshopLocation,
   WorkshopLocationSuggestion,
@@ -262,8 +262,7 @@ function WorkshopPinMap({
         })
         map.current = instance
         leaflet.current = L
-        const tiles = openStreetMapTiles(L).addTo(instance)
-        tiles.on('tileerror', () => setTilesFailed(true))
+        addBaseTiles(L, instance, () => setTilesFailed(true))
         instance.attributionControl.setPrefix(false)
         instance.zoomControl
           .getContainer()

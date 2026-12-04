@@ -5,6 +5,7 @@ import {
   setCookie,
 } from '@tanstack/react-start/server'
 import { database, withTransaction } from './db'
+import { notifyMany } from './notifications'
 import { hashPassword, verifyPassword } from './password'
 import type { AccountRole, ArtisanStatus, SignupRole } from '#/lib/account'
 import type { PoolClient } from 'pg'
@@ -47,7 +48,8 @@ export async function currentAccount() {
     `SELECT accounts.email, accounts.display_name AS "displayName", accounts.role,
             accounts.artisan_status AS "artisanStatus"
      FROM accounts JOIN sessions ON sessions.account_email = accounts.email
-     WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP`,
+     WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP
+       AND accounts.disabled_at IS NULL`,
     [token],
   )
   return rows.at(0) ?? null
@@ -122,15 +124,28 @@ export async function signIn(email: string, password: string) {
 
   const session = await withTransaction(async (client) => {
     // Keep the account locked until its new session has been stored.
-    const { rows } = await client.query<Pick<Account, 'role'>>(
-      'SELECT role FROM accounts WHERE email = $1 AND password_hash = $2 FOR UPDATE',
+    const { rows } = await client.query<
+      Pick<Account, 'role'> & { disabled: boolean }
+    >(
+      `SELECT role, disabled_at IS NOT NULL AS disabled FROM accounts
+       WHERE email = $1 AND password_hash = $2 FOR UPDATE`,
       [email, hash],
     )
     const account = rows.at(0)
     if (!account) return null
+    // Mật khẩu đúng nhưng tài khoản bị Ban quản lý khóa: báo rõ để người dùng liên hệ.
+    if (account.disabled) return 'disabled' as const
+    await client.query(
+      'UPDATE accounts SET last_sign_in_at = CURRENT_TIMESTAMP WHERE email = $1',
+      [email],
+    )
     return { role: account.role, token: await issueSession(client, email) }
   })
   if (!session) return 'invalid'
+  if (session === 'disabled') {
+    attempts.delete(ip)
+    return 'disabled'
+  }
 
   attempts.delete(ip)
   setSessionCookie(session.token)
@@ -158,7 +173,22 @@ export async function signUp(
        ON CONFLICT (email) DO NOTHING`,
       [email, name, hash, role],
     )
-    return inserted.rowCount ? await issueSession(client, email) : null
+    if (!inserted.rowCount) return null
+    // Báo Ban quản lý có hộ mới cần xác minh.
+    if (role === 'artisan') {
+      const { rows } = await client.query<{ email: string }>(
+        `SELECT email FROM accounts WHERE role = 'admin' AND disabled_at IS NULL`,
+      )
+      await notifyMany(
+        client,
+        rows.map((row) => row.email),
+        'artisan-signup',
+        `Hộ mới đăng ký: ${name}`,
+        email,
+        '/admin?tab=artisans',
+      )
+    }
+    return await issueSession(client, email)
   })
   if (!token) return 'unavailable'
   setSessionCookie(token)

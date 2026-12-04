@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { QuoteReceipt } from '#/data/types'
-import type { QuoteSubmission } from '#/lib/quotation'
+import type { QuoteSubmission, SentQuote } from '#/lib/quotation'
 
 type LocalReceipt = QuoteReceipt & { status: 'sent' | 'saved-locally' }
 
 const REQUESTS_KEY = 'vcraft:quote-requests:v1'
-const DRAFT_KEY = 'vcraft:quote-draft:v1'
 
 const EMPTY: Array<LocalReceipt> = []
 let cache: Array<LocalReceipt> | null = null
@@ -63,15 +62,19 @@ export function useQuoteRequests(): Array<LocalReceipt> {
 export async function saveQuoteRequest(
   id: string,
   input: QuoteSubmission,
-): Promise<QuoteReceipt | 'no-artisans'> {
+): Promise<SentQuote | 'no-artisans'> {
   const response = await fetch('/api/quotes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...input, id }),
   })
+  if (response.status === 401) {
+    window.location.replace('/login')
+    throw new Error('Cần đăng nhập để gửi yêu cầu báo giá.')
+  }
   if (response.status === 422) return 'no-artisans'
   if (!response.ok) throw new Error('Không gửi được yêu cầu báo giá.')
-  const receipt = (await response.json()) as QuoteReceipt
+  const receipt = (await response.json()) as SentQuote
   try {
     cache = null
     writeRequests([
@@ -82,6 +85,37 @@ export async function saveQuoteRequest(
     // Máy chủ đã nhận được yêu cầu dù trình duyệt không lưu được biên nhận.
   }
   return receipt
+}
+
+/** Nội dung bản nháp gửi lên máy chủ; các ô chưa nhập để trống hoặc `null`. */
+export type DraftSubmission = Omit<
+  QuoteSubmission,
+  'quantity' | 'targetUnitPrice'
+> & {
+  quantity: number | null
+  targetUnitPrice: number | null
+}
+
+/**
+ * Lưu bản nháp vào tài khoản. Trả về thời điểm lưu, hoặc `'sent'` nếu yêu cầu
+ * này đã được gửi (bản nháp không còn sửa được).
+ */
+export async function saveQuoteDraft(
+  id: string,
+  input: DraftSubmission,
+): Promise<{ savedAt: string } | 'sent'> {
+  const response = await fetch('/api/quotes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, id, send: false }),
+  })
+  if (response.status === 401) {
+    window.location.replace('/login')
+    throw new Error('Cần đăng nhập để lưu bản nháp.')
+  }
+  if (response.status === 409) return 'sent'
+  if (!response.ok) throw new Error('Không lưu được bản nháp.')
+  return (await response.json()) as { savedAt: string }
 }
 
 export function removeQuoteRequestReceipt(id: string) {
@@ -100,31 +134,5 @@ export function clearQuoteRequests() {
     writeRequests([])
   } catch {
     // Không ghi được thì giữ nguyên danh sách đang hiển thị.
-  }
-}
-
-export function readDraft<T>(): Partial<T> | null {
-  try {
-    const raw = window.localStorage.getItem(DRAFT_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : null
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-export function writeDraft(value: unknown) {
-  try {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(value))
-  } catch {
-    // Bản nháp chỉ là tiện ích; bỏ qua khi không ghi được.
-  }
-}
-
-export function clearDraft() {
-  try {
-    window.localStorage.removeItem(DRAFT_KEY)
-  } catch {
-    // Như trên.
   }
 }

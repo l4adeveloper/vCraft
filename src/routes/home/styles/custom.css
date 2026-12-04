@@ -1,4 +1,4 @@
-/* ---------- Đặt một câu chuyện riêng ---------- */
+/* ---------- Cách mua: mua lẻ hoặc đặt sỉ ---------- */
 .custom {
   position: relative;
   padding-block: var(--section);
@@ -13,7 +13,7 @@
   color: var(--sand);
 }
 .custom .lead {
-  margin-top: 24px;
+  max-width: 34rem;
   color: inherit;
 }
 .custom__wheel {
@@ -24,105 +24,125 @@
   max-width: none;
   opacity: 0.3;
 }
-.custom__grid {
+.custom__head {
   position: relative;
   display: grid;
-  gap: 48px var(--gap);
+  gap: 20px var(--gap);
+  align-items: end;
+  margin-bottom: clamp(32px, 5vw, 56px);
 }
-.custom__needs {
+.custom__ways {
+  position: relative;
   display: grid;
-  gap: 0;
-  margin-top: 40px;
-  border-top: 1px solid var(--line-light);
+  gap: var(--gap);
 }
-.custom__needs li {
-  display: grid;
-  gap: 4px 24px;
-  padding-block: 16px;
-  border-bottom: 1px solid var(--line-light);
-}
-.custom__needs h3 {
-  font-size: 1.25rem;
-}
-.custom__needs p {
-  font-size: 0.9375rem;
-}
-.custom__brief {
-  align-self: end;
-  padding: clamp(24px, 4vw, 44px);
+.custom__way {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 3.5vw, 40px);
   background: var(--paper);
   color: var(--ink);
 }
-.custom__brief .eyebrow {
-  color: var(--clay-deep);
-}
-.custom__example {
-  margin-block: 16px 28px;
+.custom__way-no {
   font-family: var(--font-display);
   font-style: italic;
+  color: var(--clay);
+}
+.custom__way h3 {
+  margin-top: 4px;
   font-size: var(--text-title);
-  line-height: 1.35;
+  line-height: 1.2;
 }
-.custom__facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  padding-block: 16px;
-  border-block: 1px solid var(--line);
-}
-.custom__facts dt {
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-}
-.custom__facts dd {
+.custom__terms {
+  margin-top: 8px;
+  color: var(--clay-deep);
   font-weight: 500;
+}
+.custom__steps {
+  display: grid;
+  gap: 0;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-top: 1px solid var(--line);
+}
+.custom__steps li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+.custom__steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--clay-deep);
+}
+.custom__fit {
+  margin-top: 18px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.custom__fit span {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 .custom__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: auto;
+  padding-top: 28px;
 }
-.custom__saved {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  font-size: 0.8125rem;
+.custom__after {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: clamp(32px, 5vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-light);
 }
-.custom__saved-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.custom__after li {
+  display: grid;
+  gap: 4px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line-light);
 }
-.custom__saved-head h3 {
-  font-size: 1.125rem;
+.custom__after h3 {
+  font-size: 1.25rem;
 }
-.custom__saved li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding-block: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.custom__saved-code {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.custom__after p {
+  font-size: 0.9375rem;
 }
 @media (min-width: 48rem) {
-  .custom__needs li {
-    grid-template-columns: 14rem 1fr;
-    align-items: baseline;
+  .custom__ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .custom__after {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+    border-top: 0;
+  }
+  .custom__after li {
+    border-top: 1px solid var(--line-light);
+    border-bottom: 0;
   }
 }
 @media (min-width: 64rem) {
-  .custom__grid {
-    grid-template-columns: repeat(12, 1fr);
-  }
-  .custom__copy {
-    grid-column: 1 / span 6;
-  }
-  .custom__brief {
-    grid-column: 8 / span 5;
+  .custom__head {
+    grid-template-columns: 1fr minmax(0, 30rem);
   }
 }

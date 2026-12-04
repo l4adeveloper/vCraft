@@ -1,21 +1,22 @@
 import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
+import { Link } from '@tanstack/react-router'
 import { ArrowRight } from '#/components/ui/Icon'
 import { Photo } from '#/components/ui/Photo'
 import { Reveal } from '#/components/ui/Reveal'
 import { SectionTitle } from '#/components/ui/SectionTitle'
-import { featuredBatchId, getBatch, panorama, storyChapters } from '#/data'
+import { panorama, storyChapters } from '#/data'
 import { cx, pad2 } from '#/lib/format'
 import { useParallax } from '#/lib/useParallax'
-import { useExplore } from '#/state/explore'
+import type { HomeShowcase } from '#/lib/artisan'
 
 /**
  * Bốn chất liệu kể chuyện, xếp thành bốn tấm ảnh trong một màn hình. Tấm đang
  * chọn mở rộng và hiện nội dung; rê chuột, bấm hoặc Tab tới đều chọn được.
  */
-export function VillageStory() {
-  const { open } = useExplore()
-  const batch = getBatch(featuredBatchId)
+export function VillageStory({
+  latestBatch: batch,
+}: Pick<HomeShowcase, 'latestBatch'>) {
   const [active, setActive] = useState(0)
   const band = useRef<HTMLElement>(null)
   const yBand = useParallax(band, 7)
@@ -91,14 +92,14 @@ export function VillageStory() {
               Mỗi mẻ gốm trên vCraft có một nhật ký riêng: ngày nhào đất, người
               chuốt dáng, nhiệt độ lò và số tác phẩm đạt
             </p>
-            <button
-              type="button"
+            <Link
               className="link-arrow"
-              onClick={() => open({ type: 'batch', id: batch.id })}
+              to="/batches/$code"
+              params={{ code: batch.code }}
             >
-              Xem nhật ký lô {batch.code}
+              Xem nhật ký lô {batch.name}
               <ArrowRight size={18} />
-            </button>
+            </Link>
           </Reveal>
         ) : null}
       </div>

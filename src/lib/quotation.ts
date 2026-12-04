@@ -1,4 +1,5 @@
 import type { QuoteInput, QuoteReceipt } from '#/data/types'
+import type { Values } from '#/lib/quote'
 
 export const QUOTATION_STATES = {
   draft: 'Bản nháp',
@@ -19,6 +20,25 @@ export type QuoteSubmission = QuoteInput & {
   targetUnitPrice: number
 }
 
+/** Bản nháp yêu cầu báo giá lưu trong tài khoản khách hàng. */
+export interface QuoteDraft {
+  id: string
+  /** Lần lưu gần nhất (ISO). */
+  savedAt: string
+  values: Values
+  /** Đơn giá đề xuất như khách đã nhập; rỗng nếu chưa nhập. */
+  targetPrice: string
+  productId: string | null
+  productName: string | null
+}
+
+/** Biên nhận khi gửi yêu cầu: số xưởng nhận và yêu cầu có khớp năng lực xưởng không. */
+export type SentQuote = QuoteReceipt & {
+  recipients: number
+  /** `false` khi chưa xưởng nào nhận làm loại này nên yêu cầu đến mọi xưởng đã duyệt. */
+  matched: boolean
+}
+
 export interface WorkshopOffer {
   invitationId: string
   artisanName: string
@@ -28,12 +48,38 @@ export interface WorkshopOffer {
   available: boolean
 }
 
+/** Một lần xưởng cập nhật tiến độ đơn đã chốt. */
+export interface ProgressEntry {
+  id: string
+  stage: string
+  note: string
+  photoUrls: Array<string>
+  percent: number | null
+  createdAt: string
+}
+
+/** Gợi ý công đoạn khi cập nhật tiến độ; xưởng vẫn được ghi công đoạn khác. */
+export const PROGRESS_STAGES = [
+  'Chuẩn bị nguyên liệu',
+  'Tạo hình',
+  'Phơi khô',
+  'Vẽ, trang trí',
+  'Tráng men',
+  'Nung gốm',
+  'Kiểm tra chất lượng',
+  'Đóng gói',
+  'Sẵn sàng giao',
+]
+
+export const MAX_PROGRESS_PHOTOS = 4
+
 export interface DirectQuote {
   state: QuotationState
   acceptedInvitationId: string | null
   offers: Array<WorkshopOffer>
   sentCount: number
   declinedCount: number
+  progress: Array<ProgressEntry>
 }
 
 export interface ArtisanInvitation extends QuoteReceipt {
@@ -47,6 +93,8 @@ export interface ArtisanInvitation extends QuoteReceipt {
   version: number
   customization: string
   productName: string | null
+  /** Tiến độ đã cập nhật; chỉ có khi khách chọn xưởng này. */
+  progress: Array<ProgressEntry>
 }
 
 export type QuotationAction =
@@ -61,6 +109,14 @@ export type QuotationAction =
     }
   | { action: 'decline' | 'restore' | 'hide'; id: string; version: number }
   | { action: 'start' | 'deliver'; id: string }
+  | {
+      action: 'progress'
+      id: string
+      stage: string
+      note: string
+      percent: number | null
+      photoUrls: Array<string>
+    }
 
 export function validUnitPrice(value: unknown): value is number {
   return (

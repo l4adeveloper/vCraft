@@ -158,6 +158,11 @@
   height: 1rem;
   accent-color: var(--lam);
 }
+.artisan-form .product-types .workshop-hours__days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0 1rem;
+}
 .workshop-hours__days .field__error {
   grid-column: 1 / -1;
 }
@@ -383,4 +388,46 @@
 }
 .uploader.is-invalid .uploader__drop {
   border-color: #b3402f;
+}
+
+/* Các tab trong dashboard nghệ nhân dùng lại khung .dash */
+.dash .artisan-tab .admin-quote {
+  background: var(--dash-surface);
+  border-color: var(--dash-line);
+  border-radius: 12px;
+}
+.artisan-tab__more {
+  margin-top: 14px;
+}
+.dash .artisan-tab .notice {
+  margin-top: 14px;
+}
+.artisan-notices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.artisan-notices li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--dash-line);
+  font-size: 0.875rem;
+}
+.artisan-notices li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.artisan-notices p {
+  margin: 0;
+  color: var(--dash-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.artisan-notices .artisan-notices__meta {
+  color: var(--dash-muted);
+  font-size: 0.75rem;
 }

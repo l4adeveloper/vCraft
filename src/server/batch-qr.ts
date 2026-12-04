@@ -25,7 +25,8 @@ export function batchQrSvg(url: string) {
   })
 }
 
+/** Mã QR mang thêm `?qr=1` để đếm lượt quét; đường dẫn hiển thị và sao chép thì không. */
 export async function withQr<T extends { code: string }>(batch: T) {
   const url = batchUrl(batch.code)
-  return { ...batch, url, qrSvg: await batchQrSvg(url) }
+  return { ...batch, url, qrSvg: await batchQrSvg(`${url}?qr=1`) }
 }

@@ -1,5 +1,5 @@
 import { image } from './images'
-import type { ImageAsset, ProductId } from './types'
+import type { ImageAsset } from './types'
 
 export interface HeroSlide {
   id: string
@@ -7,8 +7,6 @@ export interface HeroSlide {
   image: ImageAsset
   /** Điểm giữ lại khi ảnh bị cắt theo màn hình (CSS object-position). */
   focus: string
-  /** Tác phẩm gắn với ảnh; bỏ trống nếu ảnh kể về công đoạn. */
-  productId?: ProductId
   title: string
   note: string
 }
@@ -36,9 +34,8 @@ export const heroSlides: Array<HeroSlide> = [
       'Bình gốm dáng bầu men trắng vẽ hoa cúc màu lam, đặt trên vải lanh trong nắng xiên',
     ),
     focus: '50% 50%',
-    productId: 'pr-binh-men-lam-cuc',
     title: 'Bình men lam vẽ cúc',
-    note: 'Xưởng gốm Hiên Sông',
+    note: 'Men lam vẽ tay',
   },
   {
     id: 'am-men-tro',
@@ -49,9 +46,8 @@ export const heroSlides: Array<HeroSlide> = [
       'Ấm trà men kem đốm nâu, nắp tròn và quai vòng, đặt trên vải lanh',
     ),
     focus: '55% 50%',
-    productId: 'pr-am-men-tro',
     title: 'Ấm trà men tro đốm sắt',
-    note: 'Nhà Trà Bến Gốm',
+    note: 'Men tro tự nhiên',
   },
   {
     id: 'noi-dat-nung',
@@ -62,9 +58,8 @@ export const heroSlides: Array<HeroSlide> = [
       'Nồi đất nung màu nâu đỏ có nắp và hai quai, đặt trên vải thô',
     ),
     focus: '50% 50%',
-    productId: 'pr-noi-dat-nung',
     title: 'Nồi đất nung hai quai',
-    note: 'Xưởng Đất Nâu',
+    note: 'Đất nung không men',
   },
 ]
 

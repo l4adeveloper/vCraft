@@ -95,14 +95,15 @@
   font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
   line-height: 1.15;
 }
-.keeper__name button {
+.keeper__name a {
   font: inherit;
-  text-align: left;
+  color: inherit;
+  text-decoration: none;
 }
-.keeper__name button:focus-visible {
+.keeper__name a:focus-visible {
   outline: none;
 }
-.keeper:has(.keeper__name button:focus-visible) {
+.keeper:has(.keeper__name a:focus-visible) {
   outline: 2px solid var(--lam);
   outline-offset: 3px;
 }

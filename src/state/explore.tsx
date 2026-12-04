@@ -6,16 +6,23 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
+import type { QuoteDraft } from '#/lib/quotation'
+import type { OrderProduct } from '#/components/overlays/OrderSheet'
 
 export type Overlay =
   | { type: 'product'; id: string }
   | { type: 'artisan'; id: string }
   | { type: 'batch'; id: string }
+  | { type: 'order'; product: OrderProduct }
   | {
       type: 'quote'
       productId?: string
       publishedProductName?: string
+      /** Loại của sản phẩm xưởng đăng, để điền sẵn vào form. */
+      publishedProductType?: string
       preset?: 'example'
+      /** Bản nháp đã lưu trong tài khoản để soạn tiếp. */
+      draft?: QuoteDraft
     }
 
 interface ExploreValue {
@@ -34,8 +41,9 @@ const ExploreContext = createContext<ExploreValue | null>(null)
 
 export function overlayKey(overlay: Overlay): string {
   if (overlay.type === 'quote') {
-    return `quote:${overlay.productId ?? ''}:${overlay.preset ?? ''}`
+    return `quote:${overlay.productId ?? ''}:${overlay.preset ?? ''}:${overlay.draft?.id ?? ''}`
   }
+  if (overlay.type === 'order') return `order:${overlay.product.id}`
   return `${overlay.type}:${overlay.id}`
 }
 

@@ -1,14 +1,19 @@
 import { getProduct, getWorkshop, workshops } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
-import { BUDGETS, isoDate, PRODUCT_TYPES, validate } from '#/lib/quote'
+import { isoDate, isValidDate, validate } from '#/lib/quote'
 import { validUnitPrice } from '#/lib/quotation'
+import { getCatalog } from './catalog'
 import { database, withTransaction } from './db'
 import { record, UUID_V4 } from './http'
+import { notifyMany } from './notifications'
 import type { ArtisanQuote, QuoteReply } from '#/lib/artisan'
+import type { Catalog } from '#/lib/catalog'
 import type {
   ArtisanInvitation,
   DirectQuote,
   QuotationState,
+  QuoteDraft,
+  SentQuote,
 } from '#/lib/quotation'
 import type {
   AdminQuote,
@@ -27,14 +32,23 @@ type QuoteRow = {
   status: QuoteStatus
   allocations: Array<QuoteAllocation>
   version: number
-  flow_state: QuotationState | null
+  flow_state: QuotationState | 'draft' | null
 }
+
+/** Các mốc tiến độ của đơn `q`, cũ trước mới sau. */
+const PROGRESS = `COALESCE((
+  SELECT jsonb_agg(jsonb_build_object(
+    'id', p.id, 'stage', p.stage, 'note', p.note, 'photoUrls', p.photo_urls, 'percent', p.percent,
+    'createdAt', to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  ) ORDER BY p.created_at)
+  FROM quote_progress p WHERE p.quote_id = q.id
+), '[]'::jsonb)`
 
 const directQuote = (
   todayParameter: 2 | 3,
 ) => `CASE WHEN q.flow_state IS NOT NULL THEN (
   SELECT jsonb_build_object(
-    'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id,
+    'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id, 'progress', ${PROGRESS},
     'sentCount', COUNT(*), 'declinedCount', COUNT(*) FILTER (WHERE i.response = 'declined'),
     'offers', COALESCE(jsonb_agg(jsonb_build_object(
       'invitationId', i.id, 'artisanName', i.artisan_name, 'unitPrice', i.unit_price,
@@ -72,6 +86,9 @@ export async function getQuoteWorkshops() {
   ]
 }
 
+const formatQuantity = (value: number) =>
+  new Intl.NumberFormat('vi-VN').format(value)
+
 export function quoteCode(id: string) {
   return `YC-${Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url')}`
 }
@@ -88,13 +105,15 @@ function idFromCode(code: string) {
 
 /** Điều kiện tìm kiếm cho danh sách yêu cầu; tham số bắt đầu từ `$from`. */
 function quoteSearch(query: string, from: number) {
+  // Bản nháp chỉ khách hàng thấy; Ban quản lý chỉ xem yêu cầu đã gửi.
+  const sent = `WHERE q.flow_state IS DISTINCT FROM 'draft'`
   const text = query.trim()
-  if (!text) return { where: '', params: [] as Array<string> }
+  if (!text) return { where: sent, params: [] as Array<string> }
   const id = idFromCode(text)
-  if (id) return { where: `WHERE q.id = $${from}::uuid`, params: [id] }
+  if (id) return { where: `${sent} AND q.id = $${from}::uuid`, params: [id] }
   const pattern = `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
   return {
-    where: `WHERE (q.request->>'name' ILIKE $${from} OR q.request->>'organization' ILIKE $${from}
+    where: `${sent} AND (q.request->>'name' ILIKE $${from} OR q.request->>'organization' ILIKE $${from}
       OR q.request->>'email' ILIKE $${from} OR q.request->>'productType' ILIKE $${from}
       OR q.request->>'phone' ILIKE $${from})`,
     params: [pattern],
@@ -111,8 +130,112 @@ function receipt(id: string, input: QuoteInput): QuoteReceipt {
   }
 }
 
+/** Chuỗi PostgreSQL JSONB lưu được: không có ký tự null hay nửa cặp surrogate. */
+function storable(text: string) {
+  return !text.includes('\0') && !/\p{Surrogate}/u.test(text)
+}
+
+/** Mã sản phẩm hợp lệ: sản phẩm mẫu hoặc sản phẩm của một xưởng đã duyệt. */
+async function knownProduct(productId: string) {
+  if (getProduct(productId)) return true
+  if (!UUID_V4.test(productId)) return false
+  const product = await database().query(
+    `SELECT 1 FROM artisan_products p
+     JOIN artisan_workshops w ON w.id = p.workshop_id
+     JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
+       AND a.disabled_at IS NULL AND w.moderation_note IS NULL
+     WHERE p.id = $1 AND NOT p.hidden AND p.moderation_note IS NULL`,
+    [productId],
+  )
+  return Boolean(product.rowCount)
+}
+
+function normalizeProductId(productId: string) {
+  return UUID_V4.test(productId) ? productId.toLowerCase() : productId
+}
+
+type DraftRequest = Omit<QuoteInput, 'quantity'> & {
+  quantity: number | null
+  targetUnitPrice: number | null
+}
+
+const DRAFT_TEXT_LIMITS = {
+  productType: 40,
+  deadline: 10,
+  budget: 40,
+  customization: 1200,
+  name: 120,
+  organization: 160,
+  email: 254,
+  phone: 32,
+} as const
+
+/** Kiểm tra lỏng cho bản nháp: được bỏ trống, nhưng không lưu giá trị sai kiểu. */
+function draftRequest(
+  value: Record<string, unknown>,
+  catalog: Catalog,
+): DraftRequest | null {
+  const text = {} as Record<keyof typeof DRAFT_TEXT_LIMITS, string>
+  for (const [field, limit] of Object.entries(DRAFT_TEXT_LIMITS)) {
+    const raw = value[field] ?? ''
+    if (typeof raw !== 'string' || raw.length > limit || !storable(raw))
+      return null
+    text[field as keyof typeof DRAFT_TEXT_LIMITS] = raw
+  }
+  const { quantity, targetUnitPrice, productId } = value
+  if (
+    (text.productType && !catalog.productTypes.includes(text.productType)) ||
+    (text.budget && !catalog.budgets.includes(text.budget)) ||
+    (text.deadline && !isValidDate(text.deadline)) ||
+    (quantity != null &&
+      (typeof quantity !== 'number' ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 0 ||
+        quantity > 1_000_000)) ||
+    (targetUnitPrice != null && !validUnitPrice(targetUnitPrice)) ||
+    (productId != null && typeof productId !== 'string')
+  )
+    return null
+  return {
+    ...text,
+    quantity: quantity ?? null,
+    targetUnitPrice: targetUnitPrice ?? null,
+    productId: productId ? normalizeProductId(productId) : undefined,
+  }
+}
+
+/** Lưu hoặc cập nhật bản nháp của khách; bản đã gửi thì không sửa được nữa. */
+export async function saveQuoteDraft(value: unknown, buyerEmail: string) {
+  if (!record(value) || typeof value.id !== 'string' || !UUID_V4.test(value.id))
+    return 400
+  const request = draftRequest(value, await getCatalog())
+  if (!request) return 400
+  if (request.productId && !(await knownProduct(request.productId))) return 400
+  const { rows } = await database().query<{ created_at: Date }>(
+    `INSERT INTO quotes (id, request, buyer_email, flow_state) VALUES ($1, $2, $3, 'draft')
+     ON CONFLICT (id) DO UPDATE SET request = EXCLUDED.request, created_at = CURRENT_TIMESTAMP
+     WHERE quotes.buyer_email = EXCLUDED.buyer_email AND quotes.flow_state = 'draft'
+     RETURNING created_at`,
+    [value.id.toLowerCase(), request, buyerEmail],
+  )
+  const saved = rows.at(0)
+  return saved
+    ? { id: value.id.toLowerCase(), savedAt: saved.created_at.toISOString() }
+    : 409
+}
+
+/**
+ * Xưởng phù hợp: nhận làm loại sản phẩm này (khai trong hồ sơ), đã đăng sản phẩm
+ * cùng loại, hoặc sở hữu sản phẩm khách đang hỏi. `$1` là loại, `$2` là mã sản phẩm.
+ */
+const SUITABLE = `COALESCE(w.product_types @> ARRAY[$1::text] OR EXISTS (
+  SELECT 1 FROM artisan_products p
+  WHERE p.workshop_id = w.id AND (p.product_type = $1 OR p.id::text = $2)
+), FALSE)`
+
 export async function createQuote(value: unknown, buyerEmail: string) {
   if (!record(value)) return null
+  const catalog = await getCatalog()
   const {
     id,
     productType,
@@ -132,19 +255,17 @@ export async function createQuote(value: unknown, buyerEmail: string) {
     typeof id !== 'string' ||
     !UUID_V4.test(id) ||
     typeof productType !== 'string' ||
-    !PRODUCT_TYPES.includes(productType) ||
+    !catalog.productTypes.includes(productType) ||
     typeof quantity !== 'number' ||
     typeof deadline !== 'string' ||
     typeof budget !== 'string' ||
-    !BUDGETS.includes(budget) ||
+    !catalog.budgets.includes(budget) ||
     typeof customization !== 'string' ||
     typeof name !== 'string' ||
     typeof organization !== 'string' ||
     typeof email !== 'string' ||
     typeof phone !== 'string' ||
-    (productId !== undefined &&
-      (typeof productId !== 'string' ||
-        (!getProduct(productId) && !UUID_V4.test(productId))))
+    (productId != null && typeof productId !== 'string')
   )
     return null
 
@@ -159,81 +280,108 @@ export async function createQuote(value: unknown, buyerEmail: string) {
     email: email.trim(),
     phone: phone.trim(),
     targetUnitPrice,
-    productId:
-      productId && UUID_V4.test(productId)
-        ? productId.toLowerCase()
-        : productId,
+    productId: productId ? normalizeProductId(productId) : undefined,
   }
   const key = id.toLowerCase()
-  const db = database()
-  const existing = await db.query<
-    Pick<QuoteRow, 'request'> & { buyer_email: string | null }
-  >('SELECT request, buyer_email FROM quotes WHERE id = $1', [key])
-  const stored = existing.rows.at(0)
-  if (stored)
-    return stored.buyer_email === buyerEmail
-      ? receipt(key, stored.request)
-      : null
 
-  if (productId && !getProduct(productId)) {
-    const product = await db.query(
-      `SELECT 1 FROM artisan_products p
-       JOIN artisan_workshops w ON w.id = p.workshop_id
-       JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
-       WHERE p.id = $1`,
-      [productId],
+  const sentReceipt = async (request: QuoteInput): Promise<SentQuote> => {
+    const { rows } = await database().query<{
+      recipients: number
+      matched: boolean
+    }>(
+      `SELECT COUNT(*)::int AS recipients, COALESCE(bool_or(${SUITABLE}), FALSE) AS matched
+       FROM quote_invitations i LEFT JOIN artisan_workshops w ON w.account_email = i.artisan_email
+       WHERE i.quote_id = $3`,
+      [request.productType, request.productId ?? '', key],
     )
-    if (!product.rowCount) return null
+    return { ...receipt(key, request), ...rows[0] }
   }
 
+  const existing = await database().query<
+    Pick<QuoteRow, 'request' | 'flow_state'> & {
+      buyer_email: string | null
+    }
+  >('SELECT request, buyer_email, flow_state FROM quotes WHERE id = $1', [key])
+  const stored = existing.rows.at(0)
+  if (stored && stored.buyer_email !== buyerEmail) return null
+  // Gửi lại cùng một yêu cầu (bấm hai lần, mạng chập chờn) trả về biên nhận cũ.
+  if (stored && stored.flow_state !== 'draft')
+    return sentReceipt(stored.request)
+
+  if (input.productId && !(await knownProduct(input.productId))) return null
   if (Object.keys(validate({ ...input, quantity: String(quantity) })).length)
     return null
-  // PostgreSQL JSONB requires valid Unicode and cannot store null characters.
   if (
     Object.values(input).some(
-      (field) =>
-        typeof field === 'string' &&
-        (field.includes('\0') || /\p{Surrogate}/u.test(field)),
+      (field) => typeof field === 'string' && !storable(field),
     )
   )
     return null
 
-  return withTransaction(async (client) => {
+  const sent = await withTransaction(async (client) => {
     const { rows: artisans } = await client.query<{
       email: string
       label: string
+      suitable: boolean
     }>(
-      `SELECT a.email, COALESCE(NULLIF(a.display_name, ''), w.name, 'Nghệ nhân') AS label
-       FROM accounts a LEFT JOIN artisan_workshops w ON w.account_email = a.email
-       WHERE a.role = 'artisan' AND a.artisan_status = 'approved'`,
+      `WITH approved AS (
+         SELECT a.email, COALESCE(NULLIF(a.display_name, ''), w.name, 'Nghệ nhân') AS label,
+           ${SUITABLE} AS suitable
+         FROM accounts a LEFT JOIN artisan_workshops w ON w.account_email = a.email
+         WHERE a.role = 'artisan' AND a.artisan_status = 'approved'
+       )
+       SELECT email, label, suitable FROM approved
+       WHERE suitable OR NOT EXISTS (SELECT 1 FROM approved WHERE suitable)`,
+      [input.productType, input.productId ?? ''],
     )
     if (!artisans.length) return 'no-artisans' as const
-    const inserted = await client.query(
-      `INSERT INTO quotes (id, request, buyer_email, flow_state) VALUES ($1, $2, $3, 'sent')
-       ON CONFLICT (id) DO NOTHING`,
+
+    // Bản nháp chuyển sang "đã gửi"; yêu cầu mới thì thêm thẳng.
+    const promoted = await client.query(
+      `UPDATE quotes SET request = $2, flow_state = 'sent', created_at = CURRENT_TIMESTAMP
+       WHERE id = $1 AND buyer_email = $3 AND flow_state = 'draft'`,
       [key, input, buyerEmail],
     )
-    if (inserted.rowCount) {
-      await client.query(
-        `INSERT INTO quote_invitations (quote_id, id, artisan_email, artisan_name)
-         SELECT $1, id, email, label
-         FROM unnest($2::uuid[], $3::text[], $4::text[]) AS recipient(id, email, label)`,
-        [
-          key,
-          artisans.map(() => crypto.randomUUID()),
-          artisans.map((artisan) => artisan.email),
-          artisans.map((artisan) => artisan.label),
-        ],
-      )
-      return receipt(key, input)
-    }
-    const concurrent = await client.query<Pick<QuoteRow, 'request'>>(
-      'SELECT request FROM quotes WHERE id = $1 AND buyer_email = $2',
-      [key, buyerEmail],
+    const inserted = promoted.rowCount
+      ? promoted
+      : await client.query(
+          `INSERT INTO quotes (id, request, buyer_email, flow_state) VALUES ($1, $2, $3, 'sent')
+           ON CONFLICT (id) DO NOTHING`,
+          [key, input, buyerEmail],
+        )
+    if (!inserted.rowCount) return 'concurrent' as const
+    await client.query(
+      `INSERT INTO quote_invitations (quote_id, id, artisan_email, artisan_name)
+       SELECT $1, id, email, label
+       FROM unnest($2::uuid[], $3::text[], $4::text[]) AS recipient(id, email, label)`,
+      [
+        key,
+        artisans.map(() => crypto.randomUUID()),
+        artisans.map((artisan) => artisan.email),
+        artisans.map((artisan) => artisan.label),
+      ],
     )
-    const retried = concurrent.rows.at(0)
-    return retried ? receipt(key, retried.request) : null
+    await notifyMany(
+      client,
+      artisans.map((artisan) => artisan.email),
+      'new-request',
+      `Yêu cầu báo giá mới: ${formatQuantity(input.quantity)} × ${input.productType}`,
+      `Hạn giao ${input.deadline}`,
+      '/artisan?tab=quotes',
+    )
+    return {
+      ...receipt(key, input),
+      recipients: artisans.length,
+      matched: artisans.some((artisan) => artisan.suitable),
+    }
   })
+  if (sent !== 'concurrent') return sent
+  const concurrent = await database().query<Pick<QuoteRow, 'request'>>(
+    `SELECT request FROM quotes WHERE id = $1 AND buyer_email = $2 AND flow_state <> 'draft'`,
+    [key, buyerEmail],
+  )
+  const retried = concurrent.rows.at(0)
+  return retried ? sentReceipt(retried.request) : null
 }
 
 export async function getQuotes(page: number, query = '') {
@@ -290,7 +438,8 @@ export async function getBuyerQuotes(email: string) {
     }
   >(
     `SELECT q.id, q.request, q.status, ${QUOTE_REPLIES}, ${directQuote(2)}
-     FROM quotes q WHERE q.buyer_email = $1 ORDER BY q.created_at DESC, q.id DESC`,
+     FROM quotes q WHERE q.buyer_email = $1 AND q.flow_state IS DISTINCT FROM 'draft'
+     ORDER BY q.created_at DESC, q.id DESC`,
     [email, isoDate(0)],
   )
   return rows.map(({ id, request, status, replies, direct }) => ({
@@ -298,6 +447,41 @@ export async function getBuyerQuotes(email: string) {
     status,
     replies,
     direct,
+  }))
+}
+
+export async function getBuyerDrafts(email: string) {
+  const { rows } = await database().query<{
+    id: string
+    created_at: Date
+    request: DraftRequest
+    productName: string | null
+  }>(
+    `SELECT q.id, q.created_at, q.request, p.name AS "productName"
+     FROM quotes q LEFT JOIN artisan_products p ON p.id::text = q.request->>'productId'
+     WHERE q.buyer_email = $1 AND q.flow_state = 'draft'
+     ORDER BY q.created_at DESC, q.id DESC`,
+    [email],
+  )
+  return rows.map<QuoteDraft>(({ id, created_at, request, productName }) => ({
+    id,
+    savedAt: created_at.toISOString(),
+    values: {
+      productType: request.productType,
+      quantity: request.quantity == null ? '' : String(request.quantity),
+      deadline: request.deadline,
+      budget: request.budget,
+      customization: request.customization,
+      name: request.name,
+      organization: request.organization,
+      email: request.email,
+      phone: request.phone,
+    },
+    targetPrice:
+      request.targetUnitPrice == null ? '' : String(request.targetUnitPrice),
+    productId: request.productId ?? null,
+    productName:
+      productName ?? getProduct(request.productId ?? '')?.name ?? null,
   }))
 }
 
@@ -314,7 +498,8 @@ export async function getArtisanInvitations(email: string) {
     `SELECT q.id, q.request, q.flow_state AS state,
        COALESCE(q.accepted_invitation_id = i.id, FALSE) AS selected,
        i.response, i.unit_price AS "unitPrice", to_char(i.completion_date, 'YYYY-MM-DD') AS "completionDate",
-       i.hidden, i.version, p.name AS "productName"
+       i.hidden, i.version, p.name AS "productName",
+       CASE WHEN q.accepted_invitation_id = i.id THEN ${PROGRESS} ELSE '[]'::jsonb END AS progress
      FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
      LEFT JOIN artisan_products p ON p.id::text = q.request->>'productId'
      WHERE i.artisan_email = $1 ORDER BY q.created_at DESC, q.id DESC`,

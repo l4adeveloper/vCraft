@@ -6,19 +6,25 @@ import { Keepers } from '#/components/home/Keepers'
 import { VillageNumbers } from '#/components/home/VillageNumbers'
 import { VillageMap } from '#/components/home/VillageMap'
 import { VillageStory } from '#/components/home/VillageStory'
+import { readHomeShowcase } from '#/server/home'
 import './styles.css'
 
-export const Route = createFileRoute('/home/')({ component: Home })
+export const Route = createFileRoute('/home/')({
+  loader: () => readHomeShowcase(),
+  component: Home,
+})
 
 function Home() {
+  const { products, workshops, locations, counts, latestBatch } =
+    Route.useLoaderData()
   return (
     <>
       <Hero />
-      <VillageNumbers />
-      <VillageStory />
-      <Exhibition />
-      <Keepers />
-      <VillageMap />
+      <VillageNumbers counts={counts} latestBatch={latestBatch} />
+      <VillageStory latestBatch={latestBatch} />
+      <Exhibition products={products} total={counts.products} />
+      <Keepers workshops={workshops} total={counts.workshops} />
+      <VillageMap workshops={locations} />
       <CustomOrder />
     </>
   )

@@ -7,6 +7,7 @@ import { useSessionRole } from '#/state/session'
 import { ArtisanSheet } from './ArtisanSheet'
 import { BatchSheet } from './BatchSheet'
 import { ProductSheet } from './ProductSheet'
+import { OrderSheet } from './OrderSheet'
 import { QuoteSheet } from './QuoteSheet'
 import type { Overlay } from '#/state/explore'
 
@@ -17,6 +18,7 @@ const KICKER: Record<Overlay['type'], string> = {
   artisan: 'Hồ sơ nghệ nhân',
   batch: 'Nguồn gốc theo lô',
   quote: 'Yêu cầu báo giá',
+  order: 'Đặt mua lẻ',
 }
 
 function Sheet({ overlay }: { overlay: Overlay }) {
@@ -27,12 +29,16 @@ function Sheet({ overlay }: { overlay: Overlay }) {
       return <ArtisanSheet id={overlay.id} />
     case 'batch':
       return <BatchSheet id={overlay.id} />
+    case 'order':
+      return <OrderSheet product={overlay.product} />
     case 'quote':
       return (
         <QuoteSheet
           productId={overlay.productId}
           publishedProductName={overlay.publishedProductName}
+          publishedProductType={overlay.publishedProductType}
           preset={overlay.preset}
+          draft={overlay.draft}
         />
       )
   }
@@ -43,7 +49,11 @@ export function OverlayHost() {
   const { stack, back, close } = useExplore()
   const role = useSessionRole()
   const current = stack.at(-1)
-  if (current?.type === 'quote' && role !== 'customer') return null
+  if (
+    (current?.type === 'quote' || current?.type === 'order') &&
+    role !== 'customer'
+  )
+    return null
 
   return (
     <Drawer

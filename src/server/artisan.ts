@@ -6,60 +6,85 @@ import {
   getPublicArtisanProduct,
   getPublicArtisanProducts,
   getPublicBatch,
-  getPublicWorkshopLocations,
   getWorkshopProfile,
 } from './artisan-store'
+import { DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
+import { ARTISAN_TABS } from '#/lib/artisan-stats'
+import { getArtisanStats } from './artisan-stats'
 import { currentAccount } from './auth'
+import { getArtisanNotices } from './community-store'
+import { getArtisanRetailOrders } from './retail-orders'
+import { record } from './http'
+import type { ArtisanTab } from '#/lib/artisan-stats'
+import type { StatRange } from '#/lib/admin-stats'
 import { getArtisanInvitations, getArtisanQuotes } from './quotes'
 
-export const getArtisanDashboard = createServerFn().handler(async () => {
-  setResponseHeader('Cache-Control', 'private, no-store')
-  const account = await currentAccount()
-  if (account?.role !== 'artisan') return { role: account?.role ?? null }
-  if (account.artisanStatus !== 'approved')
+function readArtisanQuery(input: unknown): {
+  tab: ArtisanTab
+  range: StatRange
+} {
+  const value = record(input) ? input : {}
+  return {
+    tab:
+      typeof value.tab === 'string' && Object.hasOwn(ARTISAN_TABS, value.tab)
+        ? (value.tab as ArtisanTab)
+        : 'overview',
+    range: isStatRange(value.range) ? value.range : DEFAULT_RANGE,
+  }
+}
+
+export const getArtisanDashboard = createServerFn()
+  .validator(readArtisanQuery)
+  .handler(async ({ data }) => {
+    setResponseHeader('Cache-Control', 'private, no-store')
+    const account = await currentAccount()
+    if (account?.role !== 'artisan') return { role: account?.role ?? null }
+    if (account.artisanStatus !== 'approved')
+      return {
+        role: 'artisan' as const,
+        account,
+        profile: null,
+        products: [],
+        batches: [],
+        quotes: [],
+        invitations: [],
+        stats: null,
+        notices: [],
+        retailOrders: [],
+      }
+    const [profile, invitations, retailOrders] = await Promise.all([
+      getWorkshopProfile(account.email),
+      getArtisanInvitations(account.email),
+      getArtisanRetailOrders(account.email),
+    ])
+    const [products, batches, quotes, stats, notices] = await Promise.all([
+      profile ? getArtisanProducts(profile.id) : [],
+      profile ? getArtisanBatches(profile.id) : [],
+      profile ? getArtisanQuotes(profile.id) : [],
+      data.tab === 'overview'
+        ? getArtisanStats(account.email, profile?.id ?? null, data.range)
+        : null,
+      data.tab === 'overview' ? getArtisanNotices(account.email) : [],
+    ])
     return {
       role: 'artisan' as const,
       account,
-      profile: null,
-      products: [],
-      batches: [],
-      quotes: [],
-      invitations: [],
+      profile,
+      products,
+      batches,
+      quotes,
+      invitations,
+      stats,
+      notices,
+      retailOrders,
     }
-  const [profile, invitations] = await Promise.all([
-    getWorkshopProfile(account.email),
-    getArtisanInvitations(account.email),
-  ])
-  const [products, batches, quotes] = profile
-    ? await Promise.all([
-        getArtisanProducts(profile.id),
-        getArtisanBatches(profile.id),
-        getArtisanQuotes(profile.id),
-      ])
-    : [[], [], []]
-  return {
-    role: 'artisan' as const,
-    account,
-    profile,
-    products,
-    batches,
-    quotes,
-    invitations,
-  }
-})
+  })
 
 export const listPublishedProducts = createServerFn()
   .validator((id: string | undefined) =>
     id === undefined || typeof id === 'string' ? id : '',
   )
   .handler(({ data }) => getPublicArtisanProducts(data))
-
-export const listPublicWorkshopLocations = createServerFn().handler(
-  async () => {
-    setResponseHeader('Cache-Control', 'no-store')
-    return getPublicWorkshopLocations()
-  },
-)
 
 export const readPublishedProduct = createServerFn()
   .validator((id: string) => (typeof id === 'string' ? id : ''))

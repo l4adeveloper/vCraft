@@ -2,14 +2,17 @@ import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import {
   MAX_BATCH_MILESTONES,
+  MAX_EXPERIENCE_LENGTH,
   MAX_MILESTONE_NOTE_LENGTH,
   MAX_MILESTONE_PHOTOS,
   MAX_STAGE_LENGTH,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_PHOTOS,
   PRODUCTION_STAGES,
+  STOCK_STATUSES,
 } from '#/lib/artisan'
 import { isoDate } from '#/lib/quote'
+import { useCatalog } from '#/lib/use-catalog'
 import { VISIT_DAYS } from '#/lib/workshop-hours'
 import { FieldErrors, UPLOADER_CHANGE } from './field-errors'
 import { ImageUploader } from './ImageUploader'
@@ -25,6 +28,7 @@ import type {
   ArtisanQuote,
   BatchMilestone,
   ProductionBatch,
+  StockStatus,
   WorkshopProfile,
 } from '#/lib/artisan'
 import type { WorkshopOpeningHours } from '#/lib/workshop-hours'
@@ -272,6 +276,41 @@ function WorkshopHoursFields({
   )
 }
 
+/** Loại sản phẩm xưởng nhận làm: dùng để gửi yêu cầu báo giá đến đúng xưởng. */
+function ProductTypesField({ selected }: { selected: Array<string> }) {
+  const hintId = useId()
+  const catalog = useCatalog()
+  return (
+    <fieldset
+      className="workshop-hours product-types"
+      aria-describedby={hintId}
+    >
+      <legend>Loại sản phẩm xưởng nhận làm</legend>
+      <small id={hintId}>
+        Khách gửi yêu cầu báo giá loại nào, xưởng nhận làm loại đó sẽ nhận được
+        yêu cầu. Sản phẩm xưởng đã đăng cũng được tính
+      </small>
+      <div className="workshop-hours__days">
+        {[
+          ...catalog.productTypes,
+          // Loại đã bỏ khỏi danh mục nhưng xưởng còn chọn: vẫn hiện để bỏ chọn được.
+          ...selected.filter((type) => !catalog.productTypes.includes(type)),
+        ].map((type) => (
+          <label key={type} className="workshop-hours__choice">
+            <input
+              type="checkbox"
+              name="productTypes"
+              value={type}
+              defaultChecked={selected.includes(type)}
+            />
+            {type}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
   const [location, setLocation] = useState(profile?.location ?? null)
 
@@ -284,10 +323,20 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
         history: fields.get('history'),
         photoUrls: workshopPhotoUrls(String(fields.get('photos') ?? '')),
         certificates: fields.get('certificates'),
+        productTypes: fields.getAll('productTypes'),
+        experience: fields.get('experience'),
         location,
         openingHours: readWorkshopOpeningHours(fields),
       })}
     >
+      {profile?.moderationNote && (
+        <p className="form-alert" role="alert">
+          {profile.resubmitted
+            ? 'Đã gửi bản sửa, đang chờ Ban quản lý xem lại. '
+            : 'Ban quản lý đã tạm ẩn xưởng khỏi trang công khai. Sửa hồ sơ theo góp ý rồi lưu để gửi lại. '}
+          Lý do: {profile.moderationNote}
+        </p>
+      )}
       <WorkspaceField
         name="name"
         label="Tên xưởng hoặc hộ gia đình"
@@ -304,8 +353,17 @@ export function ProfileForm({ profile }: { profile: WorkshopProfile | null }) {
         required
         maxLength={2000}
       />
+      <ProductTypesField selected={profile?.productTypes ?? []} />
       <WorkshopLocationField location={location} onChange={setLocation} />
       <WorkshopHoursFields hours={profile?.openingHours ?? null} />
+      <WorkspaceField
+        name="experience"
+        label="Trải nghiệm cho khách"
+        rows={2}
+        defaultValue={profile?.experience}
+        maxLength={MAX_EXPERIENCE_LENGTH}
+        hint="Không bắt buộc. Ví dụ: tự nặn và vẽ men một chiếc cốc, khoảng 2 giờ. Hiện trên bản đồ làng nghề"
+      />
       <ImageUploader
         name="photos"
         label="Hình ảnh xưởng"
@@ -518,6 +576,60 @@ function BatchSelect({
   )
 }
 
+function ProductTypeSelect({ defaultValue }: { defaultValue?: string }) {
+  const id = useId()
+  const catalog = useCatalog()
+  const error = useContext(FieldErrors).productType
+  return (
+    <div className={error ? 'field is-invalid' : 'field'}>
+      <label htmlFor={id}>
+        Phân loại
+        <span className="field__mark" aria-hidden="true">
+          {' '}
+          *
+        </span>
+      </label>
+      <select
+        id={id}
+        name="productType"
+        required
+        data-missing="Chọn phân loại của sản phẩm"
+        defaultValue={defaultValue ?? ''}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      >
+        <option value="">Chọn phân loại</option>
+        {catalog.productTypes.map((type) => (
+          <option key={type} value={type}>
+            {type}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <small id={`${id}-error`} className="field__error">
+          {error}
+        </small>
+      )}
+    </div>
+  )
+}
+
+function StockStatusSelect({ defaultValue }: { defaultValue: StockStatus }) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label htmlFor={id}>Tình trạng hàng</label>
+      <select id={id} name="stockStatus" defaultValue={defaultValue}>
+        {(Object.keys(STOCK_STATUSES) as Array<StockStatus>).map((status) => (
+          <option key={status} value={status}>
+            {STOCK_STATUSES[status]}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 export function ProductForm({
   product,
   batches,
@@ -540,6 +652,16 @@ export function ProductForm({
           price: Number(fields.get('price')),
           photoUrl: fields.get('photoUrl'),
           batchId: fields.get('batchId'),
+          productType: fields.get('productType'),
+          minOrder: Number(fields.get('minOrder')),
+          leadTimeDays: fields.get('leadTimeDays')
+            ? Number(fields.get('leadTimeDays'))
+            : null,
+          stockStatus: fields.get('stockStatus'),
+          stockQuantity: fields.get('stockQuantity')
+            ? Number(fields.get('stockQuantity'))
+            : null,
+          hidden: fields.has('hidden'),
         }
       }}
       onSaved={(form) => {
@@ -569,6 +691,54 @@ export function ProductForm({
           step={1}
         />
       </div>
+      {product?.moderationNote && (
+        <p className="form-alert" role="alert">
+          {product.resubmitted
+            ? 'Đã gửi bản sửa, đang chờ Ban quản lý xem lại. '
+            : 'Ban quản lý đã ẩn sản phẩm này. Sửa theo góp ý rồi lưu để gửi lại. '}
+          Lý do: {product.moderationNote}
+        </p>
+      )}
+      <ProductTypeSelect defaultValue={product?.productType ?? undefined} />
+      <div className="artisan-form__pair">
+        <WorkspaceField
+          name="minOrder"
+          label="Đặt tối thiểu (sản phẩm)"
+          type="number"
+          defaultValue={product?.minOrder ?? 1}
+          required
+          min={1}
+          max={1_000_000}
+          step={1}
+        />
+        <WorkspaceField
+          name="leadTimeDays"
+          label="Thời gian làm (ngày)"
+          type="number"
+          defaultValue={product?.leadTimeDays ?? ''}
+          min={1}
+          max={365}
+          step={1}
+          hint="Không bắt buộc. Số ngày để làm xong một đơn cỡ vừa"
+        />
+      </div>
+      <div className="artisan-form__pair">
+        <StockStatusSelect defaultValue={product?.stockStatus ?? 'in-stock'} />
+        <WorkspaceField
+          name="stockQuantity"
+          label="Số lượng sẵn có"
+          type="number"
+          defaultValue={product?.stockQuantity ?? ''}
+          min={0}
+          max={10_000_000}
+          step={1}
+          hint="Không bắt buộc"
+        />
+      </div>
+      <label className="workshop-hours__choice">
+        <input type="checkbox" name="hidden" defaultChecked={product?.hidden} />
+        Tạm ẩn khỏi cửa hàng (vẫn giữ trong khu làm việc)
+      </label>
       <ImageUploader
         name="photoUrl"
         label="Ảnh sản phẩm"

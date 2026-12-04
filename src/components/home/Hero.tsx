@@ -10,12 +10,11 @@ import {
 import type { CSSProperties, PointerEvent } from 'react'
 import { ArrowRight, ArrowUpRight, Pause, Play } from '#/components/ui/Icon'
 import { Photo } from '#/components/ui/Photo'
-import { getProduct, heroSlides, photoUrl, tickerWords } from '#/data'
+import { heroSlides, photoUrl, tickerWords } from '#/data'
 import { cx, pad2 } from '#/lib/format'
 import { useHydrated } from '#/lib/hooks'
 import { DUR, EASE_IN_OUT, EASE_OUT } from '#/lib/motion'
 import { useReducedMotion } from '#/lib/motionPref'
-import { useExplore } from '#/state/explore'
 
 const line = (index: number) => ({ '--i': index }) as CSSProperties
 const STRIPS = [0, 1, 2, 3, 4]
@@ -37,7 +36,6 @@ const stripVariants = {
  * định. Ảnh trôi nhẹ ngược hướng chuột. Chuyển động mở đầu chạy bằng CSS.
  */
 export function Hero() {
-  const { open } = useExplore()
   const root = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -56,7 +54,6 @@ export function Hero() {
   const titleX = useTransform(smoothX, (value) => value * 10)
 
   const slide = heroSlides[index]
-  const piece = slide.productId ? getProduct(slide.productId) : undefined
 
   // Tải trước các cảnh sau để lúc chuyển không lộ nền trống.
   useEffect(() => {
@@ -209,21 +206,10 @@ export function Hero() {
                     </div>
                   </motion.div>
                 </AnimatePresence>
-                {piece ? (
-                  <button
-                    type="button"
-                    className="link-arrow"
-                    onClick={() => open({ type: 'product', id: piece.id })}
-                  >
-                    Xem tác phẩm
-                    <ArrowUpRight size={18} />
-                  </button>
-                ) : (
-                  <a className="link-arrow" href="#story">
-                    Đọc câu chuyện làng nghề
-                    <ArrowUpRight size={18} />
-                  </a>
-                )}
+                <a className="link-arrow" href="#story">
+                  Đọc câu chuyện làng nghề
+                  <ArrowUpRight size={18} />
+                </a>
               </div>
 
               <div className="hero__controls">

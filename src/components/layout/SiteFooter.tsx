@@ -9,7 +9,7 @@ const EXPLORE_LINKS = [
   { label: 'Triển lãm tác phẩm', hash: 'exhibition' },
   { label: 'Người giữ lửa', hash: 'artisans' },
   { label: 'Bản đồ làng nghề', hash: 'map' },
-  { label: 'Đặt một câu chuyện riêng', hash: 'custom-orders' },
+  { label: 'Cách mua', hash: 'custom-orders' },
 ]
 
 export function SiteFooter() {
