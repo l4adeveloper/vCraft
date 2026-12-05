@@ -149,7 +149,6 @@ export async function manageAccount(
   )
     return { status: 400 }
   const op = operation as AccountOperation
-  // Đổi mật khẩu hay quyền của chính mình thì dùng lệnh admin:create, không qua trang này.
   if (email === actor) return { status: 422 }
 
   const password = op === 'reset-password' ? temporaryPassword() : null

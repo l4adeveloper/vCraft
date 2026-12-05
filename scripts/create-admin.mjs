@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../src/lib/account.ts'
 import { database, withTransaction } from '../src/server/db.ts'
 import { hashPassword } from '../src/server/password.ts'
 
@@ -14,9 +15,12 @@ if (process.stdin.isTTY) {
   process.exit(1)
 }
 const password = readFileSync(0, 'utf8').replace(/\r?\n$/, '')
-if (password.length < 15 || Buffer.byteLength(password) > 128) {
+if (
+  [...password].length < PASSWORD_MIN_LENGTH ||
+  Buffer.byteLength(password) > PASSWORD_MAX_BYTES
+) {
   console.error(
-    'The password must contain at least 15 characters and at most 128 UTF-8 bytes.',
+    `The password must contain at least ${PASSWORD_MIN_LENGTH} characters and at most ${PASSWORD_MAX_BYTES} UTF-8 bytes.`,
   )
   process.exit(1)
 }

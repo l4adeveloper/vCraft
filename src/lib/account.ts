@@ -2,6 +2,9 @@ export type SignupRole = 'customer' | 'artisan'
 
 export type AccountRole = 'admin' | SignupRole
 
+export const PASSWORD_MIN_LENGTH = 4
+export const PASSWORD_MAX_BYTES = 128
+
 const accountPages = {
   admin: '/admin',
   artisan: '/artisan',

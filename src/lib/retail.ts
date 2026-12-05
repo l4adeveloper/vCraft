@@ -7,7 +7,7 @@ export const RETAIL_STATUSES = {
   placed: 'Chờ xưởng xác nhận',
   confirmed: 'Xưởng đã xác nhận',
   'in-production': 'Đang chuẩn bị',
-  delivered: 'Đã giao',
+  delivered: 'Đã giao hàng',
   declined: 'Xưởng từ chối',
   cancelled: 'Đã hủy',
 } as const

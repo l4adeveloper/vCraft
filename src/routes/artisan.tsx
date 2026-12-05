@@ -1,16 +1,13 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import {
-  DashHome,
-  DashIcon,
-  DashShell,
-  NavBadge,
-} from '#/components/admin/AdminShell'
+import { DashIcon, DashShell, NavBadge } from '#/components/admin/AdminShell'
 import { ArtisanOverview } from '#/components/artisan/ArtisanOverview'
 import { NotificationBell } from '#/components/notifications/NotificationBell'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
+import { FilteredOrderList } from '#/components/orders/FilteredOrderList'
 import { ArtisanRetailOrder } from '#/components/orders/RetailOrderCards'
 import { ArtisanQuotation } from '#/components/quotation/QuotationCards'
 import {
+  AccountSettings,
   BatchForm,
   ProductForm,
   ProfileForm,
@@ -23,7 +20,8 @@ import { NOTICE_CATEGORIES } from '#/lib/community'
 import { DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { ARTISAN_TABS } from '#/lib/artisan-stats'
 import { cx, formatDate, formatNumber, formatPrice } from '#/lib/format'
-import { canBid } from '#/lib/quotation'
+import { QUOTATION_STATES, canBid } from '#/lib/quotation'
+import { RETAIL_STATUSES } from '#/lib/retail'
 import { getArtisanDashboard } from '#/server/artisan'
 import { STOCK_STATUSES } from '#/lib/artisan'
 import type { ArtisanProduct, ArtisanQuote } from '#/lib/artisan'
@@ -37,16 +35,24 @@ import './admin-dashboard.css'
 interface ArtisanSearch {
   tab?: Exclude<ArtisanTab, 'overview'>
   range?: StatRange
+  order?: string
 }
 
 const TAB_ICONS = {
   overview: 'overview',
+  account: 'accounts',
   quotes: 'quotes',
   orders: 'batches',
   products: 'products',
   batches: 'batches',
   profile: 'profile',
 } as const
+
+const WHOLESALE_STATUSES = {
+  accepted: QUOTATION_STATES.accepted,
+  'in-production': QUOTATION_STATES['in-production'],
+  delivered: QUOTATION_STATES.delivered,
+}
 
 export const Route = createFileRoute('/artisan')({
   validateSearch: (search: Record<string, unknown>): ArtisanSearch => ({
@@ -59,6 +65,10 @@ export const Route = createFileRoute('/artisan')({
     range:
       isStatRange(search.range) && search.range !== DEFAULT_RANGE
         ? search.range
+        : undefined,
+    order:
+      search.tab === 'orders' && typeof search.order === 'string'
+        ? search.order
         : undefined,
   }),
   loaderDeps: ({ search }) => ({
@@ -92,6 +102,9 @@ function ArtisanWorkspace() {
   const name =
     profile?.name ?? account.displayName?.trim() ?? account.email.split('@')[0]
   const approved = account.artisanStatus === 'approved'
+  const sections: Array<ArtisanTab> = approved
+    ? (Object.keys(ARTISAN_TABS) as Array<ArtisanTab>)
+    : ['account']
 
   const unanswered = invitations.filter(
     (quote) =>
@@ -113,38 +126,29 @@ function ArtisanWorkspace() {
     <DashShell
       area="Xưởng"
       ariaLabel="Điều hướng khu làm việc"
-      home={
-        <Link className="dash-brand__link" to="/artisan">
-          <DashHome>vCraft</DashHome>
-        </Link>
-      }
       tools={<NotificationBell />}
       user={{
         name: account.displayName?.trim() || name,
         role: profile?.name ?? 'Nghệ nhân',
       }}
-      nav={
-        approved
-          ? (Object.keys(ARTISAN_TABS) as Array<ArtisanTab>).map((section) => (
-              <Link
-                key={section}
-                to="/artisan"
-                search={{
-                  tab: section === 'overview' ? undefined : section,
-                }}
-                className={cx('dash-nav__link', section === tab && 'is-active')}
-                aria-current={section === tab ? 'page' : undefined}
-                preload={false}
-              >
-                <DashIcon name={TAB_ICONS[section]} />
-                <span>{ARTISAN_TABS[section]}</span>
-                <NavBadge count={badges[section] ?? 0} />
-              </Link>
-            ))
-          : null
-      }
+      nav={sections.map((section) => (
+        <Link
+          key={section}
+          to="/artisan"
+          search={{ tab: section === 'overview' ? undefined : section }}
+          className={cx('dash-nav__link', section === tab && 'is-active')}
+          aria-current={section === tab ? 'page' : undefined}
+          preload={false}
+        >
+          <DashIcon name={TAB_ICONS[section]} />
+          <span>{ARTISAN_TABS[section]}</span>
+          <NavBadge count={badges[section] ?? 0} />
+        </Link>
+      ))}
     >
-      {!approved ? (
+      {approved || tab === 'account' ? (
+        <ArtisanTabContent tab={tab} name={account.displayName ?? name} />
+      ) : (
         <Panel
           title={
             account.artisanStatus === 'rejected'
@@ -157,8 +161,6 @@ function ArtisanWorkspace() {
               : 'Hội làng nghề sẽ xác minh thông tin hộ gia đình trước khi bạn có thể quản lý xưởng và đăng sản phẩm'
           }
         />
-      ) : (
-        <ArtisanTabContent tab={tab} name={account.displayName ?? name} />
       )}
     </DashShell>
   )
@@ -171,7 +173,7 @@ function Panel({
   children,
 }: {
   title: string
-  subtitle: string
+  subtitle?: string
   actions?: ReactNode
   children?: ReactNode
 }) {
@@ -180,7 +182,7 @@ function Panel({
       <header className="dash-head">
         <div>
           <h1>{title}</h1>
-          <p>{subtitle}</p>
+          {subtitle && <p>{subtitle}</p>}
         </div>
         {actions && <div className="dash-head__actions">{actions}</div>}
       </header>
@@ -191,6 +193,7 @@ function Panel({
 
 function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
   const {
+    account,
     profile,
     products,
     batches,
@@ -200,6 +203,7 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
     notices,
     retailOrders,
   } = Route.useLoaderData()
+  const { order: focusedOrderId } = Route.useSearch()
   const batchById = new Map(batches.map((batch) => [batch.id, batch]))
 
   switch (tab) {
@@ -230,6 +234,16 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
           }
         />
       ) : null
+
+    case 'account':
+      return (
+        <Panel title="Tài khoản">
+          <AccountSettings
+            displayName={account.displayName}
+            email={account.email}
+          />
+        </Panel>
+      )
 
     case 'quotes': {
       const open = invitations.filter(
@@ -275,15 +289,6 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
 
     case 'orders': {
       const orders = invitations.filter((quote) => quote.selected)
-      const openRetail = retailOrders.filter(
-        (order) =>
-          order.status === 'placed' ||
-          order.status === 'confirmed' ||
-          order.status === 'in-production',
-      )
-      const closedRetail = retailOrders.filter(
-        (order) => !openRetail.includes(order),
-      )
       return (
         <Panel
           title="Đơn hàng"
@@ -305,31 +310,20 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
                 do; khách thanh toán khi nhận hàng
               </p>
             </header>
-            {openRetail.length ? (
-              <div className="admin-quotes">
-                {openRetail.map((order) => (
-                  <ArtisanRetailOrder key={order.id} order={order} />
-                ))}
-              </div>
-            ) : (
-              <p className="dash-empty">Không có đơn mua lẻ đang chờ</p>
-            )}
-            {closedRetail.length > 0 && (
-              <details className="admin-quote artisan-tab__more">
-                <summary>
-                  <span>
-                    <strong>
-                      Đơn lẻ đã xong hoặc đã hủy ({closedRetail.length})
-                    </strong>
-                  </span>
-                </summary>
-                <div className="admin-quote__body admin-quotes">
-                  {closedRetail.map((order) => (
-                    <ArtisanRetailOrder key={order.id} order={order} />
-                  ))}
-                </div>
-              </details>
-            )}
+            <FilteredOrderList
+              label="Đơn mua lẻ"
+              placeholder="Tìm theo mã đơn, sản phẩm hoặc người nhận"
+              emptyMessage="Chưa có đơn mua lẻ"
+              items={retailOrders}
+              statusLabels={RETAIL_STATUSES}
+              statusOf={(order) => order.status}
+              searchTerms={(order) => [
+                order.code,
+                order.productName,
+                order.contact.name,
+              ]}
+              renderItem={(order) => <ArtisanRetailOrder order={order} />}
+            />
           </section>
           <section
             className="dash-card artisan-tab"
@@ -339,20 +333,26 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
               <h2 id="wholesale-orders-title">Đơn sỉ</h2>
               <p>Đơn từ yêu cầu báo giá mà khách đã chọn chào giá của xưởng</p>
             </header>
-            {orders.length ? (
-              <div className="admin-quotes">
-                {orders.map((quote) => (
-                  <div id={`order-${quote.id}`} key={quote.id}>
-                    <ArtisanQuotation quote={quote} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="dash-empty">
-                Chưa có đơn sỉ. Khi khách chọn chào giá của xưởng, đơn sẽ hiện ở
-                đây
-              </p>
-            )}
+            <FilteredOrderList
+              key={focusedOrderId}
+              label="Đơn sỉ"
+              placeholder="Tìm theo mã yêu cầu, sản phẩm hoặc loại sản phẩm"
+              emptyMessage="Chưa có đơn sỉ"
+              items={orders}
+              statusLabels={WHOLESALE_STATUSES}
+              statusOf={(quote) => quote.state}
+              searchTerms={(quote) => [
+                quote.code,
+                quote.productName ?? '',
+                quote.productType,
+              ]}
+              focusItemId={focusedOrderId}
+              renderItem={(quote) => (
+                <div id={`order-${quote.id}`}>
+                  <ArtisanQuotation quote={quote} />
+                </div>
+              )}
+            />
           </section>
         </Panel>
       )

@@ -51,12 +51,15 @@ const directQuote = (
     'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id, 'progress', ${PROGRESS},
     'sentCount', COUNT(*), 'declinedCount', COUNT(*) FILTER (WHERE i.response = 'declined'),
     'offers', COALESCE(jsonb_agg(jsonb_build_object(
-      'invitationId', i.id, 'artisanName', i.artisan_name, 'unitPrice', i.unit_price,
+      'invitationId', i.id, 'artisanName', i.artisan_name, 'workshopName', w.name,
+      'unitPrice', i.unit_price,
       'completionDate', to_char(i.completion_date, 'YYYY-MM-DD'), 'version', i.version,
       'available', COALESCE(a.artisan_status = 'approved' AND i.completion_date >= $${todayParameter}::date, FALSE)
     ) ORDER BY i.unit_price, i.completion_date, i.id) FILTER (WHERE i.response = 'offered'), '[]'::jsonb)
   )
-  FROM quote_invitations i JOIN accounts a ON a.email = i.artisan_email WHERE i.quote_id = q.id
+  FROM quote_invitations i JOIN accounts a ON a.email = i.artisan_email
+  LEFT JOIN artisan_workshops w ON w.account_email = i.artisan_email
+  WHERE i.quote_id = q.id
 ) END AS direct`
 
 const REPLY_FIELDS = `w.id AS "workshopId", w.name AS "workshopName",

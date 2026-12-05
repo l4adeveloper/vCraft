@@ -2,6 +2,7 @@
 // sản phẩm, khách hàng, yêu cầu báo giá ở mọi trạng thái và tin cộng đồng.
 //
 //   npm run db:seed            # nạp lần đầu
+//   npm run db:seed -- --orders # thêm đơn để thử phân trang
 //   npm run db:seed -- --reset # xóa dữ liệu thử cũ rồi nạp lại
 //
 // Mọi tài khoản thử dùng đuôi @demo.vcraft.test và chung một mật khẩu, ghi vào
@@ -12,8 +13,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomBytes, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
+import { PASSWORD_MIN_LENGTH } from '../src/lib/account.ts'
 import { database, withTransaction } from '../src/server/db.ts'
 import { hashPassword } from '../src/server/password.ts'
+import { seedPaginationOrders } from './seed-pagination-orders.mjs'
 
 const DOMAIN = 'demo.vcraft.test'
 const args = new Set(process.argv.slice(2))
@@ -33,8 +36,10 @@ if (
 
 const password =
   process.env.VCRAFT_SEED_PASSWORD ?? randomBytes(15).toString('base64url')
-if (password.length < 15) {
-  console.error('VCRAFT_SEED_PASSWORD cần ít nhất 15 ký tự.')
+if ([...password].length < PASSWORD_MIN_LENGTH) {
+  console.error(
+    `VCRAFT_SEED_PASSWORD cần ít nhất ${PASSWORD_MIN_LENGTH} ký tự.`,
+  )
   process.exit(1)
 }
 
@@ -557,14 +562,30 @@ const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const batchCode = () =>
   `LO-${Array.from(randomBytes(8), (byte) => CODE_ALPHABET[byte % 32]).join('')}`
 
+async function addPaginationOrders() {
+  const buyer = email('khach1')
+  const artisan = email('menlam')
+  const { retail, wholesale } = await withTransaction((client) =>
+    seedPaginationOrders(client, { buyer, artisan, day, daysAgo }),
+  )
+  console.log(
+    `Đã thêm ${retail} đơn mua lẻ và ${wholesale} yêu cầu báo giá thử phân trang. ` +
+      `Tài khoản thử: ${buyer}, ${artisan}.`,
+  )
+}
+
 /* ---------- Nạp ---------- */
-try {
+async function main() {
   if (await existingDemo()) {
     if (!args.has('--reset')) {
-      console.log(
-        `Đã có dữ liệu thử (@${DOMAIN}). Chạy "npm run db:seed -- --reset" để xóa và nạp lại.`,
-      )
-      process.exit(0)
+      if (args.has('--orders')) {
+        await addPaginationOrders()
+      } else {
+        console.log(
+          `Đã có dữ liệu thử (@${DOMAIN}). Chạy "npm run db:seed -- --reset" để xóa và nạp lại.`,
+        )
+      }
+      return
     }
     await resetDemo()
     console.log('Đã xóa dữ liệu thử cũ.')
@@ -1040,6 +1061,11 @@ try {
     `Đã nạp ${workshops.size} xưởng, ${batchCount} lô, ${productCount} sản phẩm, ${quoteCount} yêu cầu báo giá và 1 bản nháp, ` +
       `${uploaded.size} ảnh. Tài khoản và mật khẩu: storage/demo-accounts.txt`,
   )
+  if (args.has('--orders')) await addPaginationOrders()
+}
+
+try {
+  await main()
 } finally {
   await db.end()
 }

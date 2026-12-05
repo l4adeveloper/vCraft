@@ -20,7 +20,6 @@ const ICONS = {
   batches: 'M4 7h16M4 12h16M4 17h10M18 15v6M15 18h6',
   profile: 'M3 21V9l9-6 9 6v12h-6v-7H9v7z',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
-  home: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8',
 } as const
 
@@ -62,9 +61,7 @@ export function NavBadge({ count }: { count: number }) {
 
 interface DashShellProps {
   /** Chữ nhỏ cạnh thương hiệu, ví dụ "Quản trị" hoặc "Xưởng". */
-  area: string
-  /** Liên kết về trang chính của khu vực. */
-  home: ReactNode
+  area?: string
   nav: ReactNode
   /** Phần bên trái thanh trên (ô tìm kiếm). */
   top?: ReactNode
@@ -78,7 +75,6 @@ interface DashShellProps {
 /** Khung dashboard dùng chung: thanh bên điều hướng và thanh trên. */
 export function DashShell({
   area,
-  home,
   nav,
   top,
   tools,
@@ -90,16 +86,15 @@ export function DashShell({
     <div className="dash">
       <aside className="dash-side" aria-label={ariaLabel}>
         <div className="dash-brand">
-          {home}
-          <small>{area}</small>
+          <Link className="dash-brand__link" to="/home">
+            <span className="dash-brand__mark" aria-hidden="true">
+              v
+            </span>
+            vCraft
+          </Link>
+          {area && <small>{area}</small>}
         </div>
         <nav className="dash-nav">{nav}</nav>
-        <div className="dash-side__foot">
-          <Link className="dash-nav__link" to="/home">
-            <DashIcon name="home" />
-            <span>Trang công khai</span>
-          </Link>
-        </div>
       </aside>
 
       <div className="dash-main">
@@ -121,18 +116,6 @@ export function DashShell({
         <div className="dash-content">{children}</div>
       </div>
     </div>
-  )
-}
-
-/** Logo vCraft dẫn về trang chính của khu vực. */
-export function DashHome({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <span className="dash-brand__mark" aria-hidden="true">
-        v
-      </span>
-      {children}
-    </>
   )
 }
 
@@ -159,11 +142,6 @@ export function AdminShell({
     <DashShell
       area="Quản trị"
       ariaLabel="Điều hướng quản trị"
-      home={
-        <Link className="dash-brand__link" to="/admin">
-          <DashHome>vCraft</DashHome>
-        </Link>
-      }
       user={{ name, role: 'Ban quản lý làng nghề' }}
       tools={tools}
       nav={(Object.keys(ADMIN_TABS) as Array<AdminTab>).map((section) => (

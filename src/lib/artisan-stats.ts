@@ -3,6 +3,7 @@ import type { StatRange } from './admin-stats'
 /** Các mục trong khu làm việc của nghệ nhân. */
 export const ARTISAN_TABS = {
   overview: 'Tổng quan',
+  account: 'Tài khoản',
   quotes: 'Yêu cầu báo giá',
   orders: 'Đơn hàng',
   products: 'Sản phẩm',

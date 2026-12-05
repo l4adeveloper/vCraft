@@ -406,8 +406,10 @@ export async function saveArtisanProduct(email: string, value: unknown) {
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
        price = EXCLUDED.price, photo_url = EXCLUDED.photo_url, batch_id = EXCLUDED.batch_id,
        product_type = EXCLUDED.product_type, min_order = EXCLUDED.min_order,
-       lead_time_days = EXCLUDED.lead_time_days, stock_status = EXCLUDED.stock_status,
-       stock_quantity = EXCLUDED.stock_quantity, hidden = EXCLUDED.hidden,
+       lead_time_days = CASE WHEN $14::boolean THEN EXCLUDED.lead_time_days
+         ELSE artisan_products.lead_time_days END,
+       stock_status = EXCLUDED.stock_status, stock_quantity = EXCLUDED.stock_quantity,
+       hidden = EXCLUDED.hidden,
        -- Sản phẩm bị ẩn được sửa lại thì chuyển sang chờ Ban quản lý xem lại.
        moderated_at = CASE WHEN artisan_products.moderation_note IS NULL
          THEN artisan_products.moderated_at END
@@ -426,6 +428,7 @@ export async function saveArtisanProduct(email: string, value: unknown) {
       stockStatus,
       stockQuantity ?? null,
       hidden,
+      leadTimeDays !== undefined,
     ],
   )
   return result.rowCount ? 200 : 403

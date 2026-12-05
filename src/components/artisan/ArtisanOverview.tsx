@@ -427,7 +427,7 @@ function Upcoming({ stats }: { stats: ArtisanStats }) {
                   <Link
                     className="code-link"
                     to="/artisan"
-                    search={{ tab: 'orders' }}
+                    search={{ tab: 'orders', order: row.id }}
                     hash={`order-${row.id}`}
                     preload={false}
                   >

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { saveAccountSettings } from '#/server/account-settings'
 import {
   saveArtisanProduct,
   saveProductionBatch,
@@ -16,12 +17,19 @@ export const Route = createFileRoute('/api/artisan')({
         if (!isSameOrigin(request)) return reply({}, 403)
         const account = await currentAccount()
         if (!account) return reply({}, 401)
-        if (account.role !== 'artisan' || account.artisanStatus !== 'approved')
-          return reply({}, 403)
+        if (account.role !== 'artisan') return reply({}, 403)
         const input = await readJson(request)
         if (!record(input)) return reply({}, 400)
 
         const { action, data } = input
+        if (action === 'account' || action === 'account-password')
+          return saveAccountSettings(
+            { email: account.email, role: account.role },
+            action,
+            data,
+          )
+
+        if (account.artisanStatus !== 'approved') return reply({}, 403)
         switch (action) {
           case 'profile':
             return reply({}, await saveWorkshopProfile(account.email, data))
