@@ -4,7 +4,10 @@ import {
   getRequestIP,
   setCookie,
 } from '@tanstack/react-start/server'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '#/lib/account'
+import { audit } from './account-admin'
 import { database, withTransaction } from './db'
+import { record } from './http'
 import { notifyMany } from './notifications'
 import { hashPassword, verifyPassword } from './password'
 import type { AccountRole, ArtisanStatus, SignupRole } from '#/lib/account'
@@ -62,8 +65,7 @@ export async function currentAdmin() {
     : null
 }
 
-function beginPasswordAttempt() {
-  const ip = getRequestIP() ?? 'unknown'
+function beginPasswordAttempt(attemptKey = getRequestIP() ?? 'unknown') {
   const now = Date.now()
 
   if (now >= nextCleanup) {
@@ -72,17 +74,17 @@ function beginPasswordAttempt() {
     }
     nextCleanup = now + WINDOW_MS
   }
-  const current = attempts.get(ip)
+  const current = attempts.get(attemptKey)
   const attempt =
     current && current.until > now
       ? current
       : { count: 0, until: now + WINDOW_MS }
   if (attempt.count >= MAX_ATTEMPTS || verifying >= 2) return null
   attempt.count += 1
-  attempts.set(ip, attempt)
+  attempts.set(attemptKey, attempt)
 
   verifying += 1
-  return ip
+  return attemptKey
 }
 
 async function issueSession(client: PoolClient, email: string) {
@@ -150,6 +152,143 @@ export async function signIn(email: string, password: string) {
   attempts.delete(ip)
   setSessionCookie(session.token)
   return session.role
+}
+
+export function isCurrentPassword(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    Buffer.byteLength(value) <= PASSWORD_MAX_BYTES
+  )
+}
+
+export function isNewPassword(value: unknown): value is string {
+  return (
+    isCurrentPassword(value) &&
+    [...value].length >= PASSWORD_MIN_LENGTH &&
+    !/[\r\n]|\p{Surrogate}/u.test(value)
+  )
+}
+
+type CredentialChange =
+  | { kind: 'password'; newPassword: string }
+  | { kind: 'email'; newEmail: string; displayName: string }
+
+async function changeCredentials(
+  email: string,
+  role: AccountRole,
+  currentPassword: string,
+  change: CredentialChange,
+) {
+  const token = currentToken()
+  if (!token) return 'forbidden'
+  const attempt = beginPasswordAttempt(`credentials:${email}`)
+  if (!attempt) return 'limited'
+
+  let previousHash: string
+  let newHash: string | null
+  try {
+    const { rows } = await database().query<{ password_hash: string }>(
+      `SELECT password_hash FROM accounts
+       WHERE email = $1 AND role = $2 AND disabled_at IS NULL`,
+      [email, role],
+    )
+    const account = rows.at(0)
+    if (!account) return 'forbidden'
+    previousHash = account.password_hash
+    if (!(await verifyPassword(currentPassword, previousHash)))
+      return 'incorrect-password'
+    newHash =
+      change.kind === 'password' ? await hashPassword(change.newPassword) : null
+  } finally {
+    verifying -= 1
+  }
+
+  const result = await withTransaction(async (client) => {
+    const account = await client.query(
+      `SELECT 1 FROM accounts WHERE email = $1 AND password_hash = $2
+       AND role = $3 AND disabled_at IS NULL FOR UPDATE`,
+      [email, previousHash, role],
+    )
+    if (!account.rowCount) return { status: 'conflict' } as const
+    const session = await client.query(
+      `SELECT 1 FROM sessions WHERE token_hash = $1 AND account_email = $2
+       AND expires_at > CURRENT_TIMESTAMP FOR UPDATE`,
+      [token, email],
+    )
+    if (!session.rowCount) return { status: 'forbidden' } as const
+
+    let sessionEmail = email
+    if (change.kind === 'email') {
+      await client.query(
+        'UPDATE accounts SET email = $2, display_name = $3 WHERE email = $1',
+        [email, change.newEmail, change.displayName],
+      )
+      sessionEmail = change.newEmail
+    } else {
+      await client.query(
+        'UPDATE accounts SET password_hash = $2 WHERE email = $1',
+        [email, newHash],
+      )
+      if (role === 'admin') await audit(client, email, 'change-password', email)
+    }
+    await client.query('DELETE FROM sessions WHERE account_email = $1', [
+      sessionEmail,
+    ])
+    const newToken = await issueSession(client, sessionEmail)
+    return { status: 'changed', token: newToken } as const
+  })
+
+  if (result.status === 'changed') {
+    attempts.delete(attempt)
+    setSessionCookie(result.token)
+  }
+  return result.status
+}
+
+export function changeAccountPassword(
+  email: string,
+  role: AccountRole,
+  currentPassword: string,
+  newPassword: string,
+) {
+  return changeCredentials(email, role, currentPassword, {
+    kind: 'password',
+    newPassword,
+  })
+}
+
+export async function updateAccountProfile(
+  email: string,
+  role: SignupRole,
+  newEmail: string,
+  displayName: string,
+  currentPassword: unknown,
+) {
+  if (newEmail !== email) {
+    if (!isCurrentPassword(currentPassword)) return 'password-required'
+    try {
+      return await changeCredentials(email, role, currentPassword, {
+        kind: 'email',
+        newEmail,
+        displayName,
+      })
+    } catch (error) {
+      if (record(error) && error.code === '23505') return 'email-in-use'
+      throw error
+    }
+  }
+
+  const token = currentToken()
+  if (!token) return 'forbidden'
+  const result = await database().query(
+    `UPDATE accounts SET display_name = $2
+     WHERE email = $1 AND role = $4 AND disabled_at IS NULL
+     AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = $3
+       AND account_email = accounts.email AND expires_at > CURRENT_TIMESTAMP)`,
+    [email, displayName, token, role],
+  )
+  return result.rowCount ? 'changed' : 'forbidden'
 }
 
 export async function signUp(

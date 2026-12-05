@@ -419,8 +419,11 @@ export function QuoteSheet({
               ))}
           </select>
         </FieldRow>
-        <label className="field" htmlFor="quote-target-price">
-          Đơn giá đề xuất (₫/sản phẩm)
+        <FieldRow
+          field="target-price"
+          label="Đơn giá đề xuất (₫/sản phẩm)"
+          required
+        >
           <input
             id="quote-target-price"
             type="number"
@@ -435,7 +438,7 @@ export function QuoteSheet({
             }}
             required
           />
-        </label>
+        </FieldRow>
         <FieldRow
           field="customization"
           label="Yêu cầu tùy chỉnh"
@@ -511,7 +514,7 @@ export function QuoteSheet({
 }
 
 interface FieldRowProps {
-  field: Field
+  field: Field | 'target-price'
   label: string
   required?: boolean
   hint?: string
@@ -531,13 +534,11 @@ function FieldRow({
     <div className={error ? 'field is-invalid' : 'field'}>
       <label htmlFor={`quote-${field}`}>
         {label}
-        {required ? (
+        {required && (
           <span className="field__mark" aria-hidden="true">
             {' '}
             *
           </span>
-        ) : (
-          <span className="field__optional"> (không bắt buộc)</span>
         )}
       </label>
       {children}

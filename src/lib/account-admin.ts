@@ -53,6 +53,7 @@ export const AUDIT_ACTIONS = {
   'unlock-account': 'Mở khóa tài khoản',
   'revoke-sessions': 'Đăng xuất mọi phiên',
   'reset-password': 'Đặt lại mật khẩu',
+  'change-password': 'Đổi mật khẩu',
   'grant-admin': 'Cấp quyền quản trị',
   'revoke-admin': 'Thu quyền quản trị',
   'create-admin': 'Tạo tài khoản quản trị',

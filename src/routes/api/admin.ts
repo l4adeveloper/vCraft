@@ -6,7 +6,12 @@ import {
   createAdminAccount,
   manageAccount,
 } from '#/server/account-admin'
-import { currentAdmin } from '#/server/auth'
+import {
+  changeAccountPassword,
+  currentAdmin,
+  isCurrentPassword,
+  isNewPassword,
+} from '#/server/auth'
 import { saveNotice } from '#/server/community-store'
 import { moderate } from '#/server/content-moderation'
 import { saveCatalog } from '#/server/catalog'
@@ -52,6 +57,29 @@ export const Route = createFileRoute('/api/admin')({
           case 'manage-account': {
             const result = await manageAccount(admin.email, input.data)
             return reply(result.body ?? {}, result.status)
+          }
+          case 'change-password': {
+            const { currentPassword, newPassword } = data
+            if (
+              !isCurrentPassword(currentPassword) ||
+              !isNewPassword(newPassword)
+            )
+              return reply({}, 400)
+
+            const result = await changeAccountPassword(
+              admin.email,
+              'admin',
+              currentPassword,
+              newPassword,
+            )
+            const status = {
+              changed: 200,
+              'incorrect-password': 401,
+              forbidden: 403,
+              conflict: 409,
+              limited: 429,
+            }[result]
+            return reply({}, status)
           }
           case 'save-settings':
             return reply({}, await saveCatalog(admin.email, input.data))

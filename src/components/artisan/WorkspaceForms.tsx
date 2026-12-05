@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
+import { PASSWORD_MIN_LENGTH } from '#/lib/account'
 import {
   MAX_BATCH_MILESTONES,
   MAX_EXPERIENCE_LENGTH,
@@ -18,6 +19,7 @@ import { FieldErrors, UPLOADER_CHANGE } from './field-errors'
 import { ImageUploader } from './ImageUploader'
 import { WorkshopLocationField } from './WorkshopLocationField'
 import {
+  passwordConfirmationError,
   readWorkshopOpeningHours,
   validateWorkspaceForm,
   workshopPhotoUrls,
@@ -34,18 +36,21 @@ import type {
 import type { WorkshopOpeningHours } from '#/lib/workshop-hours'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 
-type Action = 'profile' | 'batch' | 'product' | 'quote'
+type Action =
+  'account' | 'account-password' | 'profile' | 'batch' | 'product' | 'quote'
 type FormProps = {
   action: Action
   label: string
   read: (fields: FormData) => Record<string, unknown>
   onSaved?: (form: HTMLFormElement) => void
+  describeError?: (status: number) => string
   children: ReactNode
 }
 
 type FieldProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
   | 'defaultValue'
+  | 'autoComplete'
   | 'required'
   | 'type'
   | 'min'
@@ -59,6 +64,7 @@ type FieldProps = Pick<
   label: ReactNode
   hint?: ReactNode
   rows?: number
+  'data-bwignore'?: 'true'
 }
 
 function WorkspaceField({
@@ -74,6 +80,7 @@ function WorkspaceField({
 }: FieldProps) {
   const id = useId()
   const error = useContext(FieldErrors)[name]
+  const announceError = name === 'confirmPassword'
   const description = [hint && `${id}-hint`, error && `${id}-error`]
     .filter(Boolean)
     .join(' ')
@@ -102,8 +109,12 @@ function WorkspaceField({
         <textarea {...control} rows={rows} />
       )}
       {hint && <small id={`${id}-hint`}>{hint}</small>}
-      {error && (
-        <small id={`${id}-error`} className="field__error">
+      {(error || announceError) && (
+        <small
+          id={`${id}-error`}
+          className={error ? 'field__error' : 'sr-only'}
+          aria-live={announceError ? 'polite' : undefined}
+        >
           {error}
         </small>
       )}
@@ -111,14 +122,26 @@ function WorkspaceField({
   )
 }
 
-function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
+function WorkspaceForm({
+  action,
+  label,
+  read,
+  onSaved,
+  describeError,
+  children,
+}: FormProps) {
   const hydrated = useHydrated()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [errors, setErrors] = useState<WorkspaceErrors>({})
+  const [confirmationError, setConfirmationError] = useState<string>()
   const formRef = useRef<HTMLFormElement>(null)
+  const accountForm = action === 'account' || action === 'account-password'
+  const fieldErrors = confirmationError
+    ? { ...errors, confirmPassword: confirmationError }
+    : errors
 
   // Ô tải ảnh báo thay đổi qua sự kiện riêng; chỉ kiểm tra lại khi đang có lỗi hiện.
   useEffect(() => {
@@ -150,8 +173,8 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
     const data = read(new FormData(form))
     setSaving(true)
     try {
-      const response = await fetch('/api/artisan', {
-        method: 'POST',
+      const response = await fetch(accountForm ? '/api/auth' : '/api/artisan', {
+        method: accountForm ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, data }),
       })
@@ -161,11 +184,14 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
       }
       if (response.ok) {
         onSaved?.(form)
+        setConfirmationError(undefined)
         setMessage('Đã lưu')
         await router.invalidate()
       } else {
         setFailed(true)
-        if (response.status === 409 || response.status === 404) {
+        if (describeError) {
+          setMessage(describeError(response.status))
+        } else if (response.status === 409 || response.status === 404) {
           setMessage(
             'Yêu cầu đã hoàn tất hoặc không còn được phân bổ cho xưởng. Hãy tải lại trang',
           )
@@ -188,16 +214,22 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
       ref={formRef}
       className="artisan-form"
       method="post"
+      autoComplete={accountForm ? 'off' : undefined}
       noValidate
       onSubmit={submit}
       onChange={(event) => {
+        if (action === 'account-password') {
+          setConfirmationError(passwordConfirmationError(event.currentTarget))
+        }
         if (Object.keys(errors).length) {
           setErrors(validateWorkspaceForm(event.currentTarget).errors)
         }
       }}
     >
       <fieldset disabled={!hydrated || saving}>
-        <FieldErrors.Provider value={errors}>{children}</FieldErrors.Provider>
+        <FieldErrors.Provider value={fieldErrors}>
+          {children}
+        </FieldErrors.Provider>
         <div className="artisan-form__actions">
           <button className="btn btn--primary btn--small" type="submit">
             {saving ? 'Đang lưu…' : label}
@@ -213,6 +245,132 @@ function WorkspaceForm({ action, label, read, onSaved, children }: FormProps) {
         </div>
       </fieldset>
     </form>
+  )
+}
+
+function accountError(status: number) {
+  switch (status) {
+    case 409:
+      return 'Email này đã được dùng cho tài khoản khác'
+    case 412:
+      return 'Tài khoản vừa thay đổi. Hãy tải lại trang rồi thử lại'
+    case 422:
+      return 'Mật khẩu hiện tại không đúng'
+    case 428:
+      return 'Nhập mật khẩu hiện tại để thay đổi email'
+    case 429:
+      return 'Có quá nhiều lần thử. Vui lòng đợi rồi thử lại'
+    case 400:
+      return 'Kiểm tra thông tin đã nhập và thử lại'
+    default:
+      return 'Chưa lưu được thay đổi. Vui lòng thử lại'
+  }
+}
+
+export function AccountSettings({
+  displayName,
+  email,
+}: {
+  displayName: string | null
+  email: string
+}) {
+  return (
+    <>
+      <section className="dash-card" aria-labelledby="account-info-title">
+        <header className="dash-card__head">
+          <h2 id="account-info-title">Thông tin tài khoản</h2>
+        </header>
+        <WorkspaceForm
+          action="account"
+          label="Lưu thông tin"
+          describeError={accountError}
+          read={(fields) => ({
+            displayName: fields.get('displayName'),
+            email: fields.get('email'),
+            currentPassword: fields.get('currentPassword'),
+          })}
+          onSaved={(form) => {
+            const password = form.elements.namedItem('currentPassword')
+            if (password instanceof HTMLInputElement) password.value = ''
+          }}
+        >
+          <div className="artisan-form__pair">
+            <WorkspaceField
+              name="displayName"
+              label="Họ và tên"
+              defaultValue={displayName ?? ''}
+              minLength={2}
+              maxLength={100}
+              autoComplete="name"
+              required
+            />
+            <WorkspaceField
+              key={email}
+              name="email"
+              label="Email đăng nhập"
+              type="email"
+              defaultValue={email}
+              maxLength={254}
+              autoComplete="off"
+              required
+            />
+          </div>
+          <WorkspaceField
+            name="currentPassword"
+            label="Mật khẩu hiện tại"
+            type="password"
+            autoComplete="off"
+            data-bwignore="true"
+            hint="Chỉ cần nhập khi đổi email đăng nhập"
+          />
+        </WorkspaceForm>
+      </section>
+
+      <section className="dash-card" aria-labelledby="account-password-title">
+        <header className="dash-card__head">
+          <h2 id="account-password-title">Đổi mật khẩu</h2>
+        </header>
+        <WorkspaceForm
+          action="account-password"
+          label="Lưu mật khẩu"
+          describeError={accountError}
+          read={(fields) => ({
+            currentPassword: fields.get('currentPassword'),
+            newPassword: fields.get('newPassword'),
+          })}
+          onSaved={(form) => form.reset()}
+        >
+          <WorkspaceField
+            name="currentPassword"
+            label="Mật khẩu hiện tại"
+            type="password"
+            autoComplete="off"
+            data-bwignore="true"
+            required
+          />
+          <div className="artisan-form__pair artisan-form__pair--password">
+            <WorkspaceField
+              name="newPassword"
+              label="Mật khẩu mới"
+              type="password"
+              autoComplete="new-password"
+              data-bwignore="true"
+              minLength={PASSWORD_MIN_LENGTH}
+              hint={`Ít nhất ${PASSWORD_MIN_LENGTH} ký tự`}
+              required
+            />
+            <WorkspaceField
+              name="confirmPassword"
+              label="Nhập lại mật khẩu mới"
+              type="password"
+              autoComplete="new-password"
+              data-bwignore="true"
+              required
+            />
+          </div>
+        </WorkspaceForm>
+      </section>
+    </>
   )
 }
 
@@ -719,7 +877,6 @@ export function ProductForm({
           min={1}
           max={365}
           step={1}
-          hint="Không bắt buộc. Số ngày để làm xong một đơn cỡ vừa"
         />
       </div>
       <div className="artisan-form__pair">
@@ -732,7 +889,6 @@ export function ProductForm({
           min={0}
           max={10_000_000}
           step={1}
-          hint="Không bắt buộc"
         />
       </div>
       <label className="workshop-hours__choice">

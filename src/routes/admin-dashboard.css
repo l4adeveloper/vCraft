@@ -140,11 +140,6 @@
   font-weight: 600;
   text-align: center;
 }
-.dash-side__foot {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--dash-line);
-}
 
 /* ---------- Thanh trên ---------- */
 .dash-main {
@@ -904,8 +899,7 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .dash-brand small,
-  .dash-side__foot {
+  .dash-brand small {
     display: none;
   }
   .dash-nav {
@@ -1100,14 +1094,18 @@
 .account-btn--danger:hover {
   border-color: #8a2c20;
 }
-.account-row__note,
 .account-row__feedback {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--dash-muted);
   font-size: 0.8125rem;
 }
-.accounts-create fieldset {
+.account-password {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+:is(.accounts-create, .account-password) fieldset {
   display: grid;
   gap: 12px;
   margin: 0;
@@ -1124,19 +1122,20 @@
   color: var(--dash-ink-2);
   font-size: 0.875rem;
 }
-.accounts-create__fields {
+.accounts-form__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
-.accounts-create label {
+.accounts-form__fields label {
   display: grid;
   gap: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
 }
-.accounts-create input {
+.accounts-form__fields input {
   min-height: 42px;
+  min-width: 0;
   padding: 0 12px;
   border: 1px solid var(--dash-line);
   border-radius: 10px;

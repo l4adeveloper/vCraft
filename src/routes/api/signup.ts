@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { PASSWORD_MIN_LENGTH } from '#/lib/account'
 import { signUp } from '#/server/auth'
 import { isSameOrigin, readJson, record, reply } from '#/server/http'
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/api/signup')({
           name.trim().length > 100 ||
           name.includes('\0') ||
           typeof password !== 'string' ||
-          [...password].length < 4 ||
+          [...password].length < PASSWORD_MIN_LENGTH ||
           [...password].length > 128
         )
           return reply({}, 400)

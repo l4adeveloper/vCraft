@@ -42,6 +42,7 @@ export type SentQuote = QuoteReceipt & {
 export interface WorkshopOffer {
   invitationId: string
   artisanName: string
+  workshopName: string | null
   unitPrice: number
   completionDate: string
   version: number
@@ -80,6 +81,14 @@ export interface DirectQuote {
   sentCount: number
   declinedCount: number
   progress: Array<ProgressEntry>
+}
+
+export function isQuoteDeclined(quote: DirectQuote) {
+  return (
+    canBid(quote.state) &&
+    quote.sentCount > 0 &&
+    quote.declinedCount === quote.sentCount
+  )
 }
 
 export interface ArtisanInvitation extends QuoteReceipt {

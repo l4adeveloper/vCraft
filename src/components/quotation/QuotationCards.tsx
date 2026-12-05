@@ -10,7 +10,7 @@ import {
   formatPrice,
 } from '#/lib/format'
 import { isoDate } from '#/lib/quote'
-import { canBid, QUOTATION_STATES } from '#/lib/quotation'
+import { canBid, isQuoteDeclined, QUOTATION_STATES } from '#/lib/quotation'
 import { removeQuoteRequestReceipt } from '#/lib/storage'
 import { useExplore } from '#/state/explore'
 import { ProgressForm, ProgressTimeline } from './OrderProgress'
@@ -189,6 +189,7 @@ export function BuyerQuotation({
   }
 
   const open = canBid(direct.state)
+  const declined = isQuoteDeclined(direct)
   const visibleOffers = open
     ? direct.offers
     : direct.offers.filter(
@@ -203,8 +204,14 @@ export function BuyerQuotation({
           </h3>
           <p>Hạn giao đề xuất {formatDate(quote.deadline)}</p>
         </div>
-        <span className="admin-status admin-status--in-progress">
-          {QUOTATION_STATES[direct.state]}
+        <span
+          className={
+            declined
+              ? 'admin-status admin-status--rejected'
+              : 'admin-status admin-status--in-progress'
+          }
+        >
+          {declined ? 'Bị từ chối' : QUOTATION_STATES[direct.state]}
         </span>
       </header>
       <p className="quotation-card__meta">
@@ -219,7 +226,12 @@ export function BuyerQuotation({
           {visibleOffers.map((offer) => (
             <li key={offer.invitationId}>
               <div>
-                <strong>{offer.artisanName}</strong>
+                <p>
+                  <strong>{offer.artisanName}</strong>
+                  {offer.workshopName &&
+                    offer.workshopName !== offer.artisanName &&
+                    ` · ${offer.workshopName}`}
+                </p>
                 <p>
                   {formatPrice(offer.unitPrice)} / sản phẩm · Tổng{' '}
                   {formatPrice(offer.unitPrice * quote.quantity)}
@@ -261,7 +273,7 @@ export function BuyerQuotation({
         </ul>
       ) : (
         <p>
-          {direct.sentCount > 0 && direct.declinedCount === direct.sentCount
+          {declined
             ? 'Tất cả xưởng đã từ chối yêu cầu'
             : 'Chưa có chào giá từ xưởng'}
         </p>

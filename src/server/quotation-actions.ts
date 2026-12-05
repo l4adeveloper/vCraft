@@ -9,6 +9,29 @@ import type { QuotationState } from '#/lib/quotation'
 
 type Actor = { role: 'customer' | 'artisan'; email: string }
 
+const ORDER_STEPS: Record<
+  'start' | 'deliver',
+  {
+    from: QuotationState
+    to: QuotationState
+    kind: string
+    title: string
+  }
+> = {
+  start: {
+    from: 'accepted',
+    to: 'in-production',
+    kind: 'order-started',
+    title: 'Xưởng đã bắt đầu sản xuất đơn của bạn',
+  },
+  deliver: {
+    from: 'in-production',
+    to: 'delivered',
+    kind: 'order-delivered',
+    title: 'Xưởng đã giao đơn hàng của bạn',
+  },
+}
+
 function validVersion(value: unknown): value is number {
   return (
     typeof value === 'number' &&
@@ -145,22 +168,14 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
 
     if (action === 'start' || action === 'deliver') {
       if (quote.accepted_invitation_id !== quote.id) return 403
-      const prior = action === 'start' ? 'accepted' : 'in-production'
-      const next = action === 'start' ? 'in-production' : 'delivered'
-      if (quote.flow_state === next) return 200
-      if (quote.flow_state !== prior) return 409
+      const step = ORDER_STEPS[action]
+      if (quote.flow_state === step.to) return 200
+      if (quote.flow_state !== step.from) return 409
       await client.query('UPDATE quotes SET flow_state = $2 WHERE id = $1', [
         id,
-        next,
+        step.to,
       ])
-      await notifyBuyer(
-        client,
-        id,
-        action === 'start' ? 'order-started' : 'order-delivered',
-        action === 'start'
-          ? 'Xưởng đã bắt đầu sản xuất đơn của bạn'
-          : 'Xưởng đã giao đơn hàng của bạn',
-      )
+      await notifyBuyer(client, id, step.kind, step.title)
       return 200
     }
 

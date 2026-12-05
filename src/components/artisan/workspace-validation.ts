@@ -6,6 +6,7 @@ import {
   parseHttpsImageUrl,
 } from '#/lib/artisan'
 import { formatNumber } from '#/lib/format'
+import { PASSWORD_MAX_BYTES } from '#/lib/account'
 import { isValidDate } from '#/lib/quote'
 import { isVisitTime, parseWorkshopOpeningHours } from '#/lib/workshop-hours'
 import type { WorkshopOpeningHours } from '#/lib/workshop-hours'
@@ -34,8 +35,19 @@ export function readWorkshopOpeningHours(
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
+export function passwordConfirmationError(form: HTMLFormElement) {
+  const password = form.elements.namedItem('newPassword')
+  const confirmation = form.elements.namedItem('confirmPassword')
+  if (
+    password instanceof HTMLInputElement &&
+    confirmation instanceof HTMLInputElement &&
+    password.value !== confirmation.value
+  )
+    return 'Mật khẩu mới chưa khớp'
+}
+
 function fieldError(field: Control) {
-  const value = field.value.trim()
+  const value = field.type === 'password' ? field.value : field.value.trim()
   if (field instanceof HTMLSelectElement) {
     return field.required && !value
       ? (field.dataset.missing ?? 'Chọn lô sản xuất của sản phẩm')
@@ -79,12 +91,22 @@ function fieldError(field: Control) {
   }
 
   if (field.required && !value) return 'Vui lòng điền trường bắt buộc này'
+  if (field.type === 'email' && field.validity.typeMismatch)
+    return 'Nhập địa chỉ email hợp lệ'
   if (/\0|\p{Surrogate}/u.test(field.value))
     return 'Xóa ký tự không hợp lệ hoặc nhập lại nội dung'
-  if (value.length < field.minLength)
+  const length = field.type === 'password' ? [...value].length : value.length
+  if (length < field.minLength)
     return `Nhập ít nhất ${formatNumber(field.minLength)} ký tự`
   if (field.maxLength >= 0 && value.length > field.maxLength)
     return `Nhập tối đa ${formatNumber(field.maxLength)} ký tự`
+  if (
+    field.type === 'password' &&
+    new TextEncoder().encode(value).length > PASSWORD_MAX_BYTES
+  )
+    return `Mật khẩu dài tối đa ${PASSWORD_MAX_BYTES} byte`
+  if (field.name === 'confirmPassword' && field.form)
+    return passwordConfirmationError(field.form)
 }
 
 export function validateWorkspaceForm(form: HTMLFormElement) {

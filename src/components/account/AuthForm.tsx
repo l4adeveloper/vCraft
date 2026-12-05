@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useHydrated } from '@tanstack/react-router'
-import { accountPage } from '#/lib/account'
+import {
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+  accountPage,
+} from '#/lib/account'
 import type { AccountRole, SignupRole } from '#/lib/account'
 import type { FormEvent } from 'react'
 
@@ -61,7 +65,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         setError('Bạn đã thử quá nhiều lần. Vui lòng thử lại sau')
       } else if (signingUp && response.status === 400) {
         setError(
-          'Kiểm tra thông tin và dùng mật khẩu từ 15 ký tự, tối đa 128 byte',
+          `Kiểm tra thông tin và dùng mật khẩu từ ${PASSWORD_MIN_LENGTH} ký tự, tối đa ${PASSWORD_MAX_BYTES} byte`,
         )
       } else if (signingUp && response.status === 409) {
         setError(
@@ -166,13 +170,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               type="password"
               autoComplete={signingUp ? 'new-password' : 'current-password'}
               required
-              minLength={signingUp ? 4 : undefined}
-              maxLength={128}
+              minLength={signingUp ? PASSWORD_MIN_LENGTH : undefined}
+              maxLength={PASSWORD_MAX_BYTES}
               aria-describedby={signingUp ? 'auth-password-hint' : undefined}
             />
             {signingUp && (
               <p className="field__hint" id="auth-password-hint">
-                Ít nhất 15 ký tự
+                Ít nhất {PASSWORD_MIN_LENGTH} ký tự
               </p>
             )}
           </div>
@@ -209,7 +213,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </>
         )}
       </p>
-      <Link to="/home">Về trang triển lãm</Link>
     </div>
   )
 }

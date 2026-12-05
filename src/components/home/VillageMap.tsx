@@ -15,7 +15,7 @@ import { ArrowUpRight } from '#/components/ui/Icon'
 import { Reveal } from '#/components/ui/Reveal'
 import { SectionTitle } from '#/components/ui/SectionTitle'
 import { WheelMark } from '#/components/ui/WheelMark'
-import { cx, formatNumber, pad2 } from '#/lib/format'
+import { cx, formatNumber, normalizeSearch, pad2 } from '#/lib/format'
 import { addBaseTiles, VILLAGE_CENTER } from '#/lib/village-map'
 import {
   formatWorkshopHours,
@@ -41,16 +41,6 @@ const STATUS_LABELS: Record<VisitStatus, string> = {
   open: 'Đang đón khách',
   appointment: 'Đón khách theo hẹn',
   closed: 'Ngoài giờ đón khách',
-}
-
-function normalizeWorkshopName(value: string) {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/đ/g, 'd')
-    .trim()
-    .replace(/\s+/g, ' ')
 }
 
 function workshopStatus(
@@ -158,13 +148,13 @@ export function VillageMap({
       })),
     [workshops, openIds],
   )
-  const searchName = normalizeWorkshopName(search)
+  const searchName = normalizeSearch(search)
   const visible = useMemo(
     () =>
       mapWorkshops.filter(
         (workshop) =>
           matchesFilters(workshop, onlyOpen, onlyExperience) &&
-          normalizeWorkshopName(workshop.name).includes(searchName),
+          normalizeSearch(workshop.name).includes(searchName),
       ),
     [mapWorkshops, onlyOpen, onlyExperience, searchName],
   )
@@ -254,8 +244,7 @@ export function VillageMap({
     }
     setOnlyOpen(false)
     setOnlyExperience(false)
-    if (!normalizeWorkshopName(workshop.name).includes(searchName))
-      setSearch('')
+    if (!normalizeSearch(workshop.name).includes(searchName)) setSearch('')
   }, [mapWorkshops, searchName, selectedWorkshopId, selectedId, selectWorkshop])
 
   // Tải Leaflet khi phần bản đồ sắp vào màn hình.
@@ -399,9 +388,7 @@ export function VillageMap({
     if (results.current) results.current.scrollTop = 0
     if (
       selected &&
-      !normalizeWorkshopName(selected.name).includes(
-        normalizeWorkshopName(value),
-      )
+      !normalizeSearch(selected.name).includes(normalizeSearch(value))
     ) {
       selectWorkshop(null)
     }

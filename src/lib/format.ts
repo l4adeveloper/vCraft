@@ -38,6 +38,16 @@ export function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
 
+export function normalizeSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .trim()
+    .replace(/\s+/g, ' ')
+}
+
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ')
 }
