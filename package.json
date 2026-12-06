@@ -22,7 +22,8 @@
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test:revenue": "node --import tsx --env-file-if-exists=.env scripts/test-revenue.mjs"
+    "test:revenue": "node --import tsx --env-file-if-exists=.env scripts/test-revenue.mjs",
+    "test:allocations": "node --import tsx --env-file-if-exists=.env scripts/test-allocations.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

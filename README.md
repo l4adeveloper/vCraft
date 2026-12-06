@@ -117,6 +117,14 @@ Signed-in customers can write a quote request from `/account`. **Lưu bản nhá
 
 In `/account`, retail orders and quote requests have separate status filters. For both order types, buyers find completed deliveries under **Đã giao hàng** after the workshop selects **Đánh dấu đã giao hàng**. Migration `019-remove-shipping-status.sql` returns any orders still in the former shipping state to the active order list so the workshop can mark them delivered when they arrive.
 
+### Splitting a wholesale order across workshops
+
+Run `npm run db:migrate` to apply `023-multi-workshop-allocations.sql`. In `/admin?tab=quotes`, the board can split a new request among at least two approved workshops with active offers. Quantities must add up to the request's full quantity. The proposal snapshots each workshop's offered unit price and completion date and can be revised or withdrawn until the buyer accepts it in **Đơn mua của tôi**. The buyer can instead choose a single offer. Changed or expired offers require the board to refresh the proposal before acceptance.
+
+Accepted allocations are locked. Each workshop sees its own allocated quantity, updates its own production milestones, and marks its own part delivered. The parent order becomes delivered only when all parts have arrived. Revenue is recorded for each delivered part at its accepted price and delivery time; village-wide order counts count the shared wholesale request once. Existing single-workshop orders and older allocation requests are preserved.
+
+With the app running on port 3000, `npm run test:allocations` checks board and buyer permissions, exact quantities, concurrent edits, stale offers, locked accounts, per-workshop progress, partial delivery, revenue, dashboards and CSV. Fixtures are temporary and removed afterward.
+
 ## Revenue and available stock
 
 ### Cart and product choices

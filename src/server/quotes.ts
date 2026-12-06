@@ -36,25 +36,38 @@ type QuoteRow = {
 }
 
 /** Các mốc tiến độ của đơn `q`, cũ trước mới sau. */
-const PROGRESS = `COALESCE((
+const progressJson = (scope: string) => `COALESCE((
   SELECT jsonb_agg(jsonb_build_object(
     'id', p.id, 'stage', p.stage, 'note', p.note, 'photoUrls', p.photo_urls, 'percent', p.percent,
     'createdAt', to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
   ) ORDER BY p.created_at)
-  FROM quote_progress p WHERE p.quote_id = q.id
+   FROM quote_progress p WHERE p.quote_id = q.id AND ${scope}
 ), '[]'::jsonb)`
+const PROGRESS = progressJson('p.invitation_id IS NULL')
 
 const directQuote = (
   todayParameter: 2 | 3,
 ) => `CASE WHEN q.flow_state IS NOT NULL THEN (
   SELECT jsonb_build_object(
     'state', q.flow_state, 'acceptedInvitationId', q.accepted_invitation_id, 'progress', ${PROGRESS},
+    'allocationPlan', q.allocation_plan, 'allocationVersion', q.version,
+    'assignments', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+      'invitationId', part.invitation_id, 'artisanName', ai.artisan_name, 'workshopName', aw.name,
+      'quantity', part.quantity, 'unitPrice', part.unit_price,
+      'completionDate', to_char(part.completion_date, 'YYYY-MM-DD'), 'state', part.state,
+      'available', (aa.artisan_status='approved' AND aa.disabled_at IS NULL
+        AND ai.response='offered' AND ai.version=part.offer_version AND part.completion_date >= $${todayParameter}::date),
+      'progress', ${progressJson('p.invitation_id = part.invitation_id')}
+    ) ORDER BY ai.artisan_name, part.invitation_id)
+      FROM quote_assignments part JOIN quote_invitations ai ON ai.quote_id=part.quote_id AND ai.id=part.invitation_id
+      JOIN accounts aa ON aa.email=ai.artisan_email LEFT JOIN artisan_workshops aw ON aw.account_email=aa.email
+      WHERE part.quote_id=q.id), '[]'::jsonb),
     'sentCount', COUNT(*), 'declinedCount', COUNT(*) FILTER (WHERE i.response = 'declined'),
     'offers', COALESCE(jsonb_agg(jsonb_build_object(
       'invitationId', i.id, 'artisanName', i.artisan_name, 'workshopName', w.name,
       'unitPrice', i.unit_price,
       'completionDate', to_char(i.completion_date, 'YYYY-MM-DD'), 'version', i.version,
-      'available', COALESCE(a.artisan_status = 'approved' AND i.completion_date >= $${todayParameter}::date, FALSE)
+      'available', COALESCE(a.artisan_status = 'approved' AND a.disabled_at IS NULL AND i.completion_date >= $${todayParameter}::date, FALSE)
     ) ORDER BY i.unit_price, i.completion_date, i.id) FILTER (WHERE i.response = 'offered'), '[]'::jsonb)
   )
   FROM quote_invitations i JOIN accounts a ON a.email = i.artisan_email
@@ -498,12 +511,18 @@ export async function getArtisanInvitations(email: string) {
       request: QuoteInput & { targetUnitPrice: number }
     }
   >(
-    `SELECT q.id, q.request, q.flow_state AS state,
-       COALESCE(q.accepted_invitation_id = i.id, FALSE) AS selected,
-       i.response, i.unit_price AS "unitPrice", to_char(i.completion_date, 'YYYY-MM-DD') AS "completionDate",
+    `SELECT q.id, q.request,
+       CASE WHEN part.state <> 'proposed' THEN part.state ELSE q.flow_state END AS state,
+       (COALESCE(q.accepted_invitation_id = i.id, FALSE) OR COALESCE(part.state<>'proposed',FALSE)) AS selected,
+       CASE WHEN part.state<>'proposed' THEN part.quantity END AS "allocatedQuantity",
+       (q.request->>'quantity')::int AS "totalQuantity",
+       i.response, CASE WHEN part.state<>'proposed' THEN part.unit_price ELSE i.unit_price END AS "unitPrice",
+       to_char(CASE WHEN part.state<>'proposed' THEN part.completion_date ELSE i.completion_date END, 'YYYY-MM-DD') AS "completionDate",
        i.hidden, i.version, p.name AS "productName",
-       CASE WHEN q.accepted_invitation_id = i.id THEN ${PROGRESS} ELSE '[]'::jsonb END AS progress
+       CASE WHEN part.state<>'proposed' THEN ${progressJson('p.invitation_id = i.id')}
+         WHEN q.accepted_invitation_id = i.id THEN ${PROGRESS} ELSE '[]'::jsonb END AS progress
      FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
+     LEFT JOIN quote_assignments part ON part.quote_id=i.quote_id AND part.invitation_id=i.id
      LEFT JOIN artisan_products p ON p.id::text = q.request->>'productId'
      WHERE i.artisan_email = $1 ORDER BY q.created_at DESC, q.id DESC`,
     [email],
@@ -512,6 +531,7 @@ export async function getArtisanInvitations(email: string) {
     ({ id, request, productName, ...invitation }) => ({
       ...receipt(id, request),
       ...invitation,
+      quantity: invitation.allocatedQuantity ?? request.quantity,
       customization: request.customization,
       targetUnitPrice: request.targetUnitPrice,
       productName:

@@ -12,7 +12,11 @@ export const Route = createFileRoute('/api/quotation')({
         if (!account) return reply({}, 401)
         const input = await readJson(request)
         if (!record(input)) return reply({}, 400)
-        if (input.action === 'choose' || input.action === 'delete')
+        if (
+          input.action === 'choose' ||
+          input.action === 'delete' ||
+          input.action === 'accept-allocation'
+        )
           return reply(
             {},
             await actOnQuotation(

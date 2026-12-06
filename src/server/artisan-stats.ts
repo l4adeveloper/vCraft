@@ -14,13 +14,17 @@ const ZONE = `'Asia/Ho_Chi_Minh'`
  * - value: đơn giá xưởng chào × số lượng khách cần.
  */
 const INVITES = `
-  SELECT i.id AS invitation_id, q.id, q.created_at, q.request, q.flow_state, i.response,
-    i.unit_price, i.completion_date,
-    (q.request->>'quantity')::bigint AS quantity,
-    (q.accepted_invitation_id = i.id) IS TRUE AS won,
-    CASE WHEN q.accepted_invitation_id = i.id
+  SELECT i.id AS invitation_id, q.id, q.created_at, q.request,
+    CASE WHEN p.state<>'proposed' THEN p.state ELSE q.flow_state END AS flow_state, i.response,
+    CASE WHEN p.state<>'proposed' THEN p.unit_price ELSE i.unit_price END AS unit_price,
+    CASE WHEN p.state<>'proposed' THEN p.completion_date ELSE i.completion_date END AS completion_date,
+    CASE WHEN p.state<>'proposed' THEN p.quantity ELSE (q.request->>'quantity')::bigint END AS quantity,
+    ((q.accepted_invitation_id = i.id) IS TRUE OR COALESCE(p.state<>'proposed',FALSE)) AS won,
+    CASE WHEN p.state<>'proposed' THEN p.unit_price::bigint*p.quantity
+      WHEN q.accepted_invitation_id = i.id
       THEN i.unit_price::bigint * (q.request->>'quantity')::bigint ELSE 0 END AS value
   FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
+  LEFT JOIN quote_assignments p ON p.quote_id=i.quote_id AND p.invitation_id=i.id
   WHERE i.artisan_email = $1 AND q.flow_state IS DISTINCT FROM 'draft'`
 
 /** Đơn lẻ xưởng đã nhận; giá trị đơn được tách riêng với doanh thu đã giao. */
@@ -75,6 +79,7 @@ export async function getArtisanStats(
              AND COALESCE(to_char(completion_date, 'YYYY-MM-DD'), request->>'deadline') <= $4)::int AS "dueSoon",
            COUNT(*) FILTER (WHERE won AND flow_state = 'in-production' AND NOT EXISTS (
              SELECT 1 FROM quote_progress p WHERE p.quote_id = invites.id
+               AND (p.invitation_id IS NULL OR p.invitation_id=invites.invitation_id)
                AND p.created_at > CURRENT_TIMESTAMP - interval '7 days'))::int AS "staleProgress"
          FROM (${INVITES}) invites`,
       [email, days, today, inAWeek],
@@ -108,6 +113,7 @@ export async function getArtisanStats(
            request->>'deadline' AS deadline, to_char(completion_date, 'YYYY-MM-DD') AS "completionDate",
            flow_state AS state, unit_price AS "unitPrice",
            (SELECT p.percent FROM quote_progress p WHERE p.quote_id = invites.id
+             AND (p.invitation_id IS NULL OR p.invitation_id=invites.invitation_id)
              ORDER BY p.created_at DESC LIMIT 1) AS percent
          FROM (${INVITES}) invites
          WHERE won AND flow_state IN ('accepted', 'in-production')

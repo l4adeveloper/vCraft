@@ -1,0 +1,109 @@
+.allocation-summary,
+.allocation-editor form {
+  border-top: 1px solid var(--dash-line, var(--line));
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+}
+.allocation-summary__heading,
+.allocation-summary__part,
+.allocation-summary__total,
+.allocation-editor__totals {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.allocation-summary h4,
+.allocation-summary p,
+.allocation-editor__totals p {
+  margin: 0;
+}
+.allocation-summary h4 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.allocation-summary__list {
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+.allocation-summary__list > li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--dash-line, var(--line));
+}
+.allocation-summary__amount {
+  text-align: right;
+}
+.allocation-summary__part p,
+.allocation-summary__note,
+.allocation-editor small {
+  color: var(--dash-ink-2, var(--ink-soft));
+  font-size: 0.875rem;
+}
+.allocation-summary__total {
+  font-variant-numeric: tabular-nums;
+}
+.allocation-summary .allocation-summary__note {
+  margin-top: 0.75rem;
+}
+.allocation-summary__progress {
+  margin-top: 0.75rem;
+}
+.allocation-summary__progress > summary {
+  cursor: pointer;
+  color: var(--dash-accent, var(--lam));
+}
+.allocation-editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.allocation-editor legend {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.allocation-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 17rem);
+  align-items: center;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--dash-line, var(--line));
+  padding: 1rem 0;
+}
+.allocation-editor__row small {
+  display: block;
+  margin-top: 0.25rem;
+}
+.allocation-editor__row .field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.allocation-editor__row input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.allocation-editor__totals {
+  padding: 1rem 0;
+}
+.allocation-editor .text-button {
+  margin: 0.75rem 0 0.75rem 1rem;
+}
+@media (max-width: 40rem) {
+  .allocation-editor__row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .allocation-summary__amount {
+    text-align: left;
+  }
+  .allocation-editor .text-button {
+    margin-left: 0;
+    display: block;
+  }
+}

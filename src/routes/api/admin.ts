@@ -16,6 +16,7 @@ import { saveNotice } from '#/server/community-store'
 import { moderate } from '#/server/content-moderation'
 import { saveCatalog } from '#/server/catalog'
 import { database } from '#/server/db'
+import { proposeAllocation } from '#/server/quote-allocations'
 import { cleanText, isSameOrigin, readJson, record, reply } from '#/server/http'
 
 export const Route = createFileRoute('/api/admin')({
@@ -30,6 +31,8 @@ export const Route = createFileRoute('/api/admin')({
         const data = record(input.data) ? input.data : {}
 
         switch (input.action) {
+          case 'allocate-quote':
+            return reply({}, await proposeAllocation(admin.email, input.data))
           case 'review-artisan': {
             const status = await reviewArtisan(input.data)
             if (status === 200 && typeof data.status === 'string')

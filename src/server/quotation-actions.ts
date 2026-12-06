@@ -4,6 +4,7 @@ import { isoDate, isValidDate } from '#/lib/quote'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import { notify } from './notifications'
+import { acceptAllocation, syncAllocatedState } from './quote-allocations'
 import type { PoolClient } from 'pg'
 import type { QuotationState } from '#/lib/quotation'
 
@@ -47,6 +48,8 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
   if (typeof id !== 'string' || !UUID_V4.test(id)) return 400
 
   if (actor.role === 'customer') {
+    if (action === 'accept-allocation')
+      return acceptAllocation(actor.email, id, input.version)
     if (action === 'delete') {
       const result = await database().query(
         `DELETE FROM quotes
@@ -94,8 +97,11 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
       )
       if (!offer.rowCount) return 409
 
+      await client.query('DELETE FROM quote_assignments WHERE quote_id=$1', [
+        id,
+      ])
       await client.query(
-        `UPDATE quotes SET flow_state = 'accepted', accepted_invitation_id = $2 WHERE id = $1`,
+        `UPDATE quotes SET flow_state = 'accepted', accepted_invitation_id = $2, allocation_plan=FALSE, version=version+1 WHERE id = $1`,
         [id, invitationId],
       )
       const winner = await client.query<{ email: string; type: string }>(
@@ -146,8 +152,9 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
     const locked = await client.query<{
       flow_state: QuotationState
       accepted_invitation_id: string | null
+      allocation_plan: boolean
     }>(
-      `SELECT flow_state, accepted_invitation_id FROM quotes
+      `SELECT flow_state, accepted_invitation_id, allocation_plan FROM quotes
        WHERE id = $1 AND flow_state IS NOT NULL FOR UPDATE`,
       [id],
     )
@@ -168,6 +175,37 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
     const quote = { ...request, ...invitation }
 
     if (action === 'start' || action === 'deliver') {
+      if (quote.allocation_plan) {
+        const { rows: parts } = await client.query<{ state: string }>(
+          'SELECT state FROM quote_assignments WHERE quote_id=$1 AND invitation_id=$2',
+          [id, quote.id],
+        )
+        const part = parts.at(0)
+        if (!part || part.state === 'proposed') return 403
+        const step = ORDER_STEPS[action]
+        if (
+          part.state === step.to ||
+          (action === 'start' && part.state === 'delivered')
+        )
+          return 200
+        if (part.state !== step.from) return 409
+        await client.query(
+          `UPDATE quote_assignments SET state=$3,
+          delivered_at=CASE WHEN $3='delivered' THEN CURRENT_TIMESTAMP ELSE NULL END
+          WHERE quote_id=$1 AND invitation_id=$2`,
+          [id, quote.id, step.to],
+        )
+        await syncAllocatedState(client, id)
+        await notifyBuyer(
+          client,
+          id,
+          step.kind,
+          action === 'deliver'
+            ? 'Một xưởng đã giao phần được phân bổ'
+            : 'Một xưởng đã bắt đầu phần được phân bổ',
+        )
+        return 200
+      }
       if (quote.accepted_invitation_id !== quote.id) return 403
       const step = ORDER_STEPS[action]
       if (quote.flow_state === step.to) return 200
@@ -282,22 +320,52 @@ async function saveProgress(
   if (photos.some((url) => url === null)) return 400
 
   return withTransaction(async (client) => {
-    const { rows } = await client.query<{ flow_state: QuotationState }>(
-      `SELECT q.flow_state FROM quotes q
-       JOIN quote_invitations i ON i.quote_id = q.id AND i.id = q.accepted_invitation_id
-       WHERE q.id = $1 AND i.artisan_email = $2 FOR UPDATE OF q`,
-      [id, email],
+    // Lock the parent first, matching choose/propose/deliver and avoiding lost transitions.
+    const { rows } = await client.query<{
+      flow_state: QuotationState
+      allocation_plan: boolean
+    }>(
+      `SELECT q.flow_state, q.allocation_plan FROM quotes q
+       WHERE q.id = $1 FOR UPDATE OF q`,
+      [id],
     )
     const quote = rows.at(0)
     if (!quote) return 404
-    if (quote.flow_state !== 'accepted' && quote.flow_state !== 'in-production')
-      return 409
-    await client.query(
-      `INSERT INTO quote_progress (id, quote_id, stage, note, photo_urls, percent)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [crypto.randomUUID(), id, stage, note, photos, percent ?? null],
+    const { rows: owned } = await client.query<{
+      id: string
+      state: QuotationState
+    }>(
+      `SELECT i.id, CASE WHEN q.allocation_plan THEN p.state ELSE q.flow_state END AS state
+       FROM quote_invitations i JOIN quotes q ON q.id=i.quote_id
+       LEFT JOIN quote_assignments p ON p.quote_id=i.quote_id AND p.invitation_id=i.id
+       JOIN accounts a ON a.email=i.artisan_email AND a.artisan_status='approved' AND a.disabled_at IS NULL
+       WHERE q.id=$1 AND i.artisan_email=$2 AND (
+         (q.allocation_plan AND p.state<>'proposed') OR q.accepted_invitation_id=i.id) FOR SHARE OF a`,
+      [id, email],
     )
-    if (quote.flow_state === 'accepted')
+    const part = owned.at(0)
+    if (!part) return 404
+    if (part.state !== 'accepted' && part.state !== 'in-production') return 409
+    await client.query(
+      `INSERT INTO quote_progress (id, quote_id, stage, note, photo_urls, percent, invitation_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        crypto.randomUUID(),
+        id,
+        stage,
+        note,
+        photos,
+        percent ?? null,
+        quote.allocation_plan ? part.id : null,
+      ],
+    )
+    if (quote.allocation_plan) {
+      await client.query(
+        "UPDATE quote_assignments SET state='in-production' WHERE quote_id=$1 AND invitation_id=$2",
+        [id, part.id],
+      )
+      await syncAllocatedState(client, id)
+    } else if (quote.flow_state === 'accepted')
       await client.query(
         "UPDATE quotes SET flow_state = 'in-production' WHERE id = $1",
         [id],
