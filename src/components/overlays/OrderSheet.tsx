@@ -13,11 +13,16 @@ export interface OrderProduct {
   price: number
   photoUrl: string
   workshopName: string
+  /** Toàn bộ hàng sẵn có, không bị giới hạn bởi số lượng tối đa mỗi đơn. */
+  stockQuantity: number | null
   /** Số lượng tối đa đặt lẻ được (theo hàng sẵn có). */
   limit: number
   minOrder: number
   leadTimeDays: number | null
   madeToOrder: boolean
+  variantId?: string | null
+  variantName?: string | null
+  initialQuantity?: number
 }
 
 type Field = 'name' | 'phone' | 'address' | 'note'
@@ -27,10 +32,11 @@ function validate(
   values: Record<Field, string>,
   quantity: number,
   limit: number,
+  unit: string,
 ) {
   const errors: Errors = {}
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > limit)
-    errors.quantity = `Chọn từ 1 đến ${formatNumber(limit)} sản phẩm`
+    errors.quantity = `Chọn từ 1 đến ${formatNumber(limit)} ${unit}`
   if (values.name.trim().length < 2) errors.name = 'Nhập họ tên người nhận'
   if (!/^(?:\+84|0)\d{9}$/.test(values.phone.replace(/[\s.-]/g, '')))
     errors.phone = 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84'
@@ -43,7 +49,8 @@ function validate(
 export function OrderSheet({ product }: { product: OrderProduct }) {
   const { close } = useExplore()
   const router = useRouter()
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState(product.initialQuantity ?? 1)
+  const [unitPrice, setUnitPrice] = useState(product.price)
   const [values, setValues] = useState<Record<Field, string>>({
     name: '',
     phone: '',
@@ -61,12 +68,13 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
     if (code) doneHeading.current?.focus()
   }, [code])
 
-  const total = product.price * quantity
+  const total = unitPrice * quantity
+  const unit = product.variantName ? 'bộ / phiên bản' : 'sản phẩm'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (sending) return
-    const found = validate(values, quantity, product.limit)
+    const found = validate(values, quantity, product.limit, unit)
     setErrors(found)
     setFailure('')
     const first = (['quantity', 'name', 'phone', 'address'] as const).find(
@@ -86,6 +94,8 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
           action: 'place',
           id: orderId.current,
           productId: product.id,
+          variantId: product.variantId,
+          unitPrice,
           quantity,
           contact: values,
         }),
@@ -93,16 +103,28 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
       const body = (await response.json().catch(() => ({}))) as {
         code?: string
         limit?: number
+        issue?: string
+        unitPrice?: number
       }
       if (response.status === 401) {
         window.location.replace('/login')
       } else if (response.ok && body.code) {
         setCode(body.code)
         void router.invalidate().catch(() => {})
+      } else if (
+        response.status === 409 &&
+        body.issue === 'price' &&
+        body.unitPrice
+      ) {
+        setUnitPrice(body.unitPrice)
+        setFailure(
+          'Giá vừa thay đổi. Kiểm tra tạm tính mới rồi bấm đặt mua để xác nhận',
+        )
       } else if (response.status === 409 && body.limit !== undefined) {
+        void router.invalidate().catch(() => {})
         setFailure(
           body.limit
-            ? `Xưởng chỉ còn ${formatNumber(body.limit)} sản phẩm. Giảm số lượng rồi đặt lại`
+            ? `Xưởng chỉ còn ${formatNumber(body.limit)} ${unit}. Giảm số lượng rồi đặt lại`
             : 'Sản phẩm vừa hết hàng',
         )
       } else if (response.status === 404) {
@@ -139,6 +161,7 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
             <dt>Sản phẩm</dt>
             <dd>
               {formatNumber(quantity)} × {product.name}
+              {product.variantName && <> · {product.variantName}</>}
             </dd>
           </div>
           <div>
@@ -213,8 +236,10 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
         />
         <div>
           <strong>{product.name}</strong>
+          {product.variantName && <p>{product.variantName}</p>}
           <p>
-            {product.workshopName} · {formatPrice(product.price)} / sản phẩm
+            {product.workshopName} · {formatPrice(unitPrice)} /{' '}
+            {product.variantName ? 'bộ hoặc phiên bản' : 'sản phẩm'}
           </p>
           {product.madeToOrder && (
             <p>
@@ -234,9 +259,17 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
 
       <fieldset className="quote__group" disabled={sending}>
         <legend>Số lượng</legend>
+        {!product.madeToOrder && (
+          <p className="field__hint">
+            Số lượng sẵn có:{' '}
+            {product.stockQuantity === null
+              ? 'Xưởng chưa cập nhật'
+              : `${formatNumber(product.stockQuantity)} ${product.variantName ? 'bộ / phiên bản' : 'sản phẩm'}`}
+          </p>
+        )}
         <div className={errors.quantity ? 'field is-invalid' : 'field'}>
           <label htmlFor="order-quantity">
-            Số lượng (tối đa {formatNumber(product.limit)})
+            Số lượng đặt mua (tối đa {formatNumber(product.limit)} mỗi đơn)
           </label>
           <div className="order-stepper">
             <button
@@ -272,7 +305,7 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
           {errors.quantity && <p className="field__error">{errors.quantity}</p>}
           {product.minOrder > 1 && (
             <p className="field__hint">
-              Cần từ {formatNumber(product.minOrder)} sản phẩm trở lên? Gửi yêu
+              Cần từ {formatNumber(product.minOrder)} {unit} trở lên? Gửi yêu
               cầu báo giá sỉ để xưởng chào giá riêng
             </p>
           )}

@@ -1,6 +1,7 @@
 import { thumbUrl } from '#/lib/images'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { cx, formatPrice } from '#/lib/format'
+import { stockQuantityLabel } from '#/lib/retail'
 import { useCatalog } from '#/lib/use-catalog'
 import { listPublishedProducts } from '#/server/artisan'
 import './artisan-catalog.css'
@@ -108,6 +109,11 @@ function ArtisanCatalog() {
                     {product.productType ? ` · ${product.productType}` : ''}
                   </p>
                   <strong>{formatPrice(product.price)}</strong>
+                  <p>
+                    {product.stockStatus === 'made-to-order'
+                      ? 'Nhận làm theo đơn'
+                      : `Sẵn có: ${stockQuantityLabel(product)}`}
+                  </p>
                 </div>
               </Link>
             </li>

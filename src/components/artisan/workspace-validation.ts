@@ -1,6 +1,7 @@
 import {
   MAX_IMAGE_URL_LENGTH,
   MAX_MILESTONE_PHOTOS,
+  MAX_STOCK_QUANTITY,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_PHOTOS,
   parseHttpsImageUrl,
@@ -64,6 +65,16 @@ function fieldError(field: Control) {
   }
 
   if (field.type === 'number') {
+    if (
+      field.name === 'stockQuantity' ||
+      field.name.startsWith('variant-stock-')
+    ) {
+      if (!value && !field.validity.badInput)
+        return field.required ? 'Nhập số lượng sẵn có để bán' : undefined
+      if (!field.validity.valid)
+        return `Nhập số nguyên từ 0 đến ${formatNumber(MAX_STOCK_QUANTITY)} sản phẩm`
+      return
+    }
     if (!value && !field.validity.badInput) {
       return field.required ? 'Nhập giá bán mỗi sản phẩm' : undefined
     }

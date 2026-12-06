@@ -36,6 +36,9 @@ export const Close = (props: IconProps) => (
 export const Check = (props: IconProps) => (
   <Svg {...props} d="m5 12.5 4.5 4.5L19 7.5" />
 )
+export const ShoppingBag = (props: IconProps) => (
+  <Svg {...props} d="M5 7h14l1 14H4L5 7zm3 1V6a4 4 0 0 1 8 0v2" />
+)
 export const Pause = (props: IconProps) => (
   <Svg {...props} d="M9 6v12M15 6v12" />
 )

@@ -1,4 +1,5 @@
 import type { StatRange } from './admin-stats'
+import type { RevenueStats } from './revenue'
 
 /** Các mục trong khu làm việc của nghệ nhân. */
 export const ARTISAN_TABS = {
@@ -16,6 +17,7 @@ export interface ArtisanMonth {
   month: string
   invited: number
   won: number
+  /** Doanh thu theo ngày giao, gồm cả đơn sỉ và đơn lẻ. */
   value: number
 }
 
@@ -33,6 +35,7 @@ export interface ArtisanUpcoming {
 }
 
 export interface ArtisanStats {
+  revenue: RevenueStats
   range: StatRange
   today: string
   invitations: {
@@ -46,6 +49,7 @@ export interface ArtisanStats {
   won: {
     current: number
     previous: number
+    /** Giá trị đơn sỉ đã chốt, chưa phải doanh thu đã giao. */
     value: number
     previousValue: number
     delivered: number
@@ -61,6 +65,7 @@ export interface ArtisanStats {
   /** Đơn mua lẻ ở giá niêm yết trong kỳ (đã được xưởng xác nhận). */
   retail: {
     current: number
+    /** Giá trị đơn lẻ đã nhận, chưa phải doanh thu đã giao. */
     value: number
     previousValue: number
     delivered: number

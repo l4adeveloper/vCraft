@@ -10,14 +10,19 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate-db.mjs",
     "db:seed": "node --env-file-if-exists=.env scripts/seed-demo.mjs",
     "db:import-sqlite": "node --env-file-if-exists=.env scripts/import-sqlite.mjs",
+    "db:up": "node scripts/local-db.mjs up",
+    "db:down": "node scripts/local-db.mjs down",
+    "db:logs": "node scripts/local-db.mjs logs",
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev --port 3000",
+    "dev:local": "npm run db:up && npm run db:migrate && npm run dev",
     "generate-routes": "tsr generate",
     "build": "vite build",
     "preview": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js preview",
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:revenue": "node --env-file-if-exists=.env scripts/test-revenue.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

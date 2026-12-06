@@ -7,6 +7,7 @@ import {
   MAX_MILESTONE_NOTE_LENGTH,
   MAX_MILESTONE_PHOTOS,
   MAX_STAGE_LENGTH,
+  MAX_STOCK_QUANTITY,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_PHOTOS,
   PRODUCTION_STAGES,
@@ -17,6 +18,7 @@ import { useCatalog } from '#/lib/use-catalog'
 import { VISIT_DAYS } from '#/lib/workshop-hours'
 import { FieldErrors, UPLOADER_CHANGE } from './field-errors'
 import { ImageUploader } from './ImageUploader'
+import { ProductVariantEditor } from './ProductVariantEditor'
 import { WorkshopLocationField } from './WorkshopLocationField'
 import {
   passwordConfirmationError,
@@ -50,6 +52,7 @@ type FormProps = {
 type FieldProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
   | 'defaultValue'
+  | 'disabled'
   | 'autoComplete'
   | 'required'
   | 'type'
@@ -79,7 +82,8 @@ function WorkspaceField({
   ...input
 }: FieldProps) {
   const id = useId()
-  const error = useContext(FieldErrors)[name]
+  const errors = useContext(FieldErrors)
+  const error = input.disabled ? undefined : errors[name]
   const announceError = name === 'confirmPassword'
   const description = [hint && `${id}-hint`, error && `${id}-error`]
     .filter(Boolean)
@@ -772,12 +776,23 @@ function ProductTypeSelect({ defaultValue }: { defaultValue?: string }) {
   )
 }
 
-function StockStatusSelect({ defaultValue }: { defaultValue: StockStatus }) {
+function StockStatusSelect({
+  value,
+  onChange,
+}: {
+  value: StockStatus
+  onChange: (value: StockStatus) => void
+}) {
   const id = useId()
   return (
     <div className="field">
       <label htmlFor={id}>Tình trạng hàng</label>
-      <select id={id} name="stockStatus" defaultValue={defaultValue}>
+      <select
+        id={id}
+        name="stockStatus"
+        value={value}
+        onChange={(event) => onChange(event.target.value as StockStatus)}
+      >
         {(Object.keys(STOCK_STATUSES) as Array<StockStatus>).map((status) => (
           <option key={status} value={status}>
             {STOCK_STATUSES[status]}
@@ -796,18 +811,31 @@ export function ProductForm({
   batches: Array<ProductionBatch>
 }) {
   const pendingId = useRef<string | null>(null)
+  const [stockStatus, setStockStatus] = useState<StockStatus>(
+    product?.stockStatus ?? 'in-stock',
+  )
+  const [variants, setVariants] = useState(product?.variants ?? [])
 
   return (
     <WorkspaceForm
       action="product"
       label={product ? 'Lưu thay đổi' : 'Đăng sản phẩm'}
+      describeError={(status) =>
+        status === 423
+          ? 'Sản phẩm còn đơn cũ đang giữ hàng. Hoàn tất, hủy hoặc từ chối các đơn đó trước khi chuyển sang quản lý kho theo bộ / phiên bản'
+          : status === 409
+            ? 'Giá hoặc kho vừa thay đổi (có thể có đơn mới). Tải lại trang để xem số lượng mới trước khi lưu'
+            : status === 400
+              ? 'Kiểm tra các ô bắt buộc và tên từng lựa chọn. Tên bộ / phiên bản không được trùng nhau'
+              : 'Chưa lưu được sản phẩm. Kiểm tra quyền của xưởng rồi thử lại'
+      }
       read={(fields) => {
         const id = product?.id ?? (pendingId.current ??= crypto.randomUUID())
         return {
           id,
           name: fields.get('name'),
           description: fields.get('description'),
-          price: Number(fields.get('price')),
+          price: variants[0]?.price ?? Number(fields.get('price')),
           photoUrl: fields.get('photoUrl'),
           batchId: fields.get('batchId'),
           productType: fields.get('productType'),
@@ -815,10 +843,16 @@ export function ProductForm({
           leadTimeDays: fields.get('leadTimeDays')
             ? Number(fields.get('leadTimeDays'))
             : null,
-          stockStatus: fields.get('stockStatus'),
-          stockQuantity: fields.get('stockQuantity')
-            ? Number(fields.get('stockQuantity'))
-            : null,
+          variants,
+          stockVersion: product?.stockVersion,
+          stockStatus: variants[0]?.stockStatus ?? fields.get('stockStatus'),
+          stockQuantity: variants.length
+            ? variants[0].stockQuantity
+            : stockStatus === 'out-of-stock'
+              ? 0
+              : fields.get('stockQuantity')
+                ? Number(fields.get('stockQuantity'))
+                : null,
           hidden: fields.has('hidden'),
         }
       }}
@@ -826,6 +860,8 @@ export function ProductForm({
         if (!product) {
           pendingId.current = null
           form.reset()
+          setStockStatus('in-stock')
+          setVariants([])
         }
       }}
     >
@@ -844,6 +880,7 @@ export function ProductForm({
           type="number"
           defaultValue={product?.price}
           required
+          disabled={!!variants.length}
           min={1}
           max={MAX_UNIT_PRICE}
           step={1}
@@ -879,18 +916,30 @@ export function ProductForm({
           step={1}
         />
       </div>
-      <div className="artisan-form__pair">
-        <StockStatusSelect defaultValue={product?.stockStatus ?? 'in-stock'} />
-        <WorkspaceField
-          name="stockQuantity"
-          label="Số lượng sẵn có"
-          type="number"
-          defaultValue={product?.stockQuantity ?? ''}
-          min={0}
-          max={10_000_000}
-          step={1}
-        />
-      </div>
+      <fieldset className="product-base-stock" disabled={!!variants.length}>
+        <div className="artisan-form__pair artisan-form__pair--stock">
+          <StockStatusSelect value={stockStatus} onChange={setStockStatus} />
+          <WorkspaceField
+            name="stockQuantity"
+            label="Số lượng sẵn có để bán"
+            type="number"
+            defaultValue={product?.stockQuantity ?? ''}
+            required={stockStatus === 'in-stock'}
+            disabled={stockStatus !== 'in-stock'}
+            min={0}
+            max={MAX_STOCK_QUANTITY}
+            step={1}
+            hint={
+              stockStatus === 'in-stock'
+                ? 'Số hàng còn có thể bán ngay. Tự trừ khi khách đặt mua, hoàn lại khi đơn bị hủy hoặc từ chối'
+                : stockStatus === 'made-to-order'
+                  ? 'Sản phẩm được làm sau khi có đơn, không tính vào hàng sẵn có'
+                  : 'Sản phẩm đang tạm hết hàng'
+            }
+          />
+        </div>
+      </fieldset>
+      <ProductVariantEditor variants={variants} onChange={setVariants} />
       <label className="workshop-hours__choice">
         <input type="checkbox" name="hidden" defaultChecked={product?.hidden} />
         Tạm ẩn khỏi cửa hàng (vẫn giữ trong khu làm việc)

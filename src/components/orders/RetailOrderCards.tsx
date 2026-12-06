@@ -84,8 +84,10 @@ function OrderHeader({
           <h3>
             {formatNumber(order.quantity)} × {order.productName}
           </h3>
+          {order.variantName && <p>Bộ / phiên bản: {order.variantName}</p>}
           <p>
-            {formatPrice(order.unitPrice)} / sản phẩm · Tổng{' '}
+            {formatPrice(order.unitPrice)} /{' '}
+            {order.variantName ? 'bộ hoặc phiên bản' : 'sản phẩm'} · Tổng{' '}
             <strong>{formatPrice(order.unitPrice * order.quantity)}</strong>
           </p>
         </div>
@@ -98,6 +100,9 @@ function OrderHeader({
       <p className="quotation-card__meta">
         <strong>{order.code}</strong> · Mua lẻ · đặt lúc{' '}
         {formatDateTime(order.createdAt)}
+        {order.checkoutId && (
+          <> · Giỏ GH-{order.checkoutId.slice(0, 8).toUpperCase()}</>
+        )}
         {children}
       </p>
       {order.completionDate && order.status !== 'declined' && (

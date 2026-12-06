@@ -8,7 +8,14 @@ import {
   monthLong,
   monthShort,
 } from '#/lib/admin-stats'
-import { cx, daysBetween, formatDate, formatNumber } from '#/lib/format'
+import {
+  cx,
+  daysBetween,
+  formatDate,
+  formatNumber,
+  formatPrice,
+} from '#/lib/format'
+import { RevenueHistoryNotice } from '#/components/orders/RevenueHistoryNotice'
 import { Card, Kpi, MiniStat } from '#/components/admin/Overview'
 import { Area, BarList, Columns, SegmentBar } from '#/components/admin/charts'
 import type { ArtisanStats, ArtisanTab } from '#/lib/artisan-stats'
@@ -30,11 +37,7 @@ export function ArtisanOverview({
   notices: ReactNode
 }) {
   const range = STAT_RANGES[stats.range]
-  const { invitations, won, views, retail } = stats
-  const revenue = won.value + retail.value
-  const previousRevenue = won.previousValue + retail.previousValue
-  const orders = won.current + retail.current
-  const delivered = won.delivered + retail.delivered
+  const { invitations, won, views, revenue } = stats
   const answered = invitations.offered + invitations.declined
   const yearValue = stats.monthly.reduce((sum, month) => sum + month.value, 0)
   const yearWon = stats.monthly.reduce((sum, month) => sum + month.won, 0)
@@ -66,17 +69,18 @@ export function ArtisanOverview({
         </div>
       </header>
 
+      <RevenueHistoryNotice revenue={revenue} />
       <section className="kpis" aria-label={`Chỉ số chính, ${range.label} qua`}>
         <Kpi
           icon="value"
-          label="Doanh thu đơn đã nhận"
-          value={moneyParts(revenue)[0]}
-          unit={moneyParts(revenue)[1]}
-          note={`${formatNumber(won.current)} đơn sỉ · ${formatNumber(retail.current)} đơn lẻ`}
-          delta={change(revenue, previousRevenue)}
+          label="Doanh thu đơn đã giao"
+          value={moneyParts(revenue.value)[0]}
+          unit={moneyParts(revenue.value)[1]}
+          note={`${formatNumber(revenue.wholesaleOrders)} đơn sỉ · ${formatNumber(revenue.retailOrders)} đơn lẻ`}
+          delta={change(revenue.value, revenue.previousValue)}
           since={range.previous}
-          meter={{ value: delivered, max: orders }}
-          meterLabel={`${formatPercent(delivered, orders)} đã giao`}
+          meter={{ value: revenue.value, max: revenue.allTimeValue }}
+          meterLabel={`Tổng ${formatPrice(revenue.allTimeValue)}`}
         />
         <Kpi
           icon="quotes"
@@ -152,7 +156,7 @@ export function ArtisanOverview({
               value={formatNumber(lastMonth?.invited ?? 0)}
             />
             <MiniStat
-              label="Đơn nhận, 12 tháng"
+              label="Đơn sỉ nhận, 12 tháng"
               value={formatNumber(yearWon)}
             />
           </dl>
@@ -167,7 +171,10 @@ export function ArtisanOverview({
             {moneyParts(yearValue)[0]} <small>{moneyParts(yearValue)[1]}</small>
           </p>
           <p className="hero-figure__note">
-            Gồm đơn sỉ khách chọn và đơn lẻ đã xác nhận, theo tháng đặt
+            Gồm đơn sỉ và đơn lẻ đã giao, theo tháng giao hàng
+          </p>
+          <p className="hero-figure__note">
+            Tổng doanh thu toàn thời gian: {formatPrice(revenue.allTimeValue)}
           </p>
           <Area
             points={stats.monthly.map((month) => ({
@@ -177,7 +184,7 @@ export function ArtisanOverview({
               value: month.value,
             }))}
             format={(value) => `${formatMoneyShort(value)} ₫`}
-            caption="Giá trị đơn xưởng đã nhận theo tháng"
+            caption="Doanh thu đơn đã giao theo tháng"
           />
         </Card>
 

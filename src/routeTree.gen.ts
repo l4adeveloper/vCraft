@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ArtisanRouteImport } from './routes/artisan'
+import { Route as CartRouteImport } from './routes/cart'
 import { Route as CommunityNewsRouteImport } from './routes/community-news'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProductsRouteImport } from './routes/products'
@@ -23,6 +24,7 @@ import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiArtisanRouteImport } from './routes/api/artisan'
 import { Route as ApiArtisanOrdersRouteImport } from './routes/api/artisan-orders'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
+import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
 import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
 import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiQuotationRouteImport } from './routes/api/quotation'
@@ -54,6 +56,11 @@ const AdminRoute = AdminRouteImport.update({
 const ArtisanRoute = ArtisanRouteImport.update({
   id: '/artisan',
   path: '/artisan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunityNewsRoute = CommunityNewsRouteImport.update({
@@ -104,6 +111,11 @@ const ApiArtisanOrdersRoute = ApiArtisanOrdersRouteImport.update({
 const ApiAuthRoute = ApiAuthRouteImport.update({
   id: '/api/auth',
   path: '/api/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCheckoutRoute = ApiCheckoutRouteImport.update({
+  id: '/api/checkout',
+  path: '/api/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
@@ -172,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/cart': typeof CartRoute
   '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
   '/products': typeof ProductsRoute
@@ -182,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/notifications': typeof ApiNotificationsRoute
   '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
@@ -200,6 +214,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/cart': typeof CartRoute
   '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
   '/products': typeof ProductsRoute
@@ -210,6 +225,7 @@ export interface FileRoutesByTo {
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/notifications': typeof ApiNotificationsRoute
   '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
@@ -229,6 +245,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/artisan': typeof ArtisanRoute
+  '/cart': typeof CartRoute
   '/community-news': typeof CommunityNewsRoute
   '/login': typeof LoginRoute
   '/products': typeof ProductsRoute
@@ -239,6 +256,7 @@ export interface FileRoutesById {
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
   '/api/auth': typeof ApiAuthRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/notifications': typeof ApiNotificationsRoute
   '/api/orders': typeof ApiOrdersRoute
   '/api/quotation': typeof ApiQuotationRoute
@@ -259,6 +277,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/cart'
     | '/community-news'
     | '/login'
     | '/products'
@@ -269,6 +288,7 @@ export interface FileRouteTypes {
     | '/api/artisan'
     | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/checkout'
     | '/api/notifications'
     | '/api/orders'
     | '/api/quotation'
@@ -287,6 +307,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/cart'
     | '/community-news'
     | '/login'
     | '/products'
@@ -297,6 +318,7 @@ export interface FileRouteTypes {
     | '/api/artisan'
     | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/checkout'
     | '/api/notifications'
     | '/api/orders'
     | '/api/quotation'
@@ -315,6 +337,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/artisan'
+    | '/cart'
     | '/community-news'
     | '/login'
     | '/products'
@@ -325,6 +348,7 @@ export interface FileRouteTypes {
     | '/api/artisan'
     | '/api/artisan-orders'
     | '/api/auth'
+    | '/api/checkout'
     | '/api/notifications'
     | '/api/orders'
     | '/api/quotation'
@@ -344,6 +368,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   ArtisanRoute: typeof ArtisanRoute
+  CartRoute: typeof CartRoute
   CommunityNewsRoute: typeof CommunityNewsRoute
   LoginRoute: typeof LoginRoute
   ProductsRoute: typeof ProductsRoute
@@ -354,6 +379,7 @@ export interface RootRouteChildren {
   ApiArtisanRoute: typeof ApiArtisanRoute
   ApiArtisanOrdersRoute: typeof ApiArtisanOrdersRoute
   ApiAuthRoute: typeof ApiAuthRoute
+  ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiNotificationsRoute: typeof ApiNotificationsRoute
   ApiOrdersRoute: typeof ApiOrdersRoute
   ApiQuotationRoute: typeof ApiQuotationRoute
@@ -396,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/artisan'
       fullPath: '/artisan'
       preLoaderRoute: typeof ArtisanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/community-news': {
@@ -466,6 +499,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth'
       fullPath: '/api/auth'
       preLoaderRoute: typeof ApiAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/checkout': {
+      id: '/api/checkout'
+      path: '/api/checkout'
+      fullPath: '/api/checkout'
+      preLoaderRoute: typeof ApiCheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/notifications': {
@@ -560,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   ArtisanRoute: ArtisanRoute,
+  CartRoute: CartRoute,
   CommunityNewsRoute: CommunityNewsRoute,
   LoginRoute: LoginRoute,
   ProductsRoute: ProductsRoute,
@@ -570,6 +611,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiArtisanRoute: ApiArtisanRoute,
   ApiArtisanOrdersRoute: ApiArtisanOrdersRoute,
   ApiAuthRoute: ApiAuthRoute,
+  ApiCheckoutRoute: ApiCheckoutRoute,
   ApiNotificationsRoute: ApiNotificationsRoute,
   ApiOrdersRoute: ApiOrdersRoute,
   ApiQuotationRoute: ApiQuotationRoute,

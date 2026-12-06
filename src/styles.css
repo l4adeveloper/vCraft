@@ -461,6 +461,31 @@ html.motion {
   height: var(--header-h);
   transition: height var(--dur-swap) var(--ease-out);
 }
+.site-cart {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: 0.875rem;
+  min-height: 44px;
+}
+.site-cart__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.site-cart svg {
+  flex-shrink: 0;
+}
+@media (max-width: 35rem) {
+  .site-cart__label {
+    display: none;
+  }
+  .site-header__account a[href='/signup'] {
+    display: none;
+  }
+}
 .site-header.is-scrolled {
   background: color-mix(in srgb, var(--paper) 92%, transparent);
   backdrop-filter: blur(10px);

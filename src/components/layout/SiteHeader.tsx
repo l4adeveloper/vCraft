@@ -7,7 +7,8 @@ import {
   useScroll,
 } from 'motion/react'
 import { SignOutButton } from '#/components/account/SignOutButton'
-import { ArrowRight } from '#/components/ui/Icon'
+import { ArrowRight, ShoppingBag } from '#/components/ui/Icon'
+import { useCart } from '#/state/cart'
 import { accountPage } from '#/lib/account'
 import { cx } from '#/lib/format'
 import { useDialogBehavior } from '#/lib/hooks'
@@ -33,6 +34,8 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const role = useSessionRole()
+  const cart = useCart()
+  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const header = useRef<HTMLElement>(null)
   const { scrollY } = useScroll()
   useMotionValueEvent(scrollY, 'change', (value) => setScrolled(value > 24))
@@ -92,6 +95,18 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
+        {role !== 'artisan' && role !== 'admin' && (
+          <Link
+            to="/cart"
+            className="site-cart"
+            onClick={closeMenu}
+            aria-label={`Giỏ hàng, ${cartCount} bộ hoặc sản phẩm`}
+          >
+            <ShoppingBag />
+            <span className="site-cart__label">Giỏ hàng</span>
+            <span className="site-cart__count">({cartCount})</span>
+          </Link>
+        )}
         {role === 'customer' && (
           <button
             type="button"

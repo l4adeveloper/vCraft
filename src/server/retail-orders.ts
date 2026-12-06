@@ -1,20 +1,17 @@
 import { parseImageUrl } from '#/lib/images'
 import { isoDate, isValidDate } from '#/lib/quote'
 import { MAX_PROGRESS_PHOTOS } from '#/lib/quotation'
-import { retailLimit } from '#/lib/retail'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import { notify } from './notifications'
-import type { StockStatus } from '#/lib/artisan'
-import type { RetailContact, RetailOrder, RetailStatus } from '#/lib/retail'
+import { orderCode, placeCheckout } from './retail-checkout'
+import { syncVariantSummary } from './product-variants'
+import type { RetailOrder, RetailStatus } from '#/lib/retail'
 import type { PoolClient } from 'pg'
 
-type Client = Pick<PoolClient, 'query'>
+export { orderCode } from './retail-checkout'
 
-/** Mã đơn lẻ hiển thị cho khách và xưởng, ví dụ "DH-4kQ…". */
-export function orderCode(id: string) {
-  return `DH-${Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url')}`
-}
+type Client = Pick<PoolClient, 'query'>
 
 const PROGRESS = `COALESCE((
   SELECT jsonb_agg(jsonb_build_object(
@@ -25,7 +22,7 @@ const PROGRESS = `COALESCE((
 ), '[]'::jsonb)`
 
 const FIELDS = `o.id, o.product_id AS "productId", o.product_name AS "productName",
-  o.photo_url AS "photoUrl", o.unit_price AS "unitPrice", o.quantity, o.status,
+  o.variant_name AS "variantName", o.checkout_id AS "checkoutId", o.photo_url AS "photoUrl", o.unit_price AS "unitPrice", o.quantity, o.status,
   to_char(o.completion_date, 'YYYY-MM-DD') AS "completionDate",
   o.decline_reason AS "declineReason",
   to_char(o.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt",
@@ -55,121 +52,55 @@ export async function getArtisanRetailOrders(email: string) {
   return withCode(rows)
 }
 
-function readContact(value: unknown): RetailContact | null {
-  if (!record(value)) return null
-  const name = cleanText(value.name, 2, 120)
-  const phone = cleanText(value.phone, 9, 32)
-  const address = cleanText(value.address, 5, 300)
-  const note = cleanText(value.note ?? '', 0, 500)
-  if (!name || !phone || !address || note === null) return null
-  if (!/^(?:\+84|0)\d{9}$/.test(phone.replace(/[\s.-]/g, ''))) return null
-  return { name, phone, address, note }
-}
-
-/** Trả số hàng đã giữ cho sản phẩm khi đơn bị hủy hoặc bị từ chối. */
+/** Trả đúng kho của lựa chọn đã đặt; không tự chuyển hàng về phiên bản khác. */
 async function releaseStock(client: Client, id: string) {
-  await client.query(
-    `UPDATE artisan_products p SET stock_quantity = p.stock_quantity + o.reserved
-     FROM retail_orders o
-     WHERE o.id = $1 AND p.id = o.product_id AND o.reserved > 0 AND p.stock_quantity IS NOT NULL`,
-    [id],
-  )
-  await client.query('UPDATE retail_orders SET reserved = 0 WHERE id = $1', [
+  const { rows } = await client.query<{
+    product_id: string | null
+    variant_id: string | null
+    reserved: number
+  }>('SELECT product_id,variant_id,reserved FROM retail_orders WHERE id=$1', [
     id,
   ])
+  const order = rows[0]
+  if (order.reserved > 0 && order.product_id) {
+    await client.query(
+      'SELECT id FROM artisan_products WHERE id=$1 FOR UPDATE',
+      [order.product_id],
+    )
+    if (order.variant_id) {
+      await client.query(
+        'UPDATE artisan_product_variants SET stock_quantity=stock_quantity+$2 WHERE id=$1 AND stock_quantity IS NOT NULL',
+        [order.variant_id, order.reserved],
+      )
+      await syncVariantSummary(client, order.product_id)
+    } else
+      await client.query(
+        'UPDATE artisan_products SET stock_quantity=stock_quantity+$2, stock_version=stock_version+1 WHERE id=$1 AND stock_quantity IS NOT NULL',
+        [order.product_id, order.reserved],
+      )
+  }
+  await client.query('UPDATE retail_orders SET reserved=0 WHERE id=$1', [id])
 }
 
-/**
- * Khách đặt mua lẻ một sản phẩm ở giá niêm yết. Hàng có khai số lượng thì
- * giữ ngay phần khách đặt. Gửi lại cùng mã đơn (bấm hai lần) không tạo đơn mới.
- */
+/** Mua ngay dùng cùng giao dịch kiểm tra giá và giữ hàng với giỏ hàng. */
 export async function placeRetailOrder(buyer: string, value: unknown) {
   if (!record(value)) return { status: 400 }
-  const { id, productId, quantity } = value
-  const contact = readContact(value.contact)
-  if (
-    typeof id !== 'string' ||
-    !UUID_V4.test(id) ||
-    typeof productId !== 'string' ||
-    !UUID_V4.test(productId) ||
-    typeof quantity !== 'number' ||
-    !Number.isSafeInteger(quantity) ||
-    quantity < 1 ||
-    !contact
-  )
-    return { status: 400 }
-
-  return withTransaction(async (client) => {
-    const existing = await client.query<{ buyer_email: string | null }>(
-      'SELECT buyer_email FROM retail_orders WHERE id = $1',
-      [id],
-    )
-    if (existing.rows.length)
-      return {
-        status: existing.rows[0].buyer_email === buyer ? 200 : 409,
-        body: { code: orderCode(id) },
-      }
-
-    const { rows } = await client.query<{
-      workshop_id: string
-      name: string
-      photo_url: string
-      price: number
-      stock_status: StockStatus
-      stock_quantity: number | null
-      owner: string
-    }>(
-      `SELECT p.workshop_id, p.name, p.photo_url, p.price, p.stock_status, p.stock_quantity,
-              w.account_email AS owner
-       FROM artisan_products p JOIN artisan_workshops w ON w.id = p.workshop_id
-       JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
-         AND a.disabled_at IS NULL AND w.moderation_note IS NULL
-       WHERE p.id = $1 AND NOT p.hidden AND p.moderation_note IS NULL
-       FOR UPDATE OF p`,
-      [productId],
-    )
-    const product = rows.at(0)
-    if (!product) return { status: 404 }
-    const limit = retailLimit({
-      stockStatus: product.stock_status,
-      stockQuantity: product.stock_quantity,
-    })
-    if (quantity > limit) return { status: 409, body: { limit } }
-
-    const tracked =
-      product.stock_status === 'in-stock' && product.stock_quantity !== null
-    if (tracked)
-      await client.query(
-        'UPDATE artisan_products SET stock_quantity = stock_quantity - $2 WHERE id = $1',
-        [productId, quantity],
-      )
-    await client.query(
-      `INSERT INTO retail_orders (id, buyer_email, workshop_id, product_id, product_name, photo_url,
-         unit_price, quantity, reserved, contact)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [
-        id,
-        buyer,
-        product.workshop_id,
-        productId,
-        product.name,
-        product.photo_url,
-        product.price,
-        quantity,
-        tracked ? quantity : 0,
-        contact,
+  return placeCheckout(
+    buyer,
+    {
+      id: value.id,
+      contact: value.contact,
+      items: [
+        {
+          productId: value.productId,
+          variantId: value.variantId,
+          quantity: value.quantity,
+          unitPrice: value.unitPrice,
+        },
       ],
-    )
-    await notify(
-      client,
-      product.owner,
-      'retail-order',
-      `Đơn mua lẻ mới: ${quantity} × ${product.name}`,
-      `Giao đến ${contact.address}. Xác nhận ngày giao để khách yên tâm`,
-      '/artisan?tab=orders',
-    )
-    return { status: 201, body: { code: orderCode(id) } }
-  })
+    },
+    true,
+  )
 }
 
 /** Khách hủy đơn khi xưởng chưa xác nhận. */
@@ -268,7 +199,9 @@ export async function actOnRetailOrder(artisan: string, value: unknown) {
     await client.query(
       `UPDATE retail_orders SET status = $2, updated_at = CURRENT_TIMESTAMP,
          completion_date = COALESCE($3::date, completion_date),
-         decline_reason = COALESCE($4, decline_reason)
+         decline_reason = COALESCE($4, decline_reason),
+         delivered_at = CASE WHEN $2 = 'delivered'
+           THEN COALESCE(delivered_at, CURRENT_TIMESTAMP) ELSE delivered_at END
        WHERE id = $1`,
       [id, step.to, action === 'confirm' ? completionDate : null, reason],
     )

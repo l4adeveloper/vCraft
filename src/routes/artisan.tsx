@@ -21,7 +21,7 @@ import { DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { ARTISAN_TABS } from '#/lib/artisan-stats'
 import { cx, formatDate, formatNumber, formatPrice } from '#/lib/format'
 import { QUOTATION_STATES, canBid } from '#/lib/quotation'
-import { RETAIL_STATUSES } from '#/lib/retail'
+import { RETAIL_STATUSES, stockQuantityLabel } from '#/lib/retail'
 import { getArtisanDashboard } from '#/server/artisan'
 import { STOCK_STATUSES } from '#/lib/artisan'
 import type { ArtisanProduct, ArtisanQuote } from '#/lib/artisan'
@@ -378,6 +378,11 @@ function ArtisanTabContent({ tab, name }: { tab: ArtisanTab; name: string }) {
                           {batchById.has(product.batchId) &&
                             ` · Lô ${batchById.get(product.batchId)?.code}`}
                         </span>
+                        <span>
+                          {product.stockStatus === 'made-to-order'
+                            ? 'Nhận làm theo đơn'
+                            : `Sẵn có: ${stockQuantityLabel(product)}`}
+                        </span>
                       </span>
                       <ProductStatus product={product} />
                     </summary>
@@ -511,7 +516,8 @@ function ProductStatus({ product }: { product: ArtisanProduct }) {
       ? ['Đang tạm ẩn', '']
       : !product.productType
         ? ['Thiếu phân loại', 'rejected']
-        : product.stockStatus === 'out-of-stock'
+        : product.stockStatus === 'out-of-stock' ||
+            (product.stockStatus === 'in-stock' && product.stockQuantity === 0)
           ? [STOCK_STATUSES['out-of-stock'], '']
           : ['Đang hiện', 'completed']
   return (

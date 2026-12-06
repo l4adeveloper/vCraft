@@ -4,6 +4,7 @@ import {
   MAX_MILESTONE_NOTE_LENGTH,
   MAX_MILESTONE_PHOTOS,
   MAX_STAGE_LENGTH,
+  MAX_STOCK_QUANTITY,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_ADDRESS_LENGTH,
   MAX_WORKSHOP_PHOTOS,
@@ -18,6 +19,11 @@ import { withQr } from './batch-qr'
 import { getCatalog } from './catalog'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
+import {
+  readVariants,
+  syncVariantSummary,
+  VARIANTS_JSON,
+} from './product-variants'
 import type {
   ArtisanProduct,
   BatchMilestone,
@@ -39,8 +45,9 @@ const VISIBLE_PRODUCT = `NOT p.hidden AND p.moderation_note IS NULL`
 const PRODUCT_FIELDS = `id, name, description, price, photo_url AS "photoUrl",
   batch_id AS "batchId", product_type AS "productType", min_order AS "minOrder",
   lead_time_days AS "leadTimeDays", stock_status AS "stockStatus",
-  stock_quantity AS "stockQuantity", hidden, moderation_note AS "moderationNote",
-  (moderation_note IS NOT NULL AND moderated_at IS NULL) AS resubmitted`
+  stock_quantity AS "stockQuantity", stock_version AS "stockVersion", hidden, moderation_note AS "moderationNote",
+  (moderation_note IS NOT NULL AND moderated_at IS NULL) AS resubmitted,
+  ${VARIANTS_JSON('artisan_products')} AS variants`
 const PUBLIC_WORKSHOP = `jsonb_build_object('id', w.id, 'name', w.name, 'history', w.history,
   'photoUrls', w.photo_urls, 'certificates', w.certificates) AS workshop`
 /** Bảng chữ Crockford Base32: bỏ I, L, O, U để mã dễ đọc và gõ lại. */
@@ -111,7 +118,13 @@ export async function getArtisanProducts(workshopId: string) {
 
 type CatalogProduct = Pick<
   ArtisanProduct,
-  'id' | 'name' | 'price' | 'photoUrl' | 'productType'
+  | 'id'
+  | 'name'
+  | 'price'
+  | 'photoUrl'
+  | 'productType'
+  | 'stockStatus'
+  | 'stockQuantity'
 >
 
 export async function getPublicArtisanProducts(workshopId?: string) {
@@ -122,7 +135,8 @@ export async function getPublicArtisanProducts(workshopId?: string) {
     }
   >(
     `SELECT p.id, p.name, p.price, p.photo_url AS "photoUrl",
-            p.product_type AS "productType", w.name AS "workshopName"
+            p.product_type AS "productType", p.stock_status AS "stockStatus",
+            p.stock_quantity AS "stockQuantity", w.name AS "workshopName"
      FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND ${PUBLIC_OWNER}
      LEFT JOIN artisan_products p ON p.workshop_id = w.id AND ${VISIBLE_PRODUCT}
@@ -148,7 +162,7 @@ export async function getPublicArtisanProduct(
     `SELECT p.id, p.name, p.description, p.price, p.photo_url AS "photoUrl",
             p.product_type AS "productType", p.min_order AS "minOrder",
             p.lead_time_days AS "leadTimeDays", p.stock_status AS "stockStatus",
-            p.stock_quantity AS "stockQuantity",
+            p.stock_quantity AS "stockQuantity", p.stock_version AS "stockVersion", ${VARIANTS_JSON('p')} AS variants,
             jsonb_build_object('code', b.code, 'name', b.name, 'journal', b.journal) AS batch,
             ${PUBLIC_WORKSHOP}
      FROM artisan_products p JOIN artisan_workshops w ON w.id = p.workshop_id
@@ -358,6 +372,14 @@ export async function saveWorkshopProfile(email: string, value: unknown) {
 
 export async function saveArtisanProduct(email: string, value: unknown) {
   if (!record(value)) return 400
+  const variants =
+    value.variants === undefined ? undefined : readVariants(value.variants)
+  if (variants === null) return 400
+  if (
+    value.stockVersion !== undefined &&
+    !wholeNumber(value.stockVersion, 0, 2_147_483_647)
+  )
+    return 400
   const catalog = await getCatalog()
   const {
     id,
@@ -384,7 +406,9 @@ export async function saveArtisanProduct(email: string, value: unknown) {
     (leadTimeDays != null && !wholeNumber(leadTimeDays, 1, 365)) ||
     typeof stockStatus !== 'string' ||
     !Object.hasOwn(STOCK_STATUSES, stockStatus) ||
-    (stockQuantity != null && !wholeNumber(stockQuantity, 0, 10_000_000)) ||
+    (stockStatus === 'in-stock' && stockQuantity == null) ||
+    (stockQuantity != null &&
+      !wholeNumber(stockQuantity, 0, MAX_STOCK_QUANTITY)) ||
     typeof hidden !== 'boolean' ||
     !unitPrice(price) ||
     !name ||
@@ -394,8 +418,38 @@ export async function saveArtisanProduct(email: string, value: unknown) {
     return 400
 
   // Lô phải thuộc chính xưởng của nghệ nhân đang đăng sản phẩm.
-  const result = await database().query(
-    `INSERT INTO artisan_products (
+  return withTransaction(async (client) => {
+    const current = await client.query<{
+      stock_version: number
+      account_email: string
+    }>(
+      `SELECT p.stock_version,w.account_email FROM artisan_products p JOIN artisan_workshops w ON w.id=p.workshop_id WHERE p.id=$1 FOR UPDATE OF p`,
+      [id],
+    )
+    if (current.rows.length && current.rows[0].account_email !== email)
+      return 403
+    if (
+      current.rows.length &&
+      value.stockVersion !== undefined &&
+      current.rows[0].stock_version !== value.stockVersion
+    )
+      return 409
+    if (variants?.length) {
+      const pendingBase = await client.query(
+        `SELECT 1 FROM retail_orders WHERE product_id=$1 AND variant_id IS NULL AND reserved>0 AND status IN ('placed','confirmed','in-production') LIMIT 1`,
+        [id],
+      )
+      if (pendingBase.rowCount) return 423
+    }
+    if (variants?.length) {
+      const foreign = await client.query(
+        'SELECT 1 FROM artisan_product_variants WHERE id=ANY($1::uuid[]) AND product_id<>$2',
+        [variants.map((v) => v.id), id],
+      )
+      if (foreign.rowCount) return 403
+    }
+    const result = await client.query(
+      `INSERT INTO artisan_products (
        id, workshop_id, name, description, price, photo_url, batch_id, product_type,
        min_order, lead_time_days, stock_status, stock_quantity, hidden
      ) SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, b.id, $8,
@@ -409,29 +463,61 @@ export async function saveArtisanProduct(email: string, value: unknown) {
        lead_time_days = CASE WHEN $14::boolean THEN EXCLUDED.lead_time_days
          ELSE artisan_products.lead_time_days END,
        stock_status = EXCLUDED.stock_status, stock_quantity = EXCLUDED.stock_quantity,
-       hidden = EXCLUDED.hidden,
+       hidden = EXCLUDED.hidden, stock_version = artisan_products.stock_version + 1,
        -- Sản phẩm bị ẩn được sửa lại thì chuyển sang chờ Ban quản lý xem lại.
        moderated_at = CASE WHEN artisan_products.moderation_note IS NULL
          THEN artisan_products.moderated_at END
      WHERE artisan_products.workshop_id = EXCLUDED.workshop_id`,
-    [
-      id,
-      name,
-      description,
-      price,
-      photoUrl,
-      batchId,
-      email,
-      productType,
-      minOrder,
-      leadTimeDays ?? null,
-      stockStatus,
-      stockQuantity ?? null,
-      hidden,
-      leadTimeDays !== undefined,
-    ],
-  )
-  return result.rowCount ? 200 : 403
+      [
+        id,
+        name,
+        description,
+        price,
+        photoUrl,
+        batchId,
+        email,
+        productType,
+        minOrder,
+        leadTimeDays ?? null,
+        stockStatus,
+        stockStatus === 'out-of-stock'
+          ? 0
+          : stockStatus === 'made-to-order'
+            ? null
+            : stockQuantity,
+        hidden,
+        leadTimeDays !== undefined,
+      ],
+    )
+    if (!result.rowCount) return 403
+    if (variants !== undefined) {
+      await client.query(
+        'UPDATE artisan_product_variants SET active=FALSE WHERE product_id=$1',
+        [id],
+      )
+      for (const [position, variant] of variants.entries()) {
+        const saved = await client.query(
+          `INSERT INTO artisan_product_variants (id,product_id,name,price,stock_status,stock_quantity,position)
+        VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,price=EXCLUDED.price,
+          stock_status=EXCLUDED.stock_status,stock_quantity=EXCLUDED.stock_quantity,position=EXCLUDED.position,active=TRUE
+        WHERE artisan_product_variants.product_id=EXCLUDED.product_id`,
+          [
+            variant.id,
+            id,
+            variant.name,
+            variant.price,
+            variant.stockStatus,
+            variant.stockQuantity,
+            position,
+          ],
+        )
+        if (!saved.rowCount)
+          throw new Error('Variant ownership changed while saving')
+      }
+    }
+    await syncVariantSummary(client, id)
+    return 200
+  })
 }
 
 export async function saveQuoteReply(email: string, value: unknown) {

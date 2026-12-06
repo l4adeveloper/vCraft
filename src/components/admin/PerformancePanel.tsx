@@ -19,7 +19,7 @@ const COLUMNS: Array<{ key: SortKey; label: string; numeric?: boolean }> = [
   { key: 'responseRate', label: 'Tỉ lệ phản hồi', numeric: true },
   { key: 'responseHours', label: 'Phản hồi sau', numeric: true },
   { key: 'winRate', label: 'Tỉ lệ được chọn', numeric: true },
-  { key: 'value', label: 'Doanh thu', numeric: true },
+  { key: 'value', label: 'Doanh thu đã giao', numeric: true },
   { key: 'views', label: 'Lượt xem', numeric: true },
 ]
 
@@ -87,9 +87,9 @@ export function PerformancePanel({
           <h1>Hiệu suất xưởng</h1>
           <p>
             {formatNumber(rows.length)} xưởng đã duyệt · tỉ lệ phản hồi chung{' '}
-            {formatPercent(totals.responded, totals.invited)} · doanh thu{' '}
-            {formatMoneyShort(totals.value)} ₫ trong {STAT_RANGES[range].label}{' '}
-            qua
+            {formatPercent(totals.responded, totals.invited)} · doanh thu đơn đã
+            giao {formatMoneyShort(totals.value)} ₫ trong{' '}
+            {STAT_RANGES[range].label} qua
           </p>
         </div>
         <div className="dash-head__actions">

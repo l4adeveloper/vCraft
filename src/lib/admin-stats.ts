@@ -1,3 +1,5 @@
+import type { RevenueStats } from './revenue'
+
 /**
  * Kiểu dữ liệu và quy ước chung cho bảng điều khiển quản trị. Máy chủ tính số
  * liệu (`src/server/admin-stats.ts`), giao diện chỉ hiển thị.
@@ -48,7 +50,7 @@ export interface MonthPoint {
   quotes: number
   quantity: number
   deals: number
-  /** Giá trị đơn đã chốt, đồng. */
+  /** Doanh thu đơn sỉ và đơn lẻ đã giao trong tháng, đồng. */
   value: number
 }
 
@@ -75,6 +77,7 @@ export interface UpcomingDeadline {
 }
 
 export interface AdminStats {
+  revenue: RevenueStats
   range: StatRange
   /** Ngày lập báo cáo theo giờ Việt Nam, "YYYY-MM-DD". */
   today: string

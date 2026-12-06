@@ -9,7 +9,14 @@ import {
   monthLong,
   monthShort,
 } from '#/lib/admin-stats'
-import { cx, daysBetween, formatDate, formatNumber } from '#/lib/format'
+import {
+  cx,
+  daysBetween,
+  formatDate,
+  formatNumber,
+  formatPrice,
+} from '#/lib/format'
+import { RevenueHistoryNotice } from '#/components/orders/RevenueHistoryNotice'
 import { useCatalog } from '#/lib/use-catalog'
 import {
   Area,
@@ -44,13 +51,16 @@ export function Overview({ stats, name }: OverviewProps) {
       .filter((budget) => !catalog.budgets.includes(budget)),
   ]
   const range = STAT_RANGES[stats.range]
-  const { quotes, deals } = stats
+  const { quotes, deals, revenue } = stats
   const rate = quotes.current ? deals.current / quotes.current : 0
   const previousRate = quotes.previous ? deals.previous / quotes.previous : null
   const artisansTotal =
     stats.artisans.approved + stats.artisans.pending + stats.artisans.rejected
   const yearValue = stats.monthly.reduce((sum, month) => sum + month.value, 0)
-  const yearDeals = stats.monthly.reduce((sum, month) => sum + month.deals, 0)
+  const yearDelivered = revenue.monthly.reduce(
+    (sum, month) => sum + month.orders,
+    0,
+  )
   const thisMonth = stats.monthly.at(-1)
   const lastMonth = stats.monthly.at(-2)
   const average =
@@ -87,17 +97,18 @@ export function Overview({ stats, name }: OverviewProps) {
         </div>
       </header>
 
+      <RevenueHistoryNotice revenue={revenue} />
       <section className="kpis" aria-label={`Chỉ số chính, ${range.label} qua`}>
         <Kpi
           icon="value"
-          label="Giá trị đơn đã chốt"
-          value={moneyParts(deals.value)[0]}
-          unit={moneyParts(deals.value)[1]}
-          note={`Từ ${formatNumber(deals.current)} đơn đã chốt`}
-          delta={change(deals.value, deals.previousValue)}
+          label="Doanh thu đơn đã giao"
+          value={moneyParts(revenue.value)[0]}
+          unit={moneyParts(revenue.value)[1]}
+          note={`${formatNumber(revenue.wholesaleOrders)} đơn sỉ · ${formatNumber(revenue.retailOrders)} đơn lẻ`}
+          delta={change(revenue.value, revenue.previousValue)}
           since={range.previous}
-          meter={{ value: deals.done, max: deals.current }}
-          meterLabel={`${formatPercent(deals.done, deals.current)} đã giao`}
+          meter={{ value: revenue.value, max: revenue.allTimeValue }}
+          meterLabel={`Tổng ${formatPrice(revenue.allTimeValue)}`}
         />
         <Kpi
           icon="quotes"
@@ -193,14 +204,18 @@ export function Overview({ stats, name }: OverviewProps) {
 
         <Card
           className="span-4"
-          title="Giá trị đơn chốt"
+          title="Doanh thu theo tháng"
           subtitle="12 tháng gần nhất"
         >
           <p className="hero-figure">
             {moneyParts(yearValue)[0]} <small>{moneyParts(yearValue)[1]}</small>
           </p>
           <p className="hero-figure__note">
-            Từ {formatNumber(yearDeals)} đơn, theo tháng tạo yêu cầu
+            Từ {formatNumber(yearDelivered)} đơn sỉ và đơn lẻ, theo tháng giao
+            hàng
+          </p>
+          <p className="hero-figure__note">
+            Tổng doanh thu toàn thời gian: {formatPrice(revenue.allTimeValue)}
           </p>
           <Area
             points={stats.monthly.map((month) => ({
@@ -210,7 +225,7 @@ export function Overview({ stats, name }: OverviewProps) {
               value: month.value,
             }))}
             format={(value) => `${formatMoneyShort(value)} ₫`}
-            caption="Giá trị đơn đã chốt theo tháng, 12 tháng gần nhất"
+            caption="Doanh thu đơn đã giao theo tháng, 12 tháng gần nhất"
           />
         </Card>
 
@@ -306,7 +321,7 @@ export function Overview({ stats, name }: OverviewProps) {
         <Card
           className="span-8"
           title="Nghệ nhân nổi bật"
-          subtitle={`Xếp theo giá trị đơn trúng · ${range.label} qua`}
+          subtitle={`Xếp theo doanh thu đơn đã giao · ${range.label} qua`}
         >
           <TopArtisans stats={stats} />
         </Card>
@@ -564,7 +579,7 @@ function TopArtisans({ stats }: { stats: AdminStats }) {
               Trúng đơn
             </th>
             <th scope="col" className="num">
-              Giá trị
+              Doanh thu
             </th>
             <th scope="col" className="num">
               Phản hồi
@@ -794,6 +809,17 @@ function downloadReport(stats: AdminStats) {
     ],
     [],
     ['Chỉ số', 'Kỳ này', range.previous],
+    [
+      'Doanh thu đơn đã giao (đồng)',
+      stats.revenue.value,
+      stats.revenue.previousValue,
+    ],
+    ['Tổng doanh thu toàn thời gian (đồng)', stats.revenue.allTimeValue, ''],
+    [
+      'Doanh thu đơn cũ chưa có ngày giao (đồng)',
+      stats.revenue.undatedValue,
+      '',
+    ],
     ['Yêu cầu báo giá', stats.quotes.current, stats.quotes.previous],
     ['Đơn đã chốt', stats.deals.current, stats.deals.previous],
     [
@@ -803,7 +829,7 @@ function downloadReport(stats: AdminStats) {
     ],
     ['Sản phẩm được hỏi', stats.quotes.quantity, ''],
     [],
-    ['Tháng', 'Yêu cầu', 'Số lượng', 'Đơn chốt', 'Giá trị (đồng)'],
+    ['Tháng', 'Yêu cầu', 'Số lượng', 'Đơn sỉ chốt', 'Doanh thu đã giao (đồng)'],
     ...stats.monthly.map((m) => [
       m.month,
       m.quotes,
@@ -822,7 +848,7 @@ function downloadReport(stats: AdminStats) {
       'Chào giá',
       'Từ chối',
       'Trúng đơn',
-      'Giá trị (đồng)',
+      'Doanh thu đã giao (đồng)',
     ],
     ...stats.topArtisans.map((a) => [
       a.name,

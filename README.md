@@ -4,7 +4,29 @@ A React application built with TanStack Start, TanStack Router, TypeScript, Vite
 
 ## Development
 
-Use Node.js 24 or later and a PostgreSQL server. Create an empty database owned by the vCraft database user, then set `DATABASE_URL` to that user's PostgreSQL connection URL.
+Use Node.js 24 or later and Docker Desktop (Linux containers). Start Docker Desktop, then run:
+
+```sh
+npm ci
+npm run dev:local
+```
+
+`dev:local` starts PostgreSQL 18 with Docker Compose, waits until it is healthy, applies all database migrations, and starts Vite at http://localhost:3000. The first run downloads the PostgreSQL image. If `.env` is missing, `db:up` creates it from `.env.example` with a generated database password. An existing `.env` is preserved; replace the example password if you copied it manually.
+
+`DATABASE_URL` is the single source for the local database user, password, name, and port. Local Docker setup accepts `localhost` or `127.0.0.1` only. PostgreSQL is exposed on `127.0.0.1:5432` by default and stores data in the `vcraft_postgres_data` Docker volume, outside the source tree.
+
+```sh
+npm run db:up      # Start PostgreSQL and wait for readiness
+npm run db:migrate # Apply pending migrations; safe to run again
+npm run db:logs    # Follow PostgreSQL logs; Ctrl+C exits
+npm run db:down    # Stop and remove the container; keep database data
+```
+
+Press Ctrl+C in the app terminal to stop Vite. PostgreSQL keeps running until `db:down` or Docker Desktop is stopped. Start again with `npm run dev:local`. The existing volume retains its original database credentials; changing `DATABASE_URL` alone does not change an initialized database's password. Do not delete the volume if you need its data.
+
+### Existing PostgreSQL server
+
+If you already run PostgreSQL locally or remotely, create an empty database owned by the vCraft database user, then set `DATABASE_URL` to that user's PostgreSQL connection URL. Docker is not required for this option.
 
 ```sql
 CREATE ROLE vcraft LOGIN PASSWORD 'replace-with-your-password';
@@ -63,7 +85,7 @@ On `/signup`, choose `Khách hàng` (customer) or `Nghệ nhân` (artisan), then
 
 The buyer dashboard opens to **Đơn hàng**, where customers can find retail orders, quote requests, and drafts. Under **Tài khoản**, buyers can edit their name, login email, or password. Changing the email or password requires the current password and signs out other sessions. Email changes use migration `017-account-email-updates.sql` to keep orders and quotes linked to the account.
 
-`/artisan` is a dashboard with **Tổng quan**, **Tài khoản**, **Yêu cầu báo giá**, **Đơn hàng**, **Sản phẩm**, **Lô sản xuất** and **Hồ sơ xưởng**. In **Tài khoản**, artisans can edit their name, change their login email, or change their password. Changing the login email or password requires the current password and signs out other sessions. Run `npm run db:migrate` on existing installations to add support for changing the login email (migration `017-account-email-updates.sql`). The overview shows, for the last 30 days, 90 days or 12 months: revenue from orders the workshop won, requests received, response and win rates, offered price compared with the buyer's target, product page views and QR scans, monthly charts, demand by category, a to-do list (unanswered requests, orders to start or finish, orders without a progress update this week, hidden or incomplete products, profile gaps), upcoming deliveries and notices from the village board. **Tải CSV đơn hàng** downloads the workshop's requests and orders (`/api/artisan-orders`).
+`/artisan` is a dashboard with **Tổng quan**, **Tài khoản**, **Yêu cầu báo giá**, **Đơn hàng**, **Sản phẩm**, **Lô sản xuất** and **Hồ sơ xưởng**. In **Tài khoản**, artisans can edit their name, change their login email, or change their password. Changing the login email or password requires the current password and signs out other sessions. Run `npm run db:migrate` on existing installations to add support for changing the login email (migration `017-account-email-updates.sql`). The overview shows, for the last 30 days, 90 days or 12 months: revenue from delivered wholesale and retail orders, requests received, response and win rates, offered price compared with the buyer's target, product page views and QR scans, monthly charts, demand by category, a to-do list (unanswered requests, orders to start or finish, orders without a progress update this week, hidden or incomplete products, profile gaps), upcoming deliveries and notices from the village board. **Tải CSV đơn hàng** downloads the workshop's requests and orders (`/api/artisan-orders`).
 
 In **Đơn hàng**, the chosen workshop posts progress updates (stage, percent, note and up to four photos). The first update moves an accepted order to in production. Customers see the timeline on their quote in `/account`.
 
@@ -89,15 +111,35 @@ In **Hồ sơ xưởng**, approved artisans can select a suggested address or dr
 
 Use **Giờ đón khách** in the same profile to set visiting days and hours, or choose **Chỉ đón khách theo hẹn**. The homepage map displays the saved hours and uses Vietnam time for its open-now filter.
 
-Customers can buy single items at the listed price. On a product page, **Đặt mua** opens a form for the quantity (up to the stock on hand when the workshop lists a quantity, otherwise up to 50; out-of-stock products cannot be ordered) and the delivery contact. The order goes straight to that workshop with no bidding, and payment is on delivery. A tracked quantity is reserved when the order is placed and returned if the customer cancels before confirmation or the workshop declines. In **Đơn hàng**, the workshop confirms with a delivery date or declines with a reason, posts progress updates and marks the order delivered; the customer follows it under **Đơn mua lẻ** in `/account` and gets notifications at each step. Retail revenue is included in the artisan overview and CSV export. Run `npm run db:migrate` to add retail orders (migration `016-retail-orders.sql`). The home page section **Cách mua** explains the two ways to buy: single items at the listed price, or wholesale and custom orders through quote requests.
+Customers can buy single items at the listed price. On a product page, **Đặt mua** opens a form for the quantity (up to 50 per retail order and no more than the available stock; out-of-stock products cannot be ordered) and the delivery contact. The order goes straight to that workshop with no bidding, and payment is on delivery. A tracked quantity is reserved when the order is placed and returned if the customer cancels before confirmation or the workshop declines. In **Đơn hàng**, the workshop confirms with a delivery date or declines with a reason, posts progress updates and marks the order delivered; the customer follows it under **Đơn mua lẻ** in `/account` and gets notifications at each step. Retail revenue is included in the artisan overview and CSV export. Run `npm run db:migrate` to add retail orders (migration `016-retail-orders.sql`). The home page section **Cách mua** explains the two ways to buy: single items at the listed price, or wholesale and custom orders through quote requests.
 
 Signed-in customers can write a quote request from `/account`. **Lưu bản nháp** stores the request in the account as a draft (state `draft`): fields may still be empty, the draft is listed under **Bản nháp chưa gửi** in `/account`, and it can be reopened with **Tiếp tục soạn** or deleted. Drafts are not sent to artisans and do not appear in admin lists or statistics. Sending checks every field and delivers the request to the suitable workshops: approved artisans whose profile accepts the requested category, who have published a product in that category, or who own the product being asked about. If no workshop matches, the request goes to every approved artisan account, including artisans without a workshop profile; the confirmation tells the customer which case applied and how many workshops received it. An artisan can offer the proposed unit price and completion date, revise them, or decline. Declined requests can be hidden from the artisan's inbox and restored while bidding remains open. The buyer can accept one offer in `/account`, and the selected artisan updates the order to in production and then delivered. The admin allocation editor still handles earlier requests.
 
 In `/account`, retail orders and quote requests have separate status filters. For both order types, buyers find completed deliveries under **Đã giao hàng** after the workshop selects **Đánh dấu đã giao hàng**. Migration `019-remove-shipping-status.sql` returns any orders still in the former shipping state to the active order list so the workshop can mark them delivered when they arrive.
 
+## Revenue and available stock
+
+### Cart and product choices
+
+Buyers can add different products and **Bộ / phiên bản** choices to `/cart`, change quantities, and checkout once with one recipient address. A cart can span workshops; each line keeps its own order status and delivery progress. Payment remains cash on delivery. Guests can build a cart on the current browser, and the cart survives sign-in. The app rechecks live prices and inventory before placing the entire cart in one transaction; a changed price or unavailable item requires review before retrying. A pending checkout keeps the same idempotency key across page reloads in the current tab to prevent duplicate orders after a lost response.
+
+In the artisan product form, **+ Thêm bộ / phiên bản** adds independently priced and stocked choices (for example, a 22-piece set and a 36-piece set). Stock quantities count sellable sets/choices. They are not component-product bundles. Catalog fields summarize active choices using their lowest price and combined ready stock. Removing a choice stops new sales while preserving existing order snapshots and stock returns. Workspace forms reject stale inventory revisions after stock changes.
+
+When converting an existing single-choice product to multiple choices, finish or cancel any older orders that still reserve its original stock first. The form explains this requirement instead of mixing the old reserved stock into new choices.
+
+Migrations `021-cart-and-product-variants.sql` and `022-inventory-version.sql` add these features. Run `npm run db:migrate` before starting the updated app. `npm run test:revenue` also checks atomic multi-workshop checkout, variant stock, price changes, retired choices, concurrent buyers, and stale inventory forms.
+
+Revenue is recognized only after an order is **delivered**, for both retail and wholesale orders. Placed, accepted, confirmed, in-production, cancelled, and declined orders do not contribute revenue. Amounts use the unit price and quantity saved in the order or accepted offer, so later product-price edits do not change historical revenue.
+
+Run `npm run db:migrate` to apply `020-delivery-revenue.sql`. New deliveries record `delivered_at` once. Period comparisons and monthly charts use this timestamp in Vietnam time. Existing delivered orders without a recorded delivery date remain in **total all-time revenue** and are clearly flagged; they are excluded from dated period and monthly figures until their actual delivery date is known. Closed-deal value is a separate order-book figure, not recognized revenue. The admin overview, workshop overview, performance rankings, and CSV exports use the same delivered-sales source.
+
+In **Sản phẩm**, workshops enter **Số lượng sẵn có để bán** when choosing **Còn hàng**. Public product pages, catalogs, and retail order forms show the full available quantity separately from the per-order limit. Legacy products without a quantity display **Chưa cập nhật**; made-to-order products do not claim ready stock. Placing a tracked order reserves stock; cancelling or declining returns it once.
+
+With the local app running on port 3000, run `npm run test:revenue` to check retail and wholesale lifecycles, concurrent retries, price snapshots, delivery timestamps, period boundaries, all-time and undated revenue, dashboard agreement, and CSV totals. The checks create temporary local fixtures and remove them afterward.
+
 ## Admin setup
 
-`/admin` opens on **Tổng quan**, a dashboard computed from the database: key figures for the last 30 days, 90 days or 12 months compared with the previous period, quote stages, monthly requests and closed-deal value, demand by product type and budget, artisan responses, top artisans, upcoming delivery deadlines and an admin to-do list. **Tải báo cáo** downloads the figures as CSV. Deal value comes from accepted artisan offers (unit price × quantity), so requests from the older allocation workflow count as deals without a value. The search box in the top bar finds quote requests by contact name, organization, email, phone, product type or full `YC-…` code.
+`/admin` opens on **Tổng quan**, a dashboard computed from the database: key figures for the last 30 days, 90 days or 12 months compared with the previous period, quote stages, monthly requests and delivered revenue, demand by product type and budget, artisan responses, top artisans, upcoming delivery deadlines and an admin to-do list. **Tải báo cáo** downloads the figures as CSV. The separate closed-deal figures describe accepted offers rather than recognized revenue; older allocation requests without a recorded unit price have no monetary value. The search box in the top bar finds quote requests by contact name, organization, email, phone, product type or full `YC-…` code.
 
 New artisan registrations wait for approval. In `/admin`, open **Hộ gia đình** and verify that the applicant is a local craft household before approving the account. Approval grants workshop access and makes its listings eligible for public display. Accounts created before the approval workflow also start in **Chờ duyệt** when migrating.
 

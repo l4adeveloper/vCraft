@@ -3,13 +3,13 @@ import { useSyncExternalStore } from 'react'
 /**
  * Công tắc chuyển động của cả trang là class `motion` trên <html>, do đoạn
  * script trong <head> gắn trước khi vẽ (xem `routes/__root.tsx`):
- *   - người dùng không bật "giảm chuyển động" → có class;
- *   - thêm `?motion=on` vào URL → luôn có class (để kiểm thử);
+ *   - mặc định bật chuyển động, tương đương `?motion=on`;
+ *   - thêm `?motion=off` vào URL → tắt chuyển động;
  *   - không có JavaScript → không có class, trang đứng yên và đọc được.
  * CSS dùng `html.motion …` / `html:not(.motion) …`; component dùng hook này.
  */
 export const MOTION_BOOT_SCRIPT =
-  "(function(){try{var d=document.documentElement;if(/[?&]motion=on/.test(location.search)||!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('motion')}catch(e){}})()"
+  "(function(){try{document.documentElement.classList.toggle('motion',new URLSearchParams(location.search).get('motion')!=='off')}catch(e){}})()"
 
 const noop = () => () => {}
 

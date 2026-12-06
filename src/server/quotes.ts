@@ -617,7 +617,10 @@ export async function updateQuote(value: unknown) {
     if (approved.rowCount !== increased.length) return 409
   }
   const result = await db.query(
-    `UPDATE quotes SET status = $1, allocations = $2, version = version + 1
+    `UPDATE quotes SET
+       delivered_at = CASE WHEN $1 = 'completed' AND status <> 'completed' THEN CURRENT_TIMESTAMP
+         WHEN $1 = 'completed' THEN delivered_at ELSE NULL END,
+       status = $1, allocations = $2, version = version + 1
      WHERE id = $3 AND version = $4`,
     [status, JSON.stringify(updated), id, version],
   )

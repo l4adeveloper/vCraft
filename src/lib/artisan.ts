@@ -10,6 +10,15 @@ export const PRODUCTION_STAGES = [
 ] as const
 
 export const MAX_UNIT_PRICE = 1_000_000_000
+export const MAX_STOCK_QUANTITY = 10_000_000
+export const MAX_PRODUCT_VARIANTS = 20
+export interface ProductVariant {
+  id: string
+  name: string
+  price: number
+  stockStatus: StockStatus
+  stockQuantity: number | null
+}
 export const MAX_WORKSHOP_PHOTOS = 4
 export const MAX_IMAGE_URL_LENGTH = 1024
 export const MIN_LOCATION_QUERY_LENGTH = 3
@@ -125,7 +134,11 @@ export interface ArtisanProduct {
   /** Số ngày làm một đơn, nếu xưởng khai. */
   leadTimeDays: number | null
   stockStatus: StockStatus
+  /** Hàng có thể bán ngay; `null` khi chưa khai hoặc chỉ làm theo đơn. */
   stockQuantity: number | null
+  /** Có lựa chọn thì giá và tồn kho được quản lý riêng theo từng lựa chọn. */
+  variants: Array<ProductVariant>
+  stockVersion: number
   /** Xưởng tạm ẩn khỏi cửa hàng. */
   hidden: boolean
   /** Lý do Ban quản lý ẩn sản phẩm; `null` nếu không bị ẩn. */

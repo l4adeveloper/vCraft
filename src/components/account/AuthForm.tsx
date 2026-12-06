@@ -13,7 +13,13 @@ const SIGNUP_ROLES = [
   { value: 'artisan', label: 'Nghệ nhân' },
 ] as const
 
-export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
+export function AuthForm({
+  mode,
+  redirectTo,
+}: {
+  mode: 'login' | 'signup'
+  redirectTo?: '/cart'
+}) {
   const hydrated = useHydrated()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -56,7 +62,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           const { role } = (await response.json()) as { role?: AccountRole }
           window.location.assign(accountPage(role ?? signupRole ?? 'customer'))
         } else {
-          window.location.assign('/home')
+          window.location.assign(redirectTo ?? '/home')
         }
         return
       }

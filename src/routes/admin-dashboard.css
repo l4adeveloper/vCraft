@@ -219,7 +219,7 @@
 
 /* ---------- Nội dung ---------- */
 .dash-content {
-  max-width: 1440px;
+  width: 100%;
   padding: clamp(20px, 3vw, 32px);
 }
 .dash-head {
@@ -337,6 +337,9 @@
 }
 
 /* Chỉ số chính */
+.revenue-history-notice {
+  margin-bottom: 20px;
+}
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

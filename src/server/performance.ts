@@ -1,6 +1,7 @@
 import { STAT_RANGES } from '#/lib/admin-stats'
 import { isoDate } from '#/lib/quote'
 import { database } from './db'
+import { DELIVERED_SALES_SQL } from './revenue'
 import type { StatRange, WorkshopPerformance } from '#/lib/admin-stats'
 
 /** Hiệu suất của mọi nghệ nhân đã duyệt trong khoảng thời gian `range`. */
@@ -9,11 +10,14 @@ export async function getWorkshopPerformance(range: StatRange) {
   const { rows } = await database().query<WorkshopPerformance>(
     `WITH invites AS (
        SELECT i.artisan_email, i.response, i.responded_at, q.created_at, q.flow_state,
-         (q.accepted_invitation_id = i.id) IS TRUE AS won,
-         CASE WHEN q.accepted_invitation_id = i.id
-           THEN i.unit_price::bigint * (q.request->>'quantity')::bigint ELSE 0 END AS value
+         (q.accepted_invitation_id = i.id) IS TRUE AS won
        FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
        WHERE q.created_at >= CURRENT_TIMESTAMP - make_interval(days => $1)
+     ), sales AS (
+       SELECT artisan_email, COUNT(*)::int AS delivered, SUM(value)::float8 AS value
+       FROM (${DELIVERED_SALES_SQL}) delivered
+       WHERE delivered_at >= CURRENT_TIMESTAMP - make_interval(days => $1)
+       GROUP BY artisan_email
      )
      SELECT a.email, COALESCE(NULLIF(a.display_name, ''), w.name, a.email) AS name,
        w.name AS workshop, w.id AS "workshopId",
@@ -21,8 +25,8 @@ export async function getWorkshopPerformance(range: StatRange) {
        COUNT(i.*) FILTER (WHERE i.response <> 'pending')::int AS responded,
        COUNT(i.*) FILTER (WHERE i.response = 'offered')::int AS offered,
        COUNT(i.*) FILTER (WHERE i.won)::int AS won,
-       COUNT(i.*) FILTER (WHERE i.won AND i.flow_state = 'delivered')::int AS delivered,
-       COALESCE(SUM(i.value), 0)::float8 AS value,
+       COALESCE(MAX(s.delivered), 0)::int AS delivered,
+       COALESCE(MAX(s.value), 0)::float8 AS value,
        (AVG(EXTRACT(EPOCH FROM (i.responded_at - i.created_at)) / 3600)
          FILTER (WHERE i.responded_at IS NOT NULL))::float8 AS "responseHours",
        COUNT(i.*) FILTER (WHERE i.response = 'pending' AND i.flow_state IN ('sent', 'bidding')
@@ -35,6 +39,7 @@ export async function getWorkshopPerformance(range: StatRange) {
      FROM accounts a
      LEFT JOIN artisan_workshops w ON w.account_email = a.email
      LEFT JOIN invites i ON i.artisan_email = a.email
+     LEFT JOIN sales s ON s.artisan_email = a.email
      WHERE a.role = 'artisan' AND a.artisan_status = 'approved'
      GROUP BY a.email, a.display_name, a.last_sign_in_at, w.id, w.name
      ORDER BY value DESC, won DESC, offered DESC, name`,

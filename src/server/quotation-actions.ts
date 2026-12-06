@@ -86,6 +86,7 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
       const offer = await client.query(
         `SELECT 1 FROM quote_invitations i
          JOIN accounts a ON a.email = i.artisan_email AND a.artisan_status = 'approved'
+           AND a.disabled_at IS NULL
          WHERE i.quote_id = $1 AND i.id = $2 AND i.version = $3
            AND i.response = 'offered' AND i.completion_date >= $4::date
          FOR SHARE OF a`,
@@ -171,10 +172,13 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
       const step = ORDER_STEPS[action]
       if (quote.flow_state === step.to) return 200
       if (quote.flow_state !== step.from) return 409
-      await client.query('UPDATE quotes SET flow_state = $2 WHERE id = $1', [
-        id,
-        step.to,
-      ])
+      await client.query(
+        `UPDATE quotes SET flow_state = $2,
+        delivered_at = CASE WHEN $2 = 'delivered'
+          THEN COALESCE(delivered_at, CURRENT_TIMESTAMP) ELSE delivered_at END
+        WHERE id = $1`,
+        [id, step.to],
+      )
       await notifyBuyer(client, id, step.kind, step.title)
       return 200
     }

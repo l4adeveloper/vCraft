@@ -2,6 +2,7 @@ import { STAT_RANGES } from '#/lib/admin-stats'
 import { isoDate } from '#/lib/quote'
 import { database } from './db'
 import { quoteCode } from './quotes'
+import { getRevenueStats } from './revenue'
 import type { ArtisanStats, ArtisanUpcoming } from '#/lib/artisan-stats'
 import type { StatRange } from '#/lib/admin-stats'
 
@@ -22,7 +23,7 @@ const INVITES = `
   FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
   WHERE i.artisan_email = $1 AND q.flow_state IS DISTINCT FROM 'draft'`
 
-/** Đơn lẻ xưởng đã nhận: tính vào doanh thu. */
+/** Đơn lẻ xưởng đã nhận; giá trị đơn được tách riêng với doanh thu đã giao. */
 const RETAIL_TAKEN = `('confirmed', 'in-production', 'delivered')`
 
 const IN_RANGE = `created_at >= CURRENT_TIMESTAMP - make_interval(days => $2)`
@@ -50,7 +51,7 @@ export async function getArtisanStats(
     top,
     catalog,
     retail,
-    retailMonthly,
+    revenue,
   ] = await Promise.all([
     db.query<Row & { ratio: number | null }>(
       `SELECT
@@ -167,24 +168,18 @@ export async function getArtisanStats(
          FROM retail_orders WHERE workshop_id = $1`,
       [workshopId, days, inAWeek],
     ),
-    db.query<{ month: string; value: number }>(
-      `SELECT to_char(date_trunc('month', created_at AT TIME ZONE ${ZONE}), 'YYYY-MM') AS month,
-           SUM(unit_price::bigint * quantity)::float8 AS value
-         FROM retail_orders WHERE workshop_id = $1 AND status IN ${RETAIL_TAKEN}
-           AND created_at >= CURRENT_TIMESTAMP - interval '12 months'
-         GROUP BY 1`,
-      [workshopId],
-    ),
+    getRevenueStats(range, email),
   ])
 
   const s = summary.rows[0]
   const r = retail.rows[0]
-  const retailByMonth = new Map(
-    retailMonthly.rows.map((row) => [row.month, row.value]),
+  const revenueByMonth = new Map(
+    revenue.monthly.map((row) => [row.month, row.value]),
   )
   const c = catalog.rows[0]
   const v = views.rows[0]
   return {
+    revenue,
     range,
     today,
     invitations: {
@@ -203,10 +198,10 @@ export async function getArtisanStats(
       delivered: s.delivered,
     },
     offerVsTarget: s.ratio,
-    // Doanh thu theo tháng gồm cả đơn sỉ được chọn và đơn lẻ đã xác nhận.
+    // Doanh thu theo thời điểm giao thực tế, không theo tháng tạo đơn.
     monthly: monthly.rows.map((month) => ({
       ...month,
-      value: month.value + (retailByMonth.get(month.month) ?? 0),
+      value: revenueByMonth.get(month.month) ?? 0,
     })),
     retail: {
       current: r.current,

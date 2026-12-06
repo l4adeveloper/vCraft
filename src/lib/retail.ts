@@ -1,3 +1,4 @@
+import { formatNumber } from './format'
 import type { StockStatus } from './artisan'
 import type { ProgressEntry } from './quotation'
 
@@ -15,6 +16,21 @@ export type RetailStatus = keyof typeof RETAIL_STATUSES
 
 /** Số lượng tối đa một đơn lẻ khi xưởng không khai số hàng sẵn có. */
 export const MAX_RETAIL_QUANTITY = 50
+
+/** Số hàng sẵn có, tách riêng với giới hạn số lượng của một đơn mua lẻ. */
+export function stockQuantityLabel(
+  product: {
+    stockStatus: StockStatus
+    stockQuantity: number | null
+  },
+  unit = 'sản phẩm',
+) {
+  if (product.stockStatus === 'made-to-order') return 'Làm theo đơn'
+  if (product.stockStatus === 'out-of-stock') return `0 ${unit}`
+  return product.stockQuantity === null
+    ? 'Chưa cập nhật'
+    : `${formatNumber(product.stockQuantity)} ${unit}`
+}
 
 /**
  * Số lượng tối đa khách đặt lẻ được. 0 nghĩa là không đặt được (hết hàng).
@@ -42,6 +58,8 @@ export interface RetailOrder {
   code: string
   productId: string | null
   productName: string
+  variantName: string | null
+  checkoutId: string | null
   photoUrl: string
   unitPrice: number
   quantity: number

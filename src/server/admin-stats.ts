@@ -4,6 +4,7 @@ import { isoDate } from '#/lib/quote'
 import { QUOTATION_STATES } from '#/lib/quotation'
 import { database } from './db'
 import { quoteCode } from './quotes'
+import { DELIVERED_SALES_SQL, getRevenueStats } from './revenue'
 import type { AdminStats, QuoteStage, StatRange } from '#/lib/admin-stats'
 import type { QuotationState } from '#/lib/quotation'
 import type { QuoteStatus } from '#/data/types'
@@ -55,6 +56,7 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
     topArtisans,
     upcoming,
     community,
+    revenue,
   ] = await Promise.all([
     db.query<Row>(
       `SELECT
@@ -138,21 +140,29 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
       won: number
       value: number
     }>(
-      `SELECT i.artisan_email AS email,
-         MAX(COALESCE(NULLIF(a.display_name, ''), i.artisan_name)) AS name,
-         w.name AS workshop,
-         COUNT(*)::int AS invited,
-         COUNT(*) FILTER (WHERE i.response = 'offered')::int AS offered,
-         COUNT(*) FILTER (WHERE i.response = 'declined')::int AS declined,
-         COUNT(*) FILTER (WHERE q.accepted_invitation_id = i.id)::int AS won,
-         COALESCE(SUM(i.unit_price::bigint * (q.request->>'quantity')::bigint)
-           FILTER (WHERE q.accepted_invitation_id = i.id), 0)::float8 AS value
-       FROM quote_invitations i
-       JOIN quotes q ON q.id = i.quote_id
-       LEFT JOIN accounts a ON a.email = i.artisan_email
-       LEFT JOIN artisan_workshops w ON w.account_email = i.artisan_email
-       WHERE q.${IN_RANGE}
-       GROUP BY i.artisan_email, w.name
+      `WITH invitations AS (
+         SELECT i.artisan_email, COUNT(*)::int AS invited,
+           COUNT(*) FILTER (WHERE i.response = 'offered')::int AS offered,
+           COUNT(*) FILTER (WHERE i.response = 'declined')::int AS declined,
+           COUNT(*) FILTER (WHERE q.accepted_invitation_id = i.id)::int AS won
+         FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
+         WHERE q.${IN_RANGE} AND q.flow_state IS DISTINCT FROM 'draft'
+         GROUP BY i.artisan_email
+       ), sales AS (
+         SELECT artisan_email, SUM(value)::float8 AS value
+         FROM (${DELIVERED_SALES_SQL}) delivered
+         WHERE delivered_at >= CURRENT_TIMESTAMP - make_interval(days => $1)
+         GROUP BY artisan_email
+       )
+       SELECT a.email, COALESCE(NULLIF(a.display_name, ''), w.name, a.email) AS name,
+         w.name AS workshop, COALESCE(i.invited, 0) AS invited,
+         COALESCE(i.offered, 0) AS offered, COALESCE(i.declined, 0) AS declined,
+         COALESCE(i.won, 0) AS won, COALESCE(s.value, 0)::float8 AS value
+       FROM accounts a
+       LEFT JOIN artisan_workshops w ON w.account_email = a.email
+       LEFT JOIN invitations i ON i.artisan_email = a.email
+       LEFT JOIN sales s ON s.artisan_email = a.email
+       WHERE i.artisan_email IS NOT NULL OR s.artisan_email IS NOT NULL
        ORDER BY value DESC, won DESC, offered DESC, name
        LIMIT 5`,
       [days],
@@ -188,6 +198,7 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
          (SELECT COUNT(*) FROM community_notices WHERE published_at IS NOT NULL)::int AS published,
          (SELECT COUNT(*) FROM community_notices WHERE published_at IS NULL)::int AS drafts`,
     ),
+    getRevenueStats(range),
   ])
 
   const s = summary.rows[0]
@@ -201,6 +212,7 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
   for (const row of stages.rows) stageCounts[row.stage] = row.count
 
   return {
+    revenue,
     range,
     today,
     quotes: {
@@ -232,7 +244,11 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
     customers: c.customers,
     notices: { published: c.published, drafts: c.drafts },
     stages: stageCounts,
-    monthly: monthly.rows,
+    monthly: monthly.rows.map((month) => ({
+      ...month,
+      value:
+        revenue.monthly.find((sale) => sale.month === month.month)?.value ?? 0,
+    })),
     productTypes: productTypes.rows,
     budgets: budgets.rows,
     topArtisans: topArtisans.rows,

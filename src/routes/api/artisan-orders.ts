@@ -4,6 +4,7 @@ import { currentAccount } from '#/server/auth'
 import { RETAIL_STATUSES } from '#/lib/retail'
 import { getArtisanInvitations } from '#/server/quotes'
 import { getArtisanRetailOrders } from '#/server/retail-orders'
+import { getRevenueEntries } from '#/server/revenue'
 
 /** Dấu BOM để Excel nhận đúng UTF-8. */
 const BOM = String.fromCharCode(0xfeff)
@@ -32,10 +33,14 @@ export const Route = createFileRoute('/api/artisan-orders')({
           return new Response('Cần đăng nhập bằng tài khoản xưởng đã duyệt', {
             status: 403,
           })
-        const [rows, retail] = await Promise.all([
+        const [rows, retail, revenue] = await Promise.all([
           getArtisanInvitations(account.email),
           getArtisanRetailOrders(account.email),
+          getRevenueEntries(account.email),
         ])
+        const sales = new Map(
+          revenue.map((sale) => [`${sale.kind}:${sale.id}`, sale]),
+        )
         const header = [
           'Loại đơn',
           'Mã',
@@ -50,10 +55,15 @@ export const Route = createFileRoute('/api/artisan-orders')({
           'Khách chọn xưởng',
           'Trạng thái đơn',
           'Thành tiền',
+          'Doanh thu đã giao',
+          'Ngày giao thực tế',
           'Tiến độ (%)',
           'Yêu cầu riêng',
+          'Bộ / phiên bản',
+          'Mã giỏ hàng',
         ]
         const lines = rows.map((row) => {
+          const sale = sales.get(`wholesale:${row.id}`)
           const percent = [...row.progress]
             .reverse()
             .find((entry) => entry.percent !== null)?.percent
@@ -73,13 +83,18 @@ export const Route = createFileRoute('/api/artisan-orders')({
             row.selected && row.unitPrice !== null
               ? row.unitPrice * row.quantity
               : null,
+            sale?.value ?? 0,
+            sale ? (sale.deliveredAt ?? 'Chưa có ngày giao') : null,
             percent ?? null,
             row.customization,
+            null,
+            null,
           ]
             .map(cell)
             .join(',')
         })
         const retailLines = retail.map((order) => {
+          const sale = sales.get(`retail:${order.id}`)
           const percent = [...order.progress]
             .reverse()
             .find((entry) => entry.percent !== null)?.percent
@@ -97,8 +112,14 @@ export const Route = createFileRoute('/api/artisan-orders')({
             null,
             RETAIL_STATUSES[order.status],
             order.unitPrice * order.quantity,
+            sale?.value ?? 0,
+            sale ? (sale.deliveredAt ?? 'Chưa có ngày giao') : null,
             percent ?? null,
             order.contact.note,
+            order.variantName,
+            order.checkoutId
+              ? `GH-${order.checkoutId.slice(0, 8).toUpperCase()}`
+              : null,
           ]
             .map(cell)
             .join(',')
