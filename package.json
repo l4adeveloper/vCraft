@@ -22,7 +22,7 @@
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test:allocations": "node --env-file-if-exists=.env scripts/test-allocations.mjs"
+    "test:allocations": "node --env-file-if-exists=.env scripts/test-allocations.mjs",
     "test:revenue": "node --import tsx --env-file-if-exists=.env scripts/test-revenue.mjs"
   },
   "dependencies": {

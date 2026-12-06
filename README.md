@@ -77,6 +77,12 @@ The build produces browser assets in `dist/client` and a server bundle in `dist/
 
 Start supplies the default client hydration and server rendering entry points. File routes live in `src/routes`; the Start plugin handles route generation and code splitting.
 
+### Data access
+
+Server code uses the interfaces in `src/server/db/contract.ts` for parameterized queries and transactions. The PostgreSQL adapter in `src/server/db/postgres.ts` owns the `pg` pool, transaction lifecycle, transaction-scoped locks, and translation of unique constraint errors.
+
+PostgreSQL is the supported database engine. Switching engines would require a new adapter and changes to the SQL in server modules and migrations, including JSONB and array queries and row locking.
+
 ## Sign-in and registration
 
 Run `npm run db:migrate` when upgrading an existing installation to enable artisan registration and the artisan workspace. Existing accounts and sessions carry forward.

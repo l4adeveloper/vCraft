@@ -4,8 +4,8 @@ import { audit } from './account-admin'
 import { withTransaction } from './db'
 import { record, UUID_V4 } from './http'
 import { notify } from './notifications'
-import type { PoolClient } from 'pg'
 import type { QuotationState } from '#/lib/quotation'
+import type { DatabaseSession } from './db'
 
 export function validAllocationVersion(value: unknown): value is number {
   return (
@@ -210,7 +210,7 @@ export async function acceptAllocation(
 }
 
 /** The parent order finishes only after every assigned workshop has delivered. */
-export async function syncAllocatedState(client: PoolClient, id: string) {
+export async function syncAllocatedState(client: DatabaseSession, id: string) {
   await client.query(
     `UPDATE quotes SET
     flow_state=CASE WHEN NOT EXISTS (SELECT 1 FROM quote_assignments WHERE quote_id=$1 AND state<>'delivered')

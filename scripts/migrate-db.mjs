@@ -8,9 +8,7 @@ const migrations = readdirSync(directory)
 const db = database()
 try {
   await withTransaction(async (client) => {
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext('vcraft-schema'))",
-    )
+    await client.lock('vcraft-schema')
     await client.query(
       'CREATE TABLE IF NOT EXISTS schema_migrations (filename TEXT PRIMARY KEY)',
     )
@@ -29,5 +27,5 @@ try {
   })
   console.log('vCraft PostgreSQL schema is ready.')
 } finally {
-  await db.end()
+  await db.close()
 }

@@ -11,13 +11,14 @@ import {
   STOCK_STATUSES,
   normalizeBatchCode,
 } from '#/lib/artisan'
+import type { ProductCatalogSearch } from '#/lib/catalog'
 import { parseImageUrl } from '#/lib/images'
 import { isoDate, isValidDate } from '#/lib/quote'
 import { isMapPosition } from '#/lib/village-map'
 import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
 import { withQr } from './batch-qr'
 import { getCatalog } from './catalog'
-import { database, withTransaction } from './db'
+import { database, UniqueConstraintError, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import {
   readVariants,
@@ -127,27 +128,58 @@ type CatalogProduct = Pick<
   | 'stockQuantity'
 >
 
-export async function getPublicArtisanProducts(workshopId?: string) {
-  if (workshopId !== undefined && !UUID_V4.test(workshopId)) return null
-  const { rows } = await database().query<
-    (CatalogProduct | { [Key in keyof CatalogProduct]: null }) & {
-      workshopName: string
-    }
-  >(
-    `SELECT p.id, p.name, p.price, p.photo_url AS "photoUrl",
-            p.product_type AS "productType", p.stock_status AS "stockStatus",
-            p.stock_quantity AS "stockQuantity", w.name AS "workshopName"
-     FROM artisan_workshops w
-     JOIN accounts a ON a.email = w.account_email AND ${PUBLIC_OWNER}
-     LEFT JOIN artisan_products p ON p.workshop_id = w.id AND ${VISIBLE_PRODUCT}
-     WHERE ($1::uuid IS NULL AND p.id IS NOT NULL) OR w.id = $1
-     ORDER BY p.created_at DESC, p.id DESC`,
-    [workshopId ?? null],
-  )
+const CATALOG_PAGE_SIZE = 24
 
-  const workshopName = workshopId ? rows.at(0)?.workshopName : null
-  if (workshopName === undefined) return null
-  return { workshopName, products: rows.filter((row) => row.id !== null) }
+export async function getPublicArtisanProducts({
+  workshop,
+  type,
+  page = 1,
+}: ProductCatalogSearch) {
+  if (workshop !== undefined && !UUID_V4.test(workshop)) return null
+  const {
+    rows: [result],
+  } = await database().query<{
+    workshopName: string | null
+    productTypes: Array<string>
+    products: Array<CatalogProduct & { workshopName: string }>
+    page: number
+    pages: number
+  }>(
+    `WITH public_workshops AS NOT MATERIALIZED (
+       SELECT w.id, w.name FROM artisan_workshops w
+       JOIN accounts a ON a.email = w.account_email AND ${PUBLIC_OWNER}
+       WHERE $1::uuid IS NULL OR w.id = $1
+     ), public_products AS NOT MATERIALIZED (
+       SELECT p.id, p.name, p.price, p.photo_url, p.product_type, p.stock_status,
+              p.stock_quantity, p.created_at, w.name AS workshop_name
+       FROM artisan_products p JOIN public_workshops w ON w.id = p.workshop_id
+       WHERE ${VISIBLE_PRODUCT}
+     ), category_counts AS (
+       SELECT product_type, COUNT(*) AS count FROM public_products GROUP BY product_type
+     ), catalog AS (
+       SELECT COALESCE(ARRAY_AGG(product_type ORDER BY product_type)
+                FILTER (WHERE product_type <> ''), '{}') AS "productTypes",
+              GREATEST(1, CEIL(COALESCE(SUM(count)
+                FILTER (WHERE $2::text IS NULL OR product_type = $2), 0) / $4::int))::int AS pages
+       FROM category_counts
+     ), pagination AS (
+       SELECT catalog.*, LEAST($3::bigint, pages)::int AS page FROM catalog
+     ), page_products AS (
+       SELECT id, name, price, photo_url AS "photoUrl", product_type AS "productType",
+              stock_status AS "stockStatus", stock_quantity AS "stockQuantity",
+              workshop_name AS "workshopName", created_at
+       FROM public_products WHERE $2::text IS NULL OR product_type = $2
+       ORDER BY created_at DESC, id DESC
+       LIMIT $4::int OFFSET ((SELECT page FROM pagination) - 1)::bigint * $4::int
+     )
+     SELECT (SELECT name FROM public_workshops WHERE id = $1) AS "workshopName",
+            pagination.*,
+            COALESCE((SELECT jsonb_agg(to_jsonb(p) - 'created_at' ORDER BY created_at DESC, id DESC)
+                      FROM page_products p), '[]') AS products
+     FROM pagination`,
+    [workshop ?? null, type ?? null, page, CATALOG_PAGE_SIZE],
+  )
+  return workshop && result.workshopName === null ? null : result
 }
 
 export async function getPublicArtisanProduct(
@@ -276,8 +308,7 @@ export async function saveProductionBatch(email: string, value: unknown) {
       return result.rowCount ? 200 : 403
     } catch (error) {
       const duplicateCode =
-        record(error) &&
-        error.code === '23505' &&
+        error instanceof UniqueConstraintError &&
         error.constraint === 'production_batches_code_key'
       if (!duplicateCode) throw error
     }

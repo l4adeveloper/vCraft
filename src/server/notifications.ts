@@ -1,7 +1,5 @@
 import { database } from './db'
-import type { PoolClient } from 'pg'
-
-type Queryable = Pick<PoolClient, 'query'>
+import type { DatabaseSession } from './db'
 
 export interface AppNotification {
   id: string
@@ -15,7 +13,7 @@ export interface AppNotification {
 
 /** Gửi một thông báo trong ứng dụng tới tài khoản `email`. */
 export async function notify(
-  db: Queryable,
+  db: DatabaseSession,
   email: string,
   kind: string,
   title: string,
@@ -38,7 +36,7 @@ export async function notify(
 
 /** Gửi cùng một thông báo tới nhiều tài khoản. */
 export async function notifyMany(
-  db: Queryable,
+  db: DatabaseSession,
   emails: Array<string>,
   kind: string,
   title: string,

@@ -8,7 +8,7 @@ import { syncVariantSummary, VARIANTS_JSON } from './product-variants'
 import type { CartItem, CartLine, CheckoutReceipt } from '#/lib/cart'
 import type { ProductVariant, StockStatus } from '#/lib/artisan'
 import type { RetailContact } from '#/lib/retail'
-import type { PoolClient } from 'pg'
+import type { DatabaseSession } from './db'
 
 export function orderCode(id: string) {
   return `DH-${Buffer.from(id.replaceAll('-', ''), 'hex').toString('base64url')}`
@@ -84,7 +84,7 @@ interface SaleProduct {
 }
 
 async function resolveLines(
-  client: Pick<PoolClient, 'query'>,
+  client: DatabaseSession,
   lines: Array<CartLine>,
   lock = false,
 ) {
@@ -147,7 +147,7 @@ export async function previewCart(value: unknown) {
 }
 
 async function receipt(
-  client: Pick<PoolClient, 'query'>,
+  client: DatabaseSession,
   id: string,
 ): Promise<CheckoutReceipt> {
   const { rows } = await client.query<CheckoutReceipt['orders'][number]>(
@@ -183,9 +183,7 @@ export async function placeCheckout(
   )
     return { status: 400 }
   return withTransaction(async (client) => {
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
-      `vcraft-retail-order:${id}`,
-    ])
+    await client.lock(`vcraft-retail-order:${id}`)
     if (single) {
       const old = await client.query<{ buyer_email: string | null }>(
         'SELECT buyer_email FROM retail_orders WHERE id=$1',

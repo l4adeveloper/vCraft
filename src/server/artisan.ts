@@ -10,6 +10,7 @@ import {
 } from './artisan-store'
 import { DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { ARTISAN_TABS } from '#/lib/artisan-stats'
+import { readProductCatalogSearch } from '#/lib/catalog'
 import { getArtisanStats } from './artisan-stats'
 import { currentAccount } from './auth'
 import { getArtisanNotices } from './community-store'
@@ -17,6 +18,7 @@ import { getArtisanRetailOrders } from './retail-orders'
 import { record } from './http'
 import type { ArtisanTab } from '#/lib/artisan-stats'
 import type { StatRange } from '#/lib/admin-stats'
+import type { ProductCatalogSearch } from '#/lib/catalog'
 import { getArtisanInvitations, getArtisanQuotes } from './quotes'
 
 function readArtisanQuery(input: unknown): {
@@ -81,8 +83,8 @@ export const getArtisanDashboard = createServerFn()
   })
 
 export const listPublishedProducts = createServerFn()
-  .validator((id: string | undefined) =>
-    id === undefined || typeof id === 'string' ? id : '',
+  .validator((input: ProductCatalogSearch) =>
+    readProductCatalogSearch(record(input) ? input : {}),
   )
   .handler(({ data }) => getPublicArtisanProducts(data))
 

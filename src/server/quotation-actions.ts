@@ -5,8 +5,8 @@ import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import { notify } from './notifications'
 import { acceptAllocation, syncAllocatedState } from './quote-allocations'
-import type { PoolClient } from 'pg'
 import type { QuotationState } from '#/lib/quotation'
+import type { DatabaseSession } from './db'
 
 type Actor = { role: 'customer' | 'artisan'; email: string }
 
@@ -267,7 +267,7 @@ export async function actOnQuotation(actor: Actor, input: unknown) {
 
 /** Báo cho khách (nếu yêu cầu gắn tài khoản) về thay đổi của đơn. */
 async function notifyBuyer(
-  client: Pick<PoolClient, 'query'>,
+  client: DatabaseSession,
   id: string,
   kind: string,
   title: string,

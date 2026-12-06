@@ -239,6 +239,13 @@ try {
         'Prepared temporary UI fixtures in node_modules/.cache/vcraft/allocation-ui.json',
       )
     } else {
+      await assert.rejects(
+        db.query(
+          'UPDATE quotes SET flow_state=NULL, allocation_plan=TRUE WHERE id=$1',
+          [id],
+        ),
+        { code: '23514', constraint: 'quotes_flow_state_check' },
+      )
       const baseline = await revenue.getRevenueStats('30d')
       const cookie = await login(admin)
       const buyerCookie = await login(buyer)
@@ -619,7 +626,7 @@ try {
   }
 } finally {
   if (!keep) await cleanup()
-  if (db) await db.end()
+  if (db) await db.close()
   await vite.close()
   if (!keep) console.log('Removed temporary allocation test records.')
 }

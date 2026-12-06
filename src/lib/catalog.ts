@@ -19,3 +19,28 @@ export const CATALOG_LIMITS = {
   budgets: 10,
   length: 40,
 } as const
+
+export interface ProductCatalogSearch {
+  workshop?: string
+  type?: string
+  page?: number
+}
+
+export function readProductCatalogSearch({
+  workshop,
+  type,
+  page,
+}: Record<string, unknown>): ProductCatalogSearch {
+  return {
+    workshop:
+      workshop === undefined || typeof workshop === 'string' ? workshop : '',
+    type:
+      typeof type === 'string' && type.length <= CATALOG_LIMITS.length
+        ? type.trim() || undefined
+        : undefined,
+    page:
+      typeof page === 'number' && Number.isSafeInteger(page) && page > 1
+        ? page
+        : undefined,
+  }
+}

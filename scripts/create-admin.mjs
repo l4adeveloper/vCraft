@@ -46,5 +46,5 @@ try {
     `Admin account ready for ${email}. Existing sessions were revoked.`,
   )
 } finally {
-  await db.end()
+  await db.close()
 }

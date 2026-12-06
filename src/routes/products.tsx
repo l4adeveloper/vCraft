@@ -1,26 +1,30 @@
 import { thumbUrl } from '#/lib/images'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  notFound,
+  redirect,
+} from '@tanstack/react-router'
+import { readProductCatalogSearch } from '#/lib/catalog'
 import { cx, formatPrice } from '#/lib/format'
 import { stockQuantityLabel } from '#/lib/retail'
 import { useCatalog } from '#/lib/use-catalog'
 import { listPublishedProducts } from '#/server/artisan'
 import './artisan-catalog.css'
 
-type CatalogSearch = { workshop?: string; type?: string }
-
 export const Route = createFileRoute('/products')({
-  validateSearch: ({ workshop, type }: Record<string, unknown>) => {
-    const search: CatalogSearch = {}
-    if (workshop !== undefined)
-      search.workshop = typeof workshop === 'string' ? workshop : ''
-    if (typeof type === 'string' && type.trim() && type.length <= 40)
-      search.type = type.trim()
-    return search
-  },
-  loaderDeps: ({ search }) => ({ workshop: search.workshop }),
+  validateSearch: readProductCatalogSearch,
+  loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
-    const catalog = await listPublishedProducts({ data: deps.workshop })
+    const catalog = await listPublishedProducts({ data: deps })
     if (!catalog) throw notFound()
+    if (deps.page && deps.page > catalog.pages) {
+      throw redirect({
+        to: '/products',
+        search: { ...deps, page: catalog.page > 1 ? catalog.page : undefined },
+        replace: true,
+      })
+    }
     return catalog
   },
   head: ({ loaderData }) => ({
@@ -36,21 +40,15 @@ export const Route = createFileRoute('/products')({
 })
 
 function ArtisanCatalog() {
-  const { products, workshopName } = Route.useLoaderData()
+  const { products, workshopName, productTypes, page, pages } =
+    Route.useLoaderData()
   const { workshop, type } = Route.useSearch()
   const catalog = useCatalog()
-  const present = new Set(
-    products.flatMap((product) =>
-      product.productType ? [product.productType] : [],
-    ),
-  )
+  const present = new Set(productTypes)
   const types = [
     ...catalog.productTypes.filter((item) => present.has(item)),
-    ...[...present].filter((item) => !catalog.productTypes.includes(item)),
+    ...productTypes.filter((item) => !catalog.productTypes.includes(item)),
   ]
-  const visible = type
-    ? products.filter((product) => product.productType === type)
-    : products
 
   return (
     <div className="artisan-catalog shell">
@@ -73,6 +71,7 @@ function ArtisanCatalog() {
           <Link
             to="/products"
             search={{ workshop }}
+            preload={false}
             className={cx(!type && 'is-active')}
             aria-current={type ? undefined : 'page'}
           >
@@ -83,6 +82,7 @@ function ArtisanCatalog() {
               key={item}
               to="/products"
               search={{ workshop, type: item }}
+              preload={false}
               className={cx(type === item && 'is-active')}
               aria-current={type === item ? 'page' : undefined}
             >
@@ -91,9 +91,9 @@ function ArtisanCatalog() {
           ))}
         </nav>
       )}
-      {visible.length ? (
+      {products.length ? (
         <ul className="artisan-catalog__grid">
-          {visible.map((product) => (
+          {products.map((product) => (
             <li key={product.id}>
               <Link to="/products/$id" params={{ id: product.id }}>
                 <img
@@ -127,6 +127,38 @@ function ArtisanCatalog() {
               ? 'Xưởng này chưa đăng sản phẩm'
               : 'Chưa có sản phẩm nào được đăng'}
         </p>
+      )}
+      {pages > 1 && (
+        <nav
+          className="artisan-catalog__pages"
+          aria-label="Phân trang sản phẩm"
+        >
+          {page > 1 && (
+            <Link
+              to="/products"
+              search={{ workshop, type, page: page > 2 ? page - 1 : undefined }}
+              preload={false}
+              rel="prev"
+              className="btn btn--ghost artisan-catalog__prev"
+            >
+              Trang trước
+            </Link>
+          )}
+          <span role="status" aria-atomic="true">
+            Trang {page}/{pages}
+          </span>
+          {page < pages && (
+            <Link
+              to="/products"
+              search={{ workshop, type, page: page + 1 }}
+              preload={false}
+              rel="next"
+              className="btn btn--ghost artisan-catalog__next"
+            >
+              Trang sau
+            </Link>
+          )}
+        </nav>
       )}
     </div>
   )
