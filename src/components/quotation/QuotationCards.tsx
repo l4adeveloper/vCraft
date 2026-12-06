@@ -14,6 +14,7 @@ import { canBid, isQuoteDeclined, QUOTATION_STATES } from '#/lib/quotation'
 import { removeQuoteRequestReceipt } from '#/lib/storage'
 import { useExplore } from '#/state/explore'
 import { ProgressForm, ProgressTimeline } from './OrderProgress'
+import { AllocationSummary } from './AllocationSummary'
 import type {
   ArtisanInvitation,
   DirectQuote,
@@ -221,64 +222,96 @@ export function BuyerQuotation({
         {direct.declinedCount > 0 &&
           ` · ${formatNumber(direct.declinedCount)} từ chối`}
       </p>
-      {visibleOffers.length > 0 ? (
-        <ul className="quotation-offers" aria-label="Chào giá từ xưởng">
-          {visibleOffers.map((offer) => (
-            <li key={offer.invitationId}>
-              <div>
-                <p>
-                  <strong>{offer.artisanName}</strong>
-                  {offer.workshopName &&
-                    offer.workshopName !== offer.artisanName &&
-                    ` · ${offer.workshopName}`}
-                </p>
-                <p>
-                  {formatPrice(offer.unitPrice)} / sản phẩm · Tổng{' '}
-                  {formatPrice(offer.unitPrice * quote.quantity)}
-                </p>
-                <p>
-                  Ngày hoàn thành{' '}
-                  <time dateTime={offer.completionDate}>
-                    {formatDate(offer.completionDate)}
-                  </time>
-                </p>
-              </div>
-              {open ? (
-                offer.available ? (
-                  <button
-                    type="button"
-                    className="btn btn--primary btn--small"
-                    disabled={disabled}
-                    onClick={() =>
-                      void send({
-                        action: 'choose',
-                        id: quote.id,
-                        invitationId: offer.invitationId,
-                        version: offer.version,
-                      })
-                    }
-                  >
-                    Chấp nhận chào giá
-                  </button>
-                ) : (
-                  <span className="admin-status">Không còn hiệu lực</span>
-                )
-              ) : (
-                <span className="admin-status admin-status--completed">
-                  Đã chọn
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>
-          {declined
-            ? 'Tất cả xưởng đã từ chối yêu cầu'
-            : 'Chưa có chào giá từ xưởng'}
-        </p>
+      <AllocationSummary direct={direct} />
+      {direct.allocationPlan && open && (
+        <div className="governance-actions">
+          <button
+            type="button"
+            className="btn btn--primary btn--small"
+            disabled={
+              disabled ||
+              direct.assignments.length < 2 ||
+              direct.assignments.some((part) => !part.available)
+            }
+            onClick={() =>
+              void send({
+                action: 'accept-allocation',
+                id: quote.id,
+                version: direct.allocationVersion,
+              })
+            }
+          >
+            Chấp nhận phương án phân bổ
+          </button>
+          {direct.assignments.some((part) => !part.available) && (
+            <p className="notice">
+              Phương án cần BQL cập nhật vì có chào giá đã thay đổi hoặc hết
+              hiệu lực.
+            </p>
+          )}
+        </div>
       )}
-      {!open && (
+      {(!direct.allocationPlan || open) &&
+        (visibleOffers.length > 0 ? (
+          <ul className="quotation-offers" aria-label="Chào giá từ xưởng">
+            {visibleOffers.map((offer) => (
+              <li key={offer.invitationId}>
+                <div>
+                  <p>
+                    <strong>{offer.artisanName}</strong>
+                    {offer.workshopName &&
+                      offer.workshopName !== offer.artisanName &&
+                      ` · ${offer.workshopName}`}
+                  </p>
+                  <p>
+                    {formatPrice(offer.unitPrice)} / sản phẩm · Tổng{' '}
+                    {formatPrice(offer.unitPrice * quote.quantity)}
+                  </p>
+                  <p>
+                    Ngày hoàn thành{' '}
+                    <time dateTime={offer.completionDate}>
+                      {formatDate(offer.completionDate)}
+                    </time>
+                  </p>
+                </div>
+                {open ? (
+                  offer.available ? (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--small"
+                      disabled={disabled}
+                      onClick={() =>
+                        void send({
+                          action: 'choose',
+                          id: quote.id,
+                          invitationId: offer.invitationId,
+                          version: offer.version,
+                        })
+                      }
+                    >
+                      {direct.allocationPlan
+                        ? 'Chọn riêng xưởng này'
+                        : 'Chấp nhận chào giá'}
+                    </button>
+                  ) : (
+                    <span className="admin-status">Không còn hiệu lực</span>
+                  )
+                ) : (
+                  <span className="admin-status admin-status--completed">
+                    Đã chọn
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {declined
+              ? 'Tất cả xưởng đã từ chối yêu cầu'
+              : 'Chưa có chào giá từ xưởng'}
+          </p>
+        ))}
+      {!open && !direct.allocationPlan && (
         <ProgressTimeline
           entries={direct.progress}
           empty={
@@ -340,6 +373,8 @@ export function ArtisanQuotation({ quote }: { quote: ArtisanInvitation }) {
       </header>
       <p className="quotation-card__meta">
         <strong>{quote.code}</strong>
+        {quote.allocatedQuantity !== null &&
+          ` · Xưởng nhận ${formatNumber(quote.allocatedQuantity)} / ${formatNumber(quote.totalQuantity)} sản phẩm của đơn chung`}
       </p>
       {quote.customization && (
         <p className="quotation-card__notes">{quote.customization}</p>

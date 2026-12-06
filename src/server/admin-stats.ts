@@ -21,13 +21,15 @@ const FACTS = `
   SELECT f.*,
     CASE WHEN f.finished THEN 'done' WHEN f.deal THEN 'active' ELSE 'waiting' END AS stage
   FROM (
-    SELECT q.id, q.created_at, q.request, q.status, q.flow_state, q.allocations,
+    SELECT q.id, q.created_at, q.request, q.status, q.flow_state, q.allocations, q.allocation_plan,
       (q.request->>'quantity')::bigint AS quantity,
       (q.created_at AT TIME ZONE ${ZONE}) AS local_at,
       (q.flow_state IN ('accepted', 'in-production', 'delivered')
         OR (q.flow_state IS NULL AND q.status IN ('in-progress', 'completed'))) AS deal,
       (q.flow_state = 'delivered' OR (q.flow_state IS NULL AND q.status = 'completed')) AS finished,
-      COALESCE(i.unit_price::bigint * (q.request->>'quantity')::bigint, 0) AS value
+      CASE WHEN q.allocation_plan THEN COALESCE((SELECT SUM(p.unit_price::bigint*p.quantity)
+        FROM quote_assignments p WHERE p.quote_id=q.id AND p.state<>'proposed'),0)
+        ELSE COALESCE(i.unit_price::bigint * (q.request->>'quantity')::bigint, 0) END AS value
     FROM quotes q
     LEFT JOIN quote_invitations i ON i.quote_id = q.id AND i.id = q.accepted_invitation_id
     WHERE q.flow_state IS DISTINCT FROM 'draft'
@@ -72,8 +74,9 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
          COALESCE(SUM(value) FILTER (WHERE ${IN_RANGE} AND deal), 0)::float8 AS value,
          COALESCE(SUM(value) FILTER (WHERE ${IN_PREVIOUS} AND deal), 0)::float8 AS "previousValue",
          COUNT(*) FILTER (WHERE ${IN_RANGE} AND finished)::int AS done,
-         COUNT(*) FILTER (WHERE flow_state IS NULL AND status = 'new'
-           AND jsonb_array_length(allocations) = 0)::int AS unallocated,
+         COUNT(*) FILTER (WHERE (flow_state IS NULL AND status = 'new'
+           AND jsonb_array_length(allocations) = 0) OR
+           (flow_state IN ('sent','bidding') AND NOT allocation_plan AND quantity >= 2))::int AS unallocated,
          COUNT(*) FILTER (WHERE NOT finished AND request->>'deadline' <= $2
            AND (deal OR request->>'deadline' >= $3))::int AS "dueSoon",
          COUNT(*) FILTER (WHERE flow_state = 'sent'
@@ -144,7 +147,9 @@ export async function getAdminStats(range: StatRange): Promise<AdminStats> {
          SELECT i.artisan_email, COUNT(*)::int AS invited,
            COUNT(*) FILTER (WHERE i.response = 'offered')::int AS offered,
            COUNT(*) FILTER (WHERE i.response = 'declined')::int AS declined,
-           COUNT(*) FILTER (WHERE q.accepted_invitation_id = i.id)::int AS won
+           COUNT(*) FILTER (WHERE q.accepted_invitation_id = i.id OR EXISTS (
+             SELECT 1 FROM quote_assignments p WHERE p.quote_id=q.id AND p.invitation_id=i.id AND p.state<>'proposed'
+           ))::int AS won
          FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
          WHERE q.${IN_RANGE} AND q.flow_state IS DISTINCT FROM 'draft'
          GROUP BY i.artisan_email

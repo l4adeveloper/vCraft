@@ -57,10 +57,7 @@ export function Overview({ stats, name }: OverviewProps) {
   const artisansTotal =
     stats.artisans.approved + stats.artisans.pending + stats.artisans.rejected
   const yearValue = stats.monthly.reduce((sum, month) => sum + month.value, 0)
-  const yearDelivered = revenue.monthly.reduce(
-    (sum, month) => sum + month.orders,
-    0,
-  )
+  const yearDelivered = revenue.chartOrders
   const thisMonth = stats.monthly.at(-1)
   const lastMonth = stats.monthly.at(-2)
   const average =
@@ -660,8 +657,8 @@ function Tasks({ stats }: { stats: AdminStats }) {
     {
       key: 'allocate',
       count: tasks.unallocated,
-      text: 'yêu cầu cũ chưa phân bổ xưởng',
-      done: 'Đã phân bổ hết yêu cầu cũ',
+      text: 'yêu cầu đang chờ điều phối xưởng',
+      done: 'Không có yêu cầu chờ điều phối xưởng',
       to: { tab: 'quotes' as const },
     },
     {

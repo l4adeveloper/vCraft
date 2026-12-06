@@ -64,6 +64,7 @@ export const AUDIT_ACTIONS = {
   'hide-workshop': 'Ẩn xưởng',
   'show-workshop': 'Bỏ ẩn xưởng',
   'save-settings': 'Lưu cài đặt danh mục',
+  'allocate-quote': 'Phân bổ đơn nhiều xưởng',
 } as const
 export type AuditAction = keyof typeof AUDIT_ACTIONS
 

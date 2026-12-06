@@ -7,6 +7,7 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { AccountsPanel } from '#/components/admin/AccountsPanel'
+import { QuoteAllocationEditor } from '#/components/admin/QuoteAllocationEditor'
 import { AdminShell } from '#/components/admin/AdminShell'
 import { ModerationPanel } from '#/components/admin/ModerationPanel'
 import { PerformancePanel } from '#/components/admin/PerformancePanel'
@@ -374,9 +375,12 @@ function QuoteDetails({
           )}
         </dl>
         {quote.direct ? (
-          <p className="notice">
-            Yêu cầu được gửi trực tiếp đến các nghệ nhân đã duyệt
-          </p>
+          <QuoteAllocationEditor
+            key={quote.id}
+            id={quote.id}
+            quantity={quote.quantity}
+            direct={quote.direct}
+          />
         ) : (
           <>
             <QuoteReplies replies={quote.replies} />
