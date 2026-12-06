@@ -10,5 +10,7 @@ export interface RevenueStats {
   /** Đơn cũ đã giao nhưng chưa có ngày giao: chỉ cộng vào tổng toàn thời gian. */
   undatedValue: number
   undatedOrders: number
+  /** Số đơn duy nhất trong toàn bộ cửa sổ 12 tháng của biểu đồ. */
+  chartOrders: number
   monthly: Array<{ month: string; value: number; orders: number }>
 }

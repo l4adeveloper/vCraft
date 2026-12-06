@@ -10,7 +10,9 @@ export async function getWorkshopPerformance(range: StatRange) {
   const { rows } = await database().query<WorkshopPerformance>(
     `WITH invites AS (
        SELECT i.artisan_email, i.response, i.responded_at, q.created_at, q.flow_state,
-         (q.accepted_invitation_id = i.id) IS TRUE AS won
+         ((q.accepted_invitation_id = i.id) IS TRUE OR EXISTS (
+           SELECT 1 FROM quote_assignments p WHERE p.quote_id=q.id AND p.invitation_id=i.id AND p.state<>'proposed'
+         )) AS won
        FROM quote_invitations i JOIN quotes q ON q.id = i.quote_id
        WHERE q.created_at >= CURRENT_TIMESTAMP - make_interval(days => $1)
      ), sales AS (

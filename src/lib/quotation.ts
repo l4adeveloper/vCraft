@@ -59,6 +59,18 @@ export interface ProgressEntry {
   createdAt: string
 }
 
+export interface QuoteAssignment {
+  invitationId: string
+  artisanName: string
+  workshopName: string | null
+  quantity: number
+  unitPrice: number
+  completionDate: string
+  state: 'proposed' | 'accepted' | 'in-production' | 'delivered'
+  available: boolean
+  progress: Array<ProgressEntry>
+}
+
 /** Gợi ý công đoạn khi cập nhật tiến độ; xưởng vẫn được ghi công đoạn khác. */
 export const PROGRESS_STAGES = [
   'Chuẩn bị nguyên liệu',
@@ -81,6 +93,9 @@ export interface DirectQuote {
   sentCount: number
   declinedCount: number
   progress: Array<ProgressEntry>
+  allocationPlan: boolean
+  allocationVersion: number
+  assignments: Array<QuoteAssignment>
 }
 
 export function isQuoteDeclined(quote: DirectQuote) {
@@ -104,11 +119,14 @@ export interface ArtisanInvitation extends QuoteReceipt {
   productName: string | null
   /** Tiến độ đã cập nhật; chỉ có khi khách chọn xưởng này. */
   progress: Array<ProgressEntry>
+  totalQuantity: number
+  allocatedQuantity: number | null
 }
 
 export type QuotationAction =
   | { action: 'delete'; id: string }
   | { action: 'choose'; id: string; invitationId: string; version: number }
+  | { action: 'accept-allocation'; id: string; version: number }
   | {
       action: 'offer'
       id: string

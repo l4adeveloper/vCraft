@@ -25,7 +25,7 @@ const WAYS = [
     steps: [
       'Gửi số lượng, hạn giao và yêu cầu riêng như in logo, chọn men, đóng hộp',
       'Các xưởng nhận làm loại sản phẩm đó gửi đơn giá và ngày hoàn thành',
-      'Chọn một chào giá, theo dõi tiến độ kèm ảnh đến khi giao',
+      'Chọn một xưởng hoặc chấp nhận phương án BQL chia đơn cho nhiều xưởng, rồi theo dõi từng phần đến khi giao',
     ],
     fit: 'Nhà hàng, khách sạn, quà tặng doanh nghiệp, sự kiện',
   },
@@ -75,8 +75,8 @@ export function CustomOrder() {
           />
           <Reveal delay={0.1}>
             <p className="lead">
-              Mỗi sản phẩm mua được theo hai cách. Đơn đi thẳng đến xưởng, không
-              qua trung gian, và bạn theo dõi đến khi nhận hàng
+              Mỗi sản phẩm mua được theo hai cách. Bạn chọn xưởng hoặc nhận
+              phương án chia đơn từ Ban quản lý, và theo dõi đến khi nhận hàng
             </p>
           </Reveal>
         </header>
