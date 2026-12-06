@@ -18,13 +18,11 @@ import type {
   ManagedAccount,
 } from '#/lib/account-admin'
 import type { AccountRole } from '#/lib/account'
-import type { PoolClient } from 'pg'
-
-type Queryable = Pick<PoolClient, 'query'>
+import type { DatabaseSession } from './db'
 
 /** Ghi một dòng nhật ký quản trị. */
 export async function audit(
-  db: Queryable,
+  db: DatabaseSession,
   actor: string,
   action: AuditAction,
   target: string | null,

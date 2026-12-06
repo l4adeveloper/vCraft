@@ -1,7 +1,10 @@
 -- Email đăng nhập có thể thay đổi, các liên kết đến tài khoản đi theo email mới.
+-- CSDL cũ có thể giữ tên khóa ngoại trước hoặc sau khi đổi tên cột.
 ALTER TABLE sessions
-  DROP CONSTRAINT sessions_admin_email_fkey,
-  ADD FOREIGN KEY (account_email) REFERENCES accounts(email) ON DELETE CASCADE ON UPDATE CASCADE;
+  DROP CONSTRAINT IF EXISTS sessions_admin_email_fkey,
+  DROP CONSTRAINT IF EXISTS sessions_account_email_fkey,
+  ADD CONSTRAINT sessions_account_email_fkey
+    FOREIGN KEY (account_email) REFERENCES accounts(email) ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE artisan_workshops
   DROP CONSTRAINT artisan_workshops_account_email_fkey,

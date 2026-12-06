@@ -983,7 +983,7 @@ try {
     await db.query('DELETE FROM accounts WHERE email=ANY($1::text[])', [
       [owner, buyer, blocked, secondOwner],
     ])
-    await db.end()
+    await db.close()
   }
   await vite.close()
   console.log('Removed temporary revenue-test records and sessions.')

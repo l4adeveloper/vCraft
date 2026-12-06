@@ -86,6 +86,34 @@
   margin: 0.4rem 0;
   color: var(--ink-soft);
 }
+.artisan-catalog__pages {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+}
+.artisan-catalog__pages span {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+}
+.artisan-catalog__pages .btn {
+  grid-row: 1;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: inherit;
+  text-align: center;
+}
+.artisan-catalog__prev {
+  grid-column: 1;
+  justify-self: end;
+}
+.artisan-catalog__next {
+  grid-column: 3;
+  justify-self: start;
+}
 .published-product,
 .published-product__details {
   display: grid;

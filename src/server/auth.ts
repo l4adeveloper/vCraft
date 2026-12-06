@@ -6,12 +6,11 @@ import {
 } from '@tanstack/react-start/server'
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '#/lib/account'
 import { audit } from './account-admin'
-import { database, withTransaction } from './db'
-import { record } from './http'
+import { database, UniqueConstraintError, withTransaction } from './db'
 import { notifyMany } from './notifications'
 import { hashPassword, verifyPassword } from './password'
 import type { AccountRole, ArtisanStatus, SignupRole } from '#/lib/account'
-import type { PoolClient } from 'pg'
+import type { DatabaseSession } from './db'
 
 const SECURE = process.env.NODE_ENV === 'production'
 const COOKIE = SECURE ? '__Host-vcraft_session' : 'vcraft_session'
@@ -87,7 +86,7 @@ function beginPasswordAttempt(attemptKey = getRequestIP() ?? 'unknown') {
   return attemptKey
 }
 
-async function issueSession(client: PoolClient, email: string) {
+async function issueSession(client: DatabaseSession, email: string) {
   const old = currentToken()
   if (old)
     await client.query('DELETE FROM sessions WHERE token_hash = $1', [old])
@@ -274,7 +273,7 @@ export async function updateAccountProfile(
         displayName,
       })
     } catch (error) {
-      if (record(error) && error.code === '23505') return 'email-in-use'
+      if (error instanceof UniqueConstraintError) return 'email-in-use'
       throw error
     }
   }

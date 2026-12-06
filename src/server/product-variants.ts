@@ -6,7 +6,7 @@ import {
 } from '#/lib/artisan'
 import { cleanText, record, UUID_V4 } from './http'
 import type { ProductVariant } from '#/lib/artisan'
-import type { PoolClient } from 'pg'
+import type { DatabaseSession } from './db'
 
 export const VARIANTS_JSON = (product: string) => `COALESCE((
   SELECT jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'price', v.price,
@@ -60,7 +60,7 @@ export function readVariants(value: unknown): Array<ProductVariant> | null {
 
 /** Parent fields summarize the active choices for existing catalog consumers. Parent is locked first. */
 export async function syncVariantSummary(
-  client: Pick<PoolClient, 'query'>,
+  client: DatabaseSession,
   productId: string,
 ) {
   await client.query(

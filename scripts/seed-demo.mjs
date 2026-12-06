@@ -1067,5 +1067,5 @@ async function main() {
 try {
   await main()
 } finally {
-  await db.end()
+  await db.close()
 }

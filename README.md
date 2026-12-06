@@ -295,6 +295,13 @@ Bộ/phiên bản là lựa chọn bán độc lập của một sản phẩm. H
 
 Với yêu cầu phân bổ theo luồng cũ, mở yêu cầu để xem số lượng được giao và gửi nội dung phản hồi, kèm đơn giá nếu có; dùng **Gửi phản hồi** hoặc **Cập nhật phản hồi**. Đây là phần xử lý dữ liệu cũ, khác với chào giá và chốt đơn của luồng mới.
 
+### Data access
+
+Server code uses the interfaces in `src/server/db/contract.ts` for parameterized queries and transactions. The PostgreSQL adapter in `src/server/db/postgres.ts` owns the `pg` pool, transaction lifecycle, transaction-scoped locks, and translation of unique constraint errors.
+
+PostgreSQL is the supported database engine. Switching engines would require a new adapter and changes to the SQL in server modules and migrations, including JSONB and array queries and row locking.
+
+## Sign-in and registration
 ### Xử lý đơn lẻ
 
 1. Mở **Đơn hàng → Đơn mua lẻ**, tìm đơn đang chờ xác nhận.

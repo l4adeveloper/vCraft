@@ -53,5 +53,5 @@ try {
     sqlite.close()
   }
 } finally {
-  await db.end()
+  await db.close()
 }

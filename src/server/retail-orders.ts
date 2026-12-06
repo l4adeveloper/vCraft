@@ -7,11 +7,9 @@ import { notify } from './notifications'
 import { orderCode, placeCheckout } from './retail-checkout'
 import { syncVariantSummary } from './product-variants'
 import type { RetailOrder, RetailStatus } from '#/lib/retail'
-import type { PoolClient } from 'pg'
+import type { DatabaseSession } from './db'
 
 export { orderCode } from './retail-checkout'
-
-type Client = Pick<PoolClient, 'query'>
 
 const PROGRESS = `COALESCE((
   SELECT jsonb_agg(jsonb_build_object(
@@ -53,7 +51,7 @@ export async function getArtisanRetailOrders(email: string) {
 }
 
 /** Trả đúng kho của lựa chọn đã đặt; không tự chuyển hàng về phiên bản khác. */
-async function releaseStock(client: Client, id: string) {
+async function releaseStock(client: DatabaseSession, id: string) {
   const { rows } = await client.query<{
     product_id: string | null
     variant_id: string | null
