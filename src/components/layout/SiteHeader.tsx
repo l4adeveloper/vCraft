@@ -56,6 +56,11 @@ export function SiteHeader() {
         </Link>
       )}
       {accountLink}
+      {role !== 'customer' && (
+        <Link to="/account" search={{ tab: 'orders' }} onClick={closeMenu}>
+          Đơn mua của tôi
+        </Link>
+      )}
       <SignOutButton />
     </>
   )
@@ -95,18 +100,16 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        {role !== 'artisan' && role !== 'admin' && (
-          <Link
-            to="/cart"
-            className="site-cart"
-            onClick={closeMenu}
-            aria-label={`Giỏ hàng, ${cartCount} bộ hoặc sản phẩm`}
-          >
-            <ShoppingBag />
-            <span className="site-cart__label">Giỏ hàng</span>
-            <span className="site-cart__count">({cartCount})</span>
-          </Link>
-        )}
+        <Link
+          to="/cart"
+          className="site-cart"
+          onClick={closeMenu}
+          aria-label={`Giỏ hàng, ${cartCount} bộ hoặc sản phẩm`}
+        >
+          <ShoppingBag />
+          <span className="site-cart__label">Giỏ hàng</span>
+          <span className="site-cart__count">({cartCount})</span>
+        </Link>
         {role === 'customer' && (
           <button
             type="button"

@@ -22,7 +22,7 @@ import './admin-dashboard.css'
 
 const BUYER_TABS = [
   { id: 'account', label: 'Tài khoản', icon: 'accounts' },
-  { id: 'orders', label: 'Đơn hàng', icon: 'batches' },
+  { id: 'orders', label: 'Đơn mua của tôi', icon: 'batches' },
 ] as const
 type BuyerSearch = { tab?: (typeof BUYER_TABS)[number]['id'] }
 
@@ -73,8 +73,6 @@ export const Route = createFileRoute('/account')({
   loader: async () => {
     const { account, quotes, drafts, orders } = await getBuyerDashboard()
     if (!account) throw redirect({ to: '/login', replace: true })
-    if (account.role !== 'customer')
-      throw redirect({ to: accountPage(account.role), replace: true })
     return { account, quotes, drafts, orders }
   },
   headers: () => ({ 'Cache-Control': 'private, no-store' }),
@@ -89,38 +87,69 @@ export const Route = createFileRoute('/account')({
 
 function Account() {
   const {
-    account: { displayName, email },
+    account: { displayName, email, role },
   } = Route.useLoaderData()
   const tab = Route.useSearch().tab ?? 'orders'
 
   return (
     <DashShell
-      ariaLabel="Điều hướng tài khoản khách hàng"
+      ariaLabel="Điều hướng tài khoản mua hàng"
       tools={<NotificationBell />}
       user={{
         name: displayName?.trim() || email.split('@')[0],
-        role: 'Khách hàng',
+        role:
+          role === 'admin'
+            ? 'Quản trị viên · Mua hàng'
+            : role === 'artisan'
+              ? 'Nghệ nhân · Mua hàng'
+              : 'Khách hàng',
       }}
-      nav={BUYER_TABS.map(({ id, label, icon }) => (
-        <Link
-          key={id}
-          to="/account"
-          search={{ tab: id === 'orders' ? undefined : id }}
-          className={cx('dash-nav__link', id === tab && 'is-active')}
-          aria-current={id === tab ? 'page' : undefined}
-          preload={false}
-        >
-          <DashIcon name={icon} />
-          <span>{label}</span>
-        </Link>
-      ))}
+      nav={
+        <>
+          {BUYER_TABS.map(({ id, label, icon }) => (
+            <Link
+              key={id}
+              to="/account"
+              search={{ tab: id === 'orders' ? undefined : id }}
+              className={cx('dash-nav__link', id === tab && 'is-active')}
+              aria-current={id === tab ? 'page' : undefined}
+              preload={false}
+            >
+              <DashIcon name={icon} />
+              <span>{label}</span>
+            </Link>
+          ))}
+          <Link className="dash-nav__link" to="/cart">
+            <DashIcon name="products" />
+            <span>Giỏ hàng</span>
+          </Link>
+          {role !== 'customer' && (
+            <Link className="dash-nav__link" to={accountPage(role)}>
+              <DashIcon name={role === 'admin' ? 'overview' : 'profile'} />
+              <span>
+                {role === 'admin' ? 'Về trang quản trị' : 'Về khu xưởng'}
+              </span>
+            </Link>
+          )}
+        </>
+      }
     >
       <div className="dash-panel">
         <header className="dash-head">
-          <h1>{tab === 'account' ? 'Tài khoản' : 'Đơn hàng'}</h1>
+          <h1>{tab === 'account' ? 'Tài khoản' : 'Đơn mua của tôi'}</h1>
         </header>
         {tab === 'account' ? (
-          <AccountSettings displayName={displayName} email={email} />
+          role === 'admin' ? (
+            <p>
+              Quản lý tài khoản tại{' '}
+              <Link to="/admin" search={{ tab: 'accounts' }}>
+                trang quản trị tài khoản
+              </Link>
+              .
+            </p>
+          ) : (
+            <AccountSettings displayName={displayName} email={email} />
+          )
         ) : (
           <BuyerOrders />
         )}
@@ -172,7 +201,7 @@ function BuyerOrders() {
           <button
             className="dash-btn dash-btn--primary"
             type="button"
-            disabled={role !== 'customer'}
+            disabled={!role}
             onClick={() => open({ type: 'quote' })}
           >
             Soạn yêu cầu báo giá

@@ -49,10 +49,7 @@ export function OverlayHost() {
   const { stack, back, close } = useExplore()
   const role = useSessionRole()
   const current = stack.at(-1)
-  if (
-    (current?.type === 'quote' || current?.type === 'order') &&
-    role !== 'customer'
-  )
+  if ((current?.type === 'quote' || current?.type === 'order') && !role)
     return null
 
   return (

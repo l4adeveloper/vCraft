@@ -20,7 +20,7 @@ import { MissingSheet } from './MissingSheet'
 
 export function ProductSheet({ id }: { id: string }) {
   const { open, showOnMap } = useExplore()
-  const isBuyer = useSessionRole() === 'customer'
+  const isBuyer = Boolean(useSessionRole())
   const [active, setActive] = useState(0)
   const product = getProduct(id)
   if (!product) return <MissingSheet what="tác phẩm" />

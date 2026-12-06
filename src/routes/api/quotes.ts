@@ -10,7 +10,6 @@ export const Route = createFileRoute('/api/quotes')({
         if (!isSameOrigin(request)) return reply({}, 403)
         const account = await currentAccount()
         if (!account) return reply({}, 401)
-        if (account.role !== 'customer') return reply({}, 403)
         const body = await readJson(request)
         // `send: false` chỉ lưu bản nháp; mặc định là gửi yêu cầu đến xưởng.
         if (record(body) && body.send === false) {

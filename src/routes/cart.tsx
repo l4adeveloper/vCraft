@@ -134,7 +134,7 @@ function Cart() {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (sending.current || !items?.length || role !== 'customer') return
+    if (sending.current || !items?.length || !role) return
     if (!pending && (checking || !synchronized || loadingError)) return
     if (
       !pending &&
@@ -481,7 +481,7 @@ function Cart() {
               Xưởng sẽ xác nhận lịch giao và phí vận chuyển (nếu có) trước khi
               giao. Tạm tính chưa gồm phí vận chuyển.
             </p>
-            {role === 'customer' ? (
+            {role ? (
               <button
                 type="submit"
                 className="btn btn--primary btn--block"
@@ -506,10 +506,6 @@ function Cart() {
               >
                 Đăng nhập để đặt giỏ hàng
               </Link>
-            ) : role ? (
-              <p className="cart-notice">
-                Hãy dùng tài khoản khách hàng để đặt mua.
-              </p>
             ) : (
               <p role="status">Đang kiểm tra tài khoản…</p>
             )}

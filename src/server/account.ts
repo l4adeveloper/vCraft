@@ -12,8 +12,7 @@ export const getCurrentAccount = createServerFn().handler(async () => {
 export const getBuyerDashboard = createServerFn().handler(async () => {
   setResponseHeader('Cache-Control', 'private, no-store')
   const account = await currentAccount()
-  const customer = account?.role === 'customer'
-  const [quotes, drafts, orders] = customer
+  const [quotes, drafts, orders] = account
     ? await Promise.all([
         getBuyerQuotes(account.email),
         getBuyerDrafts(account.email),

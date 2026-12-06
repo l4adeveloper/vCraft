@@ -16,7 +16,6 @@ export const Route = createFileRoute('/api/checkout')({
         }
         const account = await currentAccount()
         if (!account) return reply({}, 401)
-        if (account.role !== 'customer') return reply({}, 403)
         if (input.action !== 'place') return reply({}, 400)
         const result = await placeCheckout(account.email, input)
         return reply(result.body ?? {}, result.status)

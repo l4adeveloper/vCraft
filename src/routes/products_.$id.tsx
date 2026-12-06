@@ -57,7 +57,6 @@ function PublishedProduct() {
   const [quantity, setQuantity] = useState(1)
   const [cartMessage, setCartMessage] = useState('')
   const [cartError, setCartError] = useState('')
-  const canShop = role !== 'artisan' && role !== 'admin'
   function add() {
     const error = addToCart(
       { productId: product.id, variantId: selected?.id ?? null, quantity },
@@ -68,7 +67,7 @@ function PublishedProduct() {
     return !error
   }
   function buyNow() {
-    if (role !== 'customer') {
+    if (!role) {
       if (add()) window.location.assign('/login?redirect=cart')
       return
     }
@@ -175,104 +174,98 @@ function PublishedProduct() {
               </div>
             </fieldset>
           )}
-          {canShop ? (
-            <>
-              <div className="product-quantity">
-                <label htmlFor="product-quantity">
-                  Số lượng {selected ? 'bộ / phiên bản' : 'sản phẩm'}
-                </label>
-                <div className="order-stepper">
-                  <button
-                    type="button"
-                    aria-label="Giảm số lượng"
-                    disabled={!hydrated || quantity <= 1 || limit === 0}
-                    onClick={() => setQuantity((n) => Math.max(1, n - 1))}
-                  >
-                    −
-                  </button>
-                  <input
-                    id="product-quantity"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={Math.max(1, limit)}
-                    value={quantity}
-                    disabled={!hydrated || limit === 0}
-                    onChange={(event) =>
-                      setQuantity(
-                        Math.max(
-                          1,
-                          Math.min(
-                            limit,
-                            Math.floor(Number(event.target.value) || 1),
-                          ),
-                        ),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    aria-label="Tăng số lượng"
-                    disabled={!hydrated || quantity >= limit}
-                    onClick={() => setQuantity((n) => Math.min(limit, n + 1))}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-              <div className="published-product__buy">
+          <>
+            <div className="product-quantity">
+              <label htmlFor="product-quantity">
+                Số lượng {selected ? 'bộ / phiên bản' : 'sản phẩm'}
+              </label>
+              <div className="order-stepper">
                 <button
-                  className="btn btn--ghost"
                   type="button"
+                  aria-label="Giảm số lượng"
+                  disabled={!hydrated || quantity <= 1 || limit === 0}
+                  onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+                >
+                  −
+                </button>
+                <input
+                  id="product-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={Math.max(1, limit)}
+                  value={quantity}
                   disabled={!hydrated || limit === 0}
-                  onClick={add}
-                >
-                  <ShoppingBag />
-                  Thêm vào giỏ hàng
-                </button>
+                  onChange={(event) =>
+                    setQuantity(
+                      Math.max(
+                        1,
+                        Math.min(
+                          limit,
+                          Math.floor(Number(event.target.value) || 1),
+                        ),
+                      ),
+                    )
+                  }
+                />
                 <button
-                  className="btn btn--primary"
                   type="button"
-                  disabled={limit === 0 || role === undefined}
-                  onClick={buyNow}
+                  aria-label="Tăng số lượng"
+                  disabled={!hydrated || quantity >= limit}
+                  onClick={() => setQuantity((n) => Math.min(limit, n + 1))}
                 >
-                  {limit === 0 ? 'Tạm hết hàng' : 'Mua ngay'}
+                  +
                 </button>
               </div>
-              <p
-                className="product-cart-feedback"
-                role={cartError ? 'alert' : 'status'}
+            </div>
+            <div className="published-product__buy">
+              <button
+                className="btn btn--ghost"
+                type="button"
+                disabled={!hydrated || limit === 0}
+                onClick={add}
               >
-                {cartError || cartMessage}
-                {cartMessage && (
-                  <>
-                    {' '}
-                    · <Link to="/cart">Xem giỏ hàng</Link>
-                  </>
-                )}
-              </p>
-              {role === 'customer' && (
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={() =>
-                    open({
-                      type: 'quote',
-                      productId: product.id,
-                      publishedProductName: product.name,
-                      publishedProductType: product.productType ?? undefined,
-                    })
-                  }
-                >
-                  Yêu cầu báo giá mua sỉ
-                </button>
+                <ShoppingBag />
+                Thêm vào giỏ hàng
+              </button>
+              <button
+                className="btn btn--primary"
+                type="button"
+                disabled={limit === 0 || role === undefined}
+                onClick={buyNow}
+              >
+                {limit === 0 ? 'Tạm hết hàng' : 'Mua ngay'}
+              </button>
+            </div>
+            <p
+              className="product-cart-feedback"
+              role={cartError ? 'alert' : 'status'}
+            >
+              {cartError || cartMessage}
+              {cartMessage && (
+                <>
+                  {' '}
+                  · <Link to="/cart">Xem giỏ hàng</Link>
+                </>
               )}
-            </>
-          ) : (
-            <p className="published-product__note">
-              Sử dụng tài khoản khách hàng để thêm giỏ hoặc đặt mua.
             </p>
-          )}
+            {role && (
+              <button
+                className="text-button"
+                type="button"
+                onClick={() =>
+                  open({
+                    type: 'quote',
+                    productId: product.id,
+                    publishedProductName: product.name,
+                    publishedProductType: product.productType ?? undefined,
+                  })
+                }
+              >
+                Yêu cầu báo giá mua sỉ
+              </button>
+            )}
+          </>
           <p className="published-product__note">
             Mua lẻ: giá niêm yết, xưởng xác nhận rồi giao, thanh toán khi nhận
             hàng. Mua sỉ

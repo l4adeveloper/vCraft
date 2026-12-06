@@ -60,6 +60,7 @@ export function NavBadge({ count }: { count: number }) {
 }
 
 interface DashShellProps {
+  shoppingLinks?: boolean
   /** Chữ nhỏ cạnh thương hiệu, ví dụ "Quản trị" hoặc "Xưởng". */
   area?: string
   nav: ReactNode
@@ -74,6 +75,7 @@ interface DashShellProps {
 
 /** Khung dashboard dùng chung: thanh bên điều hướng và thanh trên. */
 export function DashShell({
+  shoppingLinks = false,
   area,
   nav,
   top,
@@ -94,7 +96,25 @@ export function DashShell({
           </Link>
           {area && <small>{area}</small>}
         </div>
-        <nav className="dash-nav">{nav}</nav>
+        <nav className="dash-nav">
+          {nav}
+          {shoppingLinks && (
+            <>
+              <Link
+                className="dash-nav__link"
+                to="/account"
+                search={{ tab: 'orders' }}
+              >
+                <DashIcon name="batches" />
+                <span>Đơn mua của tôi</span>
+              </Link>
+              <Link className="dash-nav__link" to="/cart">
+                <DashIcon name="products" />
+                <span>Giỏ hàng</span>
+              </Link>
+            </>
+          )}
+        </nav>
       </aside>
 
       <div className="dash-main">
@@ -141,6 +161,7 @@ export function AdminShell({
   return (
     <DashShell
       area="Quản trị"
+      shoppingLinks
       ariaLabel="Điều hướng quản trị"
       user={{ name, role: 'Ban quản lý làng nghề' }}
       tools={tools}

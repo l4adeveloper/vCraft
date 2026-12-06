@@ -18,15 +18,14 @@ export const Route = createFileRoute('/api/orders')({
         const input = await readJson(request)
         if (!record(input)) return reply({}, 400)
 
-        if (account.role === 'customer') {
-          if (input.action === 'place') {
-            const result = await placeRetailOrder(account.email, input)
-            return reply(result.body ?? {}, result.status)
-          }
-          if (input.action === 'cancel')
-            return reply({}, await cancelRetailOrder(account.email, input.id))
-          return reply({}, 400)
+        // Buying is available to every signed-in role. Seller actions still
+        // require an approved artisan and are scoped to their own workshop.
+        if (input.action === 'place') {
+          const result = await placeRetailOrder(account.email, input)
+          return reply(result.body ?? {}, result.status)
         }
+        if (input.action === 'cancel')
+          return reply({}, await cancelRetailOrder(account.email, input.id))
         if (account.role === 'artisan' && account.artisanStatus === 'approved')
           return reply({}, await actOnRetailOrder(account.email, input))
         return reply({}, 403)

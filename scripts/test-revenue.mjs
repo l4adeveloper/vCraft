@@ -36,6 +36,7 @@ const productId = randomUUID()
 const quoteId = randomUUID()
 const blockedQuoteId = randomUUID()
 const invitationId = randomUUID()
+const roleQuoteIds = []
 
 function parseCsv(text) {
   const rows = []
@@ -740,6 +741,196 @@ try {
   assert.equal(madeCheckout.status, 201)
   assert.equal((await variantStock(firstVariant.id)).stock_quantity, 1)
   assert.equal((await variantStock(madeVariant.id)).stock_quantity, null)
+  // Account role does not restrict purchases. Authorization still follows
+  // the buyer identity or the approved workshop for the requested action.
+  const buyerLogin = await fetch('http://localhost:3000/api/auth', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'http://localhost:3000',
+    },
+    body: JSON.stringify({ email: buyer, password }),
+  })
+  assert.equal(buyerLogin.status, 200)
+  await buyerLogin.text()
+  const buyerCookie = buyerLogin.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .join('; ')
+  const api = async (path, input, session = buyerCookie) =>
+    fetch(`http://localhost:3000${path}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:3000',
+        cookie: session,
+      },
+      body: JSON.stringify(input),
+    })
+  const foreignPurchase = await api(
+    '/api/orders',
+    {
+      ...order,
+      id: randomUUID(),
+      action: 'place',
+      variantId: madeVariant.id,
+      quantity: 1,
+      unitPrice: 5000,
+    },
+    cookie,
+  )
+  assert.equal(foreignPurchase.status, 201)
+  const foreignCode = (await foreignPurchase.json()).code
+  for (const [role, status] of [
+    ['customer', null],
+    ['admin', null],
+    ['artisan', 'pending'],
+    ['artisan', 'approved'],
+    ['artisan', 'rejected'],
+  ]) {
+    await db.query(
+      'UPDATE accounts SET role=$2,artisan_status=$3 WHERE email=$1',
+      [buyer, role, status],
+    )
+    const cartRequest = {
+      action: 'place',
+      id: randomUUID(),
+      contact: order.contact,
+      items: [
+        { productId, variantId: madeVariant.id, quantity: 1, unitPrice: 5000 },
+      ],
+    }
+    const roleCheckout = await api('/api/checkout', cartRequest)
+    assert.equal(roleCheckout.status, 201, `${role}/${status}: cart checkout`)
+    const placed = await roleCheckout.json()
+    assert.equal(placed.total, 5000)
+    assert.equal((await api('/api/checkout', cartRequest)).status, 200)
+    const directRequest = {
+      ...order,
+      action: 'place',
+      id: randomUUID(),
+      variantId: madeVariant.id,
+      quantity: 1,
+      unitPrice: 5000,
+    }
+    const direct = await api('/api/orders', directRequest)
+    assert.equal(direct.status, 201, `${role}/${status}: buy now`)
+    const directBody = await direct.json()
+    const dashboard = await fetch('http://localhost:3000/account?tab=orders', {
+      headers: { cookie: buyerCookie },
+    })
+    assert.equal(
+      new URL(dashboard.url).pathname,
+      '/account',
+      `${role}: purchase history must not redirect`,
+    )
+    const html = await dashboard.text()
+    assert(
+      html.includes(directBody.code),
+      `${role}: own purchased order is visible`,
+    )
+    assert(
+      !html.includes(foreignCode),
+      `${role}: another account's purchases stay private`,
+    )
+    assert.equal(
+      (
+        await api(
+          '/api/orders',
+          { action: 'cancel', id: directRequest.id },
+          cookie,
+        )
+      ).status,
+      409,
+      "workshop cannot cancel as someone else's buyer",
+    )
+    assert.equal(
+      (await api('/api/orders', { action: 'deliver', id: directRequest.id }))
+        .status,
+      role === 'artisan' && status === 'approved' ? 404 : 403,
+    )
+    assert.equal(
+      (await api('/api/orders', { action: 'cancel', id: directRequest.id }))
+        .status,
+      200,
+    )
+    assert.equal(
+      (await api('/api/orders', { action: 'cancel', id: placed.orders[0].id }))
+        .status,
+      200,
+    )
+    const draftId = randomUUID()
+    roleQuoteIds.push(draftId)
+    const draft = await api('/api/quotes', {
+      ...request,
+      id: draftId,
+      productType,
+      send: false,
+    })
+    assert.equal(draft.status, 200, `${role}/${status}: wholesale draft`)
+    assert.equal(
+      (await api('/api/quotation', { action: 'delete', id: draftId }, cookie))
+        .status,
+      404,
+    )
+    assert.equal(
+      (await api('/api/quotation', { action: 'delete', id: draftId })).status,
+      200,
+    )
+    const buyingQuote = randomUUID(),
+      buyingInvitation = randomUUID()
+    roleQuoteIds.push(buyingQuote)
+    await db.query(
+      `INSERT INTO quotes(id,buyer_email,request,flow_state) VALUES($1,$2,$3,'bidding')`,
+      [buyingQuote, buyer, { ...request, productType }],
+    )
+    await db.query(
+      `INSERT INTO quote_invitations(id,quote_id,artisan_email,artisan_name,response,unit_price,completion_date) VALUES($1,$2,$3,$4,'offered',7777,$5)`,
+      [buyingInvitation, buyingQuote, owner, marker, calendar.due],
+    )
+    const choosing = {
+      action: 'choose',
+      id: buyingQuote,
+      invitationId: buyingInvitation,
+      version: 0,
+    }
+    assert.equal((await api('/api/quotation', choosing, cookie)).status, 404)
+    assert.equal(
+      (await api('/api/quotation', choosing)).status,
+      200,
+      `${role}: choose an offer for own purchase`,
+    )
+  }
+  await db.query(
+    'UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE email=$1',
+    [buyer],
+  )
+  assert.equal(
+    (
+      await api('/api/checkout', {
+        action: 'place',
+        id: randomUUID(),
+        items: [],
+        contact: order.contact,
+      })
+    ).status,
+    401,
+  )
+  assert.equal(
+    (await api('/api/orders', { action: 'place', ...order, id: randomUUID() }))
+      .status,
+    401,
+  )
+  assert.equal(
+    (
+      await api(
+        '/api/orders',
+        { action: 'place', ...order, id: randomUUID() },
+        '',
+      )
+    ).status,
+    401,
+  )
   console.log(
     JSON.stringify(
       {
@@ -764,6 +955,9 @@ try {
         staleInventoryFormRejected: true,
         mixedMadeToOrderKeepsReadyStock: true,
         baseStockNotMixedIntoNewVariants: true,
+        everyRoleCanBuyAndViewOwnOrders: true,
+        buyerAndSellerPermissionsStaySeparate: true,
+        disabledAndAnonymousCannotBuy: true,
       },
       null,
       2,
@@ -776,7 +970,7 @@ try {
       [[workshopId, secondWorkshopId]],
     )
     await db.query('DELETE FROM quotes WHERE id=ANY($1::uuid[])', [
-      [quoteId, blockedQuoteId],
+      [quoteId, blockedQuoteId, ...roleQuoteIds],
     ])
     await db.query(
       'DELETE FROM notifications WHERE title LIKE $1 OR body LIKE $1',

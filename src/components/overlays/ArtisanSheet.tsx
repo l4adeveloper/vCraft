@@ -16,7 +16,7 @@ import { MissingSheet } from './MissingSheet'
 
 export function ArtisanSheet({ id }: { id: string }) {
   const { open, showOnMap } = useExplore()
-  const isBuyer = useSessionRole() === 'customer'
+  const isBuyer = Boolean(useSessionRole())
   const artisan = getArtisan(id)
   if (!artisan) return <MissingSheet what="hồ sơ nghệ nhân" />
 
