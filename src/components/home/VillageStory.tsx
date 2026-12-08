@@ -29,17 +29,15 @@ export function VillageStory({
             id="story-title"
             eyebrow="Câu chuyện làng nghề"
             lines={[
-              <>Một dáng gốm được kể</>,
+              <>Một dáng gốm thành hình từ</>,
               <>
-                bằng <em>bốn chất liệu</em>
+                <em>bốn nhịp nghề</em>
               </>,
             ]}
           />
           <Reveal delay={0.1}>
             <p className="lead">
-              Ở làng, người ta ít nói về kỹ thuật. Người ta nói về đất năm nay
-              dẻo hay khô, về đôi tay đã quen vòng xoay, về mẻ lửa đêm qua và
-              nước men vừa ra lò
+              Người làng gốm xưa gói ghém cả nghề trong câu "nhất xương, nhì da, thứ ba dạc lò". Từ cốt đất, đôi tay chuốt dáng đến lửa nung và sắc men, thiếu một nhịp là gốm chưa trọn hồn
             </p>
           </Reveal>
         </header>

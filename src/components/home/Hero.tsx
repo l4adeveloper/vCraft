@@ -138,23 +138,17 @@ export function Hero() {
         </div>
 
         <div className="shell hero__content">
-          <p className="eyebrow hero__eyebrow">
-            Triển lãm số làng gốm Bát Tràng
-          </p>
           <motion.h1
             id="hero-title"
             className="hero__title"
             style={{ x: titleX }}
           >
             <span className="line" style={line(0)}>
-              <span>Từ đất làng,</span>
-            </span>{' '}
-            <span className="line line--join" style={line(1)}>
-              <span>thành</span>
+              <span>Khi nắm đất mộc</span>
             </span>{' '}
             <span className="line line--join" style={line(2)}>
               <span>
-                <em>câu chuyện</em>
+                <em>cất tiếng nói</em>
               </span>
             </span>
           </motion.h1>
@@ -162,9 +156,7 @@ export function Hero() {
           <div className="hero__row">
             <div className="hero__intro">
               <p className="hero__lead">
-                Mỗi dáng gốm bắt đầu từ một nắm đất, đi qua bàn tay người thợ và
-                một đêm lửa lò, rồi bước vào căn nhà hôm nay. vCraft mở cửa từng
-                xưởng để bạn nghe trọn câu chuyện ấy
+                Trước khi nằm yên nơi góc nhà bạn, mỗi dáng gốm đều có một đời sống riêng trong xưởng. Đó là hành trình của nước, của vòng bàn xoay và những đêm thức cùng ánh lửa. Mời bạn bước vào vCraft, lắng nghe chương đầu tiên của gốm Bát Tràng
               </p>
               <div className="hero__actions">
                 <a className="btn btn--paper" href="#exhibition">

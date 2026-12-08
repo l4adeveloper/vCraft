@@ -43,19 +43,16 @@ export function Keepers({
         <header className="keepers__head">
           <SectionTitle
             id="keepers-title"
-            eyebrow="Người giữ lửa"
             lines={[
-              <>Sau mỗi dáng gốm</>,
+              <>Ghé thăm những nếp xưởng</>,
               <>
-                là <em>một người làm nghề</em>
+                <em>giữ trọn hồn nghề</em>
               </>,
             ]}
           />
           <Reveal delay={0.1}>
             <p className="keepers__hint">
-              {total
-                ? `${formatNumber(total)} xưởng đã được Ban quản lý xác minh. Mở xưởng để xem sản phẩm, hoặc tìm đường ghé thăm trên bản đồ`
-                : 'Các hộ làm gốm được Ban quản lý xác minh sẽ xuất hiện tại đây'}
+              Những xưởng gốm nổi bật đã qua thẩm định. Khám phá sản phẩm ngay trên trang, hoặc lưu chỉ đường trên bản đồ để ghé thăm trực tiếp
             </p>
           </Reveal>
         </header>

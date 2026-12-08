@@ -19,14 +19,6 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="shell">
-        <div className="site-footer__top">
-          <p className="site-footer__mark">vCraft</p>
-          <p className="site-footer__line">
-            Từ đất làng,
-            <br />
-            thành câu chuyện
-          </p>
-        </div>
         <div className="site-footer__grid">
           <section aria-labelledby="footer-about">
             <h2 id="footer-about">Về vCraft</h2>
@@ -94,9 +86,6 @@ export function SiteFooter() {
             © 2026 vCraft · Nội dung xưởng, nghệ nhân và sản phẩm là dữ liệu
             minh họa
           </p>
-          <Link to="/admin" preload={false}>
-            Quản trị
-          </Link>
           <a href="#main-content">Về đầu trang ↑</a>
         </div>
       </div>

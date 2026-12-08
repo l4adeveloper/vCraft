@@ -313,6 +313,7 @@ body:has(.hero)
 @media (min-width: 64rem) {
   .hero__title .line--join {
     display: inline-block;
+    padding-inline-end: 0.1em;
     vertical-align: top;
   }
   .hero__row {
