@@ -669,7 +669,7 @@ html.motion {
 
 /* ---------- Footer ---------- */
 .site-footer {
-  padding-block: clamp(64px, 8vw, 120px) 32px;
+  padding-block: clamp(32px, 4vw, 48px) 32px;
   background: var(--ink);
   color: var(--paper);
 }
@@ -699,7 +699,7 @@ html.motion {
 .site-footer__grid {
   display: grid;
   gap: 40px var(--gap);
-  padding-block: 48px;
+  padding-block-end: 48px;
 }
 .site-footer__grid h2 {
   margin-bottom: 16px;

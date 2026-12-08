@@ -6,7 +6,7 @@ import { Reveal } from './Reveal'
 
 interface SectionTitleProps {
   id: string
-  eyebrow: string
+  eyebrow?: string
   /** Mỗi phần tử là một dòng của tiêu đề; xuống dòng có chủ đích. */
   lines: Array<ReactNode>
 }

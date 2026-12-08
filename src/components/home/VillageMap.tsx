@@ -434,9 +434,6 @@ export function VillageMap({
                 Có trải nghiệm làm gốm
               </button>
             </div>
-            <p className="village__note">
-              Vị trí và giờ đón khách do các xưởng đã được duyệt cung cấp
-            </p>
           </Reveal>
         </header>
 

@@ -67,7 +67,6 @@ export function Exhibition({
         <header className="exhibit__head">
           <SectionTitle
             id="exhibit-title"
-            eyebrow="Triển lãm"
             lines={[
               <>Phòng trưng bày</>,
               <>
@@ -77,9 +76,7 @@ export function Exhibition({
           />
           <Reveal delay={0.1} className="exhibit__intro">
             <p>
-              {products.length
-                ? `${formatNumber(products.length)} sản phẩm mới nhất từ ${formatNumber(workshopCount)} xưởng. Chọn một sản phẩm để xem giá, xưởng làm ra nó và nhật ký lô sản xuất`
-                : 'Các sản phẩm do xưởng đăng sẽ được trưng bày tại đây'}
+              Những sản phẩm đặc sắc do chính tay người thợ làng gốm chọn lựa. Bấm vào để xem chi tiết giá, xưởng sản xuất và nhật ký sản xuất
             </p>
           </Reveal>
         </header>
