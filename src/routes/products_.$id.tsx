@@ -6,10 +6,11 @@ import {
   useHydrated,
 } from '@tanstack/react-router'
 import { BatchQr } from '#/components/batch/BatchQr'
+import { ProductGallery } from '#/components/catalog/ProductGallery'
 import { BatchTimeline } from '#/components/batch/BatchTimeline'
 import { STOCK_STATUSES } from '#/lib/artisan'
 import { formatNumber, formatPrice } from '#/lib/format'
-import { imageSrcSet, thumbUrl } from '#/lib/images'
+import { thumbUrl } from '#/lib/images'
 import { retailLimit, stockQuantityLabel } from '#/lib/retail'
 import { usePageView } from '#/lib/track'
 import { readPublishedProduct } from '#/server/artisan'
@@ -97,17 +98,15 @@ function PublishedProduct() {
         <Link to="/products">Sản phẩm làng nghề</Link>
       </header>
       <div className="published-product">
-        <img
-          className="published-product__photo"
-          src={product.photoUrl}
-          srcSet={imageSrcSet(product.photoUrl)}
-          sizes="(min-width: 45rem) 50vw, 100vw"
-          alt={product.name}
-          referrerPolicy="no-referrer"
+        <ProductGallery
+          name={product.name}
+          photos={[product.photoUrl, ...product.galleryUrls]}
         />
         <div className="published-product__intro">
           <p>
-            {workshop.name}
+            <Link to="/workshops/$id" params={{ id: workshop.id }}>
+              {workshop.name}
+            </Link>
             {product.productType ? ` · ${product.productType}` : ''}
           </p>
           <h1>{product.name}</h1>
@@ -299,6 +298,11 @@ function PublishedProduct() {
         </section>
         <section className="published-product__panel">
           <h2>Hồ sơ {workshop.name}</h2>
+          <p>
+            <Link to="/workshops/$id" params={{ id: workshop.id }}>
+              Xem trang riêng của xưởng
+            </Link>
+          </p>
           <h3>Lịch sử gia đình và nghề</h3>
           <p>{workshop.history}</p>
           {workshop.photoUrls.length > 0 && (

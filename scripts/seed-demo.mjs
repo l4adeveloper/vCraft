@@ -558,6 +558,25 @@ async function photo(owner, file) {
   return uploaded.get(key)
 }
 
+/** Ảnh phụ (nhiều góc, chi tiết) cho một số sản phẩm mẫu. */
+const GALLERY = {
+  'Bình men lam vẽ cúc': [
+    'details/net-ve-cuc.webp',
+    'hero/toan-canh-vase.webp',
+  ],
+  'Ấm trà men tro đốm sắt': [
+    'details/vanh-nap-am.webp',
+    'details/dom-sat-tren-men.webp',
+    'hero/toan-canh-teapot.webp',
+  ],
+  'Hũ men rạn lò củi': ['details/men-ran-co-binh.webp'],
+  'Nồi đất nung hai quai': [
+    'details/nap-noi-dat.webp',
+    'hero/toan-canh-clay-pot.webp',
+  ],
+  'Bát men hoa biến': ['details/be-mat-dat-nung.webp'],
+}
+
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const batchCode = () =>
   `LO-${Array.from(randomBytes(8), (byte) => CODE_ALPHABET[byte % 32]).join('')}`
@@ -682,8 +701,9 @@ async function main() {
         productIds.set(name, { id: productId, workshop: artisan.key })
         await db.query(
           `INSERT INTO artisan_products (id, workshop_id, name, description, price, photo_url, batch_id,
-             product_type, created_at, min_order, lead_time_days, stock_status, stock_quantity)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+             product_type, created_at, min_order, lead_time_days, stock_status, stock_quantity,
+             gallery_urls)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
           [
             productId,
             id,
@@ -703,6 +723,9 @@ async function main() {
                 ? 'made-to-order'
                 : 'in-stock',
             productCount % 3 === 0 ? 40 + productCount * 15 : null,
+            await Promise.all(
+              (GALLERY[name] ?? []).map((extra) => photo(owner, extra)),
+            ),
           ],
         )
         // Lượt xem 30 ngày gần nhất, nhiều hơn với sản phẩm mới.

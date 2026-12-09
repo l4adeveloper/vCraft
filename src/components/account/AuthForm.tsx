@@ -5,6 +5,7 @@ import {
   PASSWORD_MIN_LENGTH,
   accountPage,
 } from '#/lib/account'
+import { callApi } from '#/lib/api'
 import type { AccountRole, SignupRole } from '#/lib/account'
 import type { FormEvent } from 'react'
 
@@ -47,19 +48,20 @@ export function AuthForm({
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(signingUp ? '/api/signup' : '/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: form.get('email'),
-          password,
-          name: form.get('name'),
-          role: signupRole ?? undefined,
-        }),
-      })
+      const response = await callApi<{ role?: AccountRole }>(
+        signingUp ? '/api/signup' : '/api/auth',
+        {
+          body: {
+            email: form.get('email'),
+            password,
+            name: form.get('name'),
+            role: signupRole ?? undefined,
+          },
+        },
+      )
       if (response.ok) {
         if (signingUp) {
-          const { role } = (await response.json()) as { role?: AccountRole }
+          const { role } = response.data
           window.location.assign(accountPage(role ?? signupRole ?? 'customer'))
         } else {
           window.location.assign(redirectTo ?? '/home')
@@ -85,8 +87,7 @@ export function AuthForm({
       } else if (
         !signingUp &&
         response.status === 403 &&
-        ((await response.json().catch(() => null)) as { error?: string } | null)
-          ?.error === 'disabled'
+        (response.data as { error?: string }).error === 'disabled'
       ) {
         setError('Tài khoản đã bị khóa. Vui lòng liên hệ Ban quản lý làng nghề')
       } else {

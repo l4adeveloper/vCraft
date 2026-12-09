@@ -1,3 +1,4 @@
+import { callApi } from '#/lib/api'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   MAX_LOCATION_QUERY_LENGTH,
@@ -45,15 +46,15 @@ export function WorkshopLocationField({
     const timer = window.setTimeout(async () => {
       setSearchState('loading')
       try {
-        const response = await fetch('/api/artisan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'search-location', data: text }),
-          signal: controller.signal,
-        })
+        const response = await callApi<Array<WorkshopLocationSuggestion>>(
+          '/api/artisan',
+          {
+            body: { action: 'search-location', data: text },
+            signal: controller.signal,
+          },
+        )
         if (!response.ok) throw new Error('Location search failed')
-        const matches =
-          (await response.json()) as Array<WorkshopLocationSuggestion>
+        const matches = response.data
         if (controller.signal.aborted) return
         setSuggestions(matches)
         setSearchState('ready')

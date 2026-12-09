@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PASSWORD_MIN_LENGTH } from '#/lib/account'
+import { isEmail } from '#/lib/validation'
 import { signUp } from '#/server/auth'
 import { isSameOrigin, readJson, record, reply } from '#/server/http'
 
@@ -14,8 +15,7 @@ export const Route = createFileRoute('/api/signup')({
         if (
           (role !== 'customer' && role !== 'artisan') ||
           typeof email !== 'string' ||
-          email.length > 254 ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+          !isEmail(email) ||
           email.includes('\0') ||
           typeof name !== 'string' ||
           name.trim().length < 2 ||

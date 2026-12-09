@@ -7,6 +7,7 @@ import {
   MAX_STOCK_QUANTITY,
   MAX_UNIT_PRICE,
   MAX_WORKSHOP_ADDRESS_LENGTH,
+  MAX_PRODUCT_PHOTOS,
   MAX_WORKSHOP_PHOTOS,
   STOCK_STATUSES,
   normalizeBatchCode,
@@ -17,6 +18,11 @@ import { isoDate, isValidDate } from '#/lib/quote'
 import { isMapPosition } from '#/lib/village-map'
 import { parseWorkshopOpeningHours } from '#/lib/workshop-hours'
 import { withQr } from './batch-qr'
+import {
+  OPENING_HOURS_FIELDS,
+  PUBLIC_OWNER,
+  VISIBLE_PRODUCT,
+} from './public-sql'
 import { getCatalog } from './catalog'
 import { database, UniqueConstraintError, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
@@ -38,28 +44,17 @@ import type {
   WorkshopProfile,
 } from '#/lib/artisan'
 
-/** Xưởng hiện công khai: chủ đã được duyệt, không bị khóa, xưởng không bị ẩn. Cần alias `a`, `w`. */
-const PUBLIC_OWNER = `a.artisan_status = 'approved' AND a.disabled_at IS NULL AND w.moderation_note IS NULL`
-/** Sản phẩm hiện công khai: xưởng không tạm ẩn và Ban quản lý không ẩn. Cần alias `p`. */
-const VISIBLE_PRODUCT = `NOT p.hidden AND p.moderation_note IS NULL`
-
 const PRODUCT_FIELDS = `id, name, description, price, photo_url AS "photoUrl",
   batch_id AS "batchId", product_type AS "productType", min_order AS "minOrder",
   lead_time_days AS "leadTimeDays", stock_status AS "stockStatus",
   stock_quantity AS "stockQuantity", stock_version AS "stockVersion", hidden, moderation_note AS "moderationNote",
+  gallery_urls AS "galleryUrls",
   (moderation_note IS NOT NULL AND moderated_at IS NULL) AS resubmitted,
   ${VARIANTS_JSON('artisan_products')} AS variants`
 const PUBLIC_WORKSHOP = `jsonb_build_object('id', w.id, 'name', w.name, 'history', w.history,
   'photoUrls', w.photo_urls, 'certificates', w.certificates) AS workshop`
 /** Bảng chữ Crockford Base32: bỏ I, L, O, U để mã dễ đọc và gõ lại. */
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const OPENING_HOURS_FIELDS = `CASE WHEN w.visit_days IS NOT NULL OR w.appointment_only
-  THEN jsonb_build_object(
-    'days', COALESCE(w.visit_days, '{}'::SMALLINT[]),
-    'opensAt', LEFT(w.opens_at::text, 5),
-    'closesAt', LEFT(w.closes_at::text, 5),
-    'appointmentOnly', w.appointment_only
-  ) END AS "openingHours"`
 
 function wholeNumber(value: unknown, min: number, max: number) {
   return (
@@ -192,6 +187,7 @@ export async function getPublicArtisanProduct(
     }
   >(
     `SELECT p.id, p.name, p.description, p.price, p.photo_url AS "photoUrl",
+            p.gallery_urls AS "galleryUrls",
             p.product_type AS "productType", p.min_order AS "minOrder",
             p.lead_time_days AS "leadTimeDays", p.stock_status AS "stockStatus",
             p.stock_quantity AS "stockQuantity", p.stock_version AS "stockVersion", ${VARIANTS_JSON('p')} AS variants,
@@ -426,6 +422,11 @@ export async function saveArtisanProduct(email: string, value: unknown) {
   const name = cleanText(value.name, 2, 120)
   const description = cleanText(value.description, 1, 1200)
   const photoUrl = parseImageUrl(value.photoUrl)
+  // Ảnh phụ không gửi kèm thì giữ nguyên (form cũ, cập nhật tồn kho nhanh).
+  const galleryProvided = value.galleryUrls !== undefined
+  const gallery = Array.isArray(value.galleryUrls)
+    ? (value.galleryUrls as Array<unknown>).map(parseImageUrl)
+    : []
   if (
     typeof id !== 'string' ||
     !UUID_V4.test(id) ||
@@ -444,7 +445,10 @@ export async function saveArtisanProduct(email: string, value: unknown) {
     !unitPrice(price) ||
     !name ||
     !description ||
-    !photoUrl
+    !photoUrl ||
+    (galleryProvided && !Array.isArray(value.galleryUrls)) ||
+    gallery.length > MAX_PRODUCT_PHOTOS - 1 ||
+    gallery.some((url) => url === null)
   )
     return 400
 
@@ -482,9 +486,9 @@ export async function saveArtisanProduct(email: string, value: unknown) {
     const result = await client.query(
       `INSERT INTO artisan_products (
        id, workshop_id, name, description, price, photo_url, batch_id, product_type,
-       min_order, lead_time_days, stock_status, stock_quantity, hidden
+       min_order, lead_time_days, stock_status, stock_quantity, hidden, gallery_urls
      ) SELECT $1::uuid, w.id, $2, $3, $4::integer, $5, b.id, $8,
-       $9, $10, $11, $12, $13 FROM artisan_workshops w
+       $9, $10, $11, $12, $13, $15::text[] FROM artisan_workshops w
      JOIN accounts a ON a.email = w.account_email AND a.artisan_status = 'approved'
      JOIN production_batches b ON b.id = $6::uuid AND b.workshop_id = w.id
      WHERE w.account_email = $7
@@ -495,6 +499,8 @@ export async function saveArtisanProduct(email: string, value: unknown) {
          ELSE artisan_products.lead_time_days END,
        stock_status = EXCLUDED.stock_status, stock_quantity = EXCLUDED.stock_quantity,
        hidden = EXCLUDED.hidden, stock_version = artisan_products.stock_version + 1,
+       gallery_urls = CASE WHEN $16::boolean THEN EXCLUDED.gallery_urls
+         ELSE artisan_products.gallery_urls END,
        -- Sản phẩm bị ẩn được sửa lại thì chuyển sang chờ Ban quản lý xem lại.
        moderated_at = CASE WHEN artisan_products.moderation_note IS NULL
          THEN artisan_products.moderated_at END
@@ -518,6 +524,8 @@ export async function saveArtisanProduct(email: string, value: unknown) {
             : stockQuantity,
         hidden,
         leadTimeDays !== undefined,
+        gallery,
+        galleryProvided,
       ],
     )
     if (!result.rowCount) return 403

@@ -1,3 +1,5 @@
+import { isVietnamesePhone, PHONE_HINT } from '#/lib/validation'
+import { callApi } from '#/lib/api'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { ArrowRight, Check } from '#/components/ui/Icon'
@@ -38,8 +40,7 @@ function validate(
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > limit)
     errors.quantity = `Chọn từ 1 đến ${formatNumber(limit)} ${unit}`
   if (values.name.trim().length < 2) errors.name = 'Nhập họ tên người nhận'
-  if (!/^(?:\+84|0)\d{9}$/.test(values.phone.replace(/[\s.-]/g, '')))
-    errors.phone = 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84'
+  if (!isVietnamesePhone(values.phone)) errors.phone = PHONE_HINT
   if (values.address.trim().length < 5)
     errors.address = 'Nhập địa chỉ nhận hàng đầy đủ'
   return errors
@@ -87,10 +88,13 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
     setSending(true)
     try {
       orderId.current ??= crypto.randomUUID()
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const response = await callApi<{
+        code?: string
+        limit?: number
+        issue?: string
+        unitPrice?: number
+      }>('/api/orders', {
+        body: {
           action: 'place',
           id: orderId.current,
           productId: product.id,
@@ -98,14 +102,9 @@ export function OrderSheet({ product }: { product: OrderProduct }) {
           unitPrice,
           quantity,
           contact: values,
-        }),
+        },
       })
-      const body = (await response.json().catch(() => ({}))) as {
-        code?: string
-        limit?: number
-        issue?: string
-        unitPrice?: number
-      }
+      const body = response.data
       if (response.status === 401) {
         window.location.replace('/login')
       } else if (response.ok && body.code) {

@@ -20,6 +20,8 @@ import { Route as ProductsRouteImport } from './routes/products'
 import { Route as SanPhamRouteImport } from './routes/san-pham'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TinCongDongRouteImport } from './routes/tin-cong-dong'
+import { Route as WorkshopsRouteImport } from './routes/workshops'
+import { Route as XuongRouteImport } from './routes/xuong'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiArtisanRouteImport } from './routes/api/artisan'
 import { Route as ApiArtisanOrdersRouteImport } from './routes/api/artisan-orders'
@@ -36,6 +38,8 @@ import { Route as BatchesCodeRouteImport } from './routes/batches.$code'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
 import { Route as ProductsIdRouteImport } from './routes/products_.$id'
 import { Route as SanPhamIdRouteImport } from './routes/san-pham_.$id'
+import { Route as WorkshopsIdRouteImport } from './routes/workshops_.$id'
+import { Route as XuongIdRouteImport } from './routes/xuong_.$id'
 import { Route as ImagesIdFileRouteImport } from './routes/images.$id.$file'
 
 const IndexRoute = IndexRouteImport.update({
@@ -91,6 +95,16 @@ const SignupRoute = SignupRouteImport.update({
 const TinCongDongRoute = TinCongDongRouteImport.update({
   id: '/tin-cong-dong',
   path: '/tin-cong-dong',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkshopsRoute = WorkshopsRouteImport.update({
+  id: '/workshops',
+  path: '/workshops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const XuongRoute = XuongRouteImport.update({
+  id: '/xuong',
+  path: '/xuong',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminRoute = ApiAdminRouteImport.update({
@@ -173,6 +187,16 @@ const SanPhamIdRoute = SanPhamIdRouteImport.update({
   path: '/san-pham/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkshopsIdRoute = WorkshopsIdRouteImport.update({
+  id: '/workshops_/$id',
+  path: '/workshops/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const XuongIdRoute = XuongIdRouteImport.update({
+  id: '/xuong_/$id',
+  path: '/xuong/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImagesIdFileRoute = ImagesIdFileRouteImport.update({
   id: '/images/$id/$file',
   path: '/images/$id/$file',
@@ -191,6 +215,8 @@ export interface FileRoutesByFullPath {
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
+  '/workshops': typeof WorkshopsRoute
+  '/xuong': typeof XuongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
@@ -206,6 +232,8 @@ export interface FileRoutesByFullPath {
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
+  '/workshops/$id': typeof WorkshopsIdRoute
+  '/xuong/$id': typeof XuongIdRoute
   '/home/': typeof HomeIndexRoute
   '/images/$id/$file': typeof ImagesIdFileRoute
 }
@@ -221,6 +249,8 @@ export interface FileRoutesByTo {
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
+  '/workshops': typeof WorkshopsRoute
+  '/xuong': typeof XuongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
@@ -236,6 +266,8 @@ export interface FileRoutesByTo {
   '/batches/$code': typeof BatchesCodeRoute
   '/products/$id': typeof ProductsIdRoute
   '/san-pham/$id': typeof SanPhamIdRoute
+  '/workshops/$id': typeof WorkshopsIdRoute
+  '/xuong/$id': typeof XuongIdRoute
   '/home': typeof HomeIndexRoute
   '/images/$id/$file': typeof ImagesIdFileRoute
 }
@@ -252,6 +284,8 @@ export interface FileRoutesById {
   '/san-pham': typeof SanPhamRoute
   '/signup': typeof SignupRoute
   '/tin-cong-dong': typeof TinCongDongRoute
+  '/workshops': typeof WorkshopsRoute
+  '/xuong': typeof XuongRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/artisan': typeof ApiArtisanRoute
   '/api/artisan-orders': typeof ApiArtisanOrdersRoute
@@ -267,6 +301,8 @@ export interface FileRoutesById {
   '/batches/$code': typeof BatchesCodeRoute
   '/products_/$id': typeof ProductsIdRoute
   '/san-pham_/$id': typeof SanPhamIdRoute
+  '/workshops_/$id': typeof WorkshopsIdRoute
+  '/xuong_/$id': typeof XuongIdRoute
   '/home/': typeof HomeIndexRoute
   '/images/$id/$file': typeof ImagesIdFileRoute
 }
@@ -284,6 +320,8 @@ export interface FileRouteTypes {
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
+    | '/workshops'
+    | '/xuong'
     | '/api/admin'
     | '/api/artisan'
     | '/api/artisan-orders'
@@ -299,6 +337,8 @@ export interface FileRouteTypes {
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
+    | '/workshops/$id'
+    | '/xuong/$id'
     | '/home/'
     | '/images/$id/$file'
   fileRoutesByTo: FileRoutesByTo
@@ -314,6 +354,8 @@ export interface FileRouteTypes {
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
+    | '/workshops'
+    | '/xuong'
     | '/api/admin'
     | '/api/artisan'
     | '/api/artisan-orders'
@@ -329,6 +371,8 @@ export interface FileRouteTypes {
     | '/batches/$code'
     | '/products/$id'
     | '/san-pham/$id'
+    | '/workshops/$id'
+    | '/xuong/$id'
     | '/home'
     | '/images/$id/$file'
   id:
@@ -344,6 +388,8 @@ export interface FileRouteTypes {
     | '/san-pham'
     | '/signup'
     | '/tin-cong-dong'
+    | '/workshops'
+    | '/xuong'
     | '/api/admin'
     | '/api/artisan'
     | '/api/artisan-orders'
@@ -359,6 +405,8 @@ export interface FileRouteTypes {
     | '/batches/$code'
     | '/products_/$id'
     | '/san-pham_/$id'
+    | '/workshops_/$id'
+    | '/xuong_/$id'
     | '/home/'
     | '/images/$id/$file'
   fileRoutesById: FileRoutesById
@@ -375,6 +423,8 @@ export interface RootRouteChildren {
   SanPhamRoute: typeof SanPhamRoute
   SignupRoute: typeof SignupRoute
   TinCongDongRoute: typeof TinCongDongRoute
+  WorkshopsRoute: typeof WorkshopsRoute
+  XuongRoute: typeof XuongRoute
   ApiAdminRoute: typeof ApiAdminRoute
   ApiArtisanRoute: typeof ApiArtisanRoute
   ApiArtisanOrdersRoute: typeof ApiArtisanOrdersRoute
@@ -390,6 +440,8 @@ export interface RootRouteChildren {
   BatchesCodeRoute: typeof BatchesCodeRoute
   ProductsIdRoute: typeof ProductsIdRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
+  WorkshopsIdRoute: typeof WorkshopsIdRoute
+  XuongIdRoute: typeof XuongIdRoute
   HomeIndexRoute: typeof HomeIndexRoute
   ImagesIdFileRoute: typeof ImagesIdFileRoute
 }
@@ -471,6 +523,20 @@ declare module '@tanstack/react-router' {
       path: '/tin-cong-dong'
       fullPath: '/tin-cong-dong'
       preLoaderRoute: typeof TinCongDongRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workshops': {
+      id: '/workshops'
+      path: '/workshops'
+      fullPath: '/workshops'
+      preLoaderRoute: typeof WorkshopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/xuong': {
+      id: '/xuong'
+      path: '/xuong'
+      fullPath: '/xuong'
+      preLoaderRoute: typeof XuongRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin': {
@@ -585,6 +651,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SanPhamIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workshops_/$id': {
+      id: '/workshops_/$id'
+      path: '/workshops/$id'
+      fullPath: '/workshops/$id'
+      preLoaderRoute: typeof WorkshopsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/xuong_/$id': {
+      id: '/xuong_/$id'
+      path: '/xuong/$id'
+      fullPath: '/xuong/$id'
+      preLoaderRoute: typeof XuongIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/images/$id/$file': {
       id: '/images/$id/$file'
       path: '/images/$id/$file'
@@ -607,6 +687,8 @@ const rootRouteChildren: RootRouteChildren = {
   SanPhamRoute: SanPhamRoute,
   SignupRoute: SignupRoute,
   TinCongDongRoute: TinCongDongRoute,
+  WorkshopsRoute: WorkshopsRoute,
+  XuongRoute: XuongRoute,
   ApiAdminRoute: ApiAdminRoute,
   ApiArtisanRoute: ApiArtisanRoute,
   ApiArtisanOrdersRoute: ApiArtisanOrdersRoute,
@@ -622,6 +704,8 @@ const rootRouteChildren: RootRouteChildren = {
   BatchesCodeRoute: BatchesCodeRoute,
   ProductsIdRoute: ProductsIdRoute,
   SanPhamIdRoute: SanPhamIdRoute,
+  WorkshopsIdRoute: WorkshopsIdRoute,
+  XuongIdRoute: XuongIdRoute,
   HomeIndexRoute: HomeIndexRoute,
   ImagesIdFileRoute: ImagesIdFileRoute,
 }

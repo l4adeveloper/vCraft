@@ -20,6 +20,8 @@ export interface ProductVariant {
   stockQuantity: number | null
 }
 export const MAX_WORKSHOP_PHOTOS = 4
+/** Ảnh bìa và tối đa 5 ảnh phụ cho mỗi sản phẩm. */
+export const MAX_PRODUCT_PHOTOS = 6
 export const MAX_IMAGE_URL_LENGTH = 1024
 export const MIN_LOCATION_QUERY_LENGTH = 3
 export const MAX_LOCATION_QUERY_LENGTH = 160
@@ -125,7 +127,10 @@ export interface ArtisanProduct {
   name: string
   description: string
   price: number
+  /** Ảnh bìa, dùng trong danh sách, giỏ hàng và đơn. */
   photoUrl: string
+  /** Ảnh phụ hiện trong bộ ảnh của trang sản phẩm. */
+  galleryUrls: Array<string>
   batchId: string
   /** `null` với sản phẩm đăng trước khi có phân loại. */
   productType: string | null
@@ -237,4 +242,45 @@ export interface HomeShowcase {
     startedAt: string
     finishedAt: string
   } | null
+}
+
+/* ---------- Trang riêng của từng hộ ---------- */
+
+/** Thẻ một hộ trong danh bạ `/workshops`. */
+export interface WorkshopSummary {
+  id: string
+  name: string
+  artisanName: string | null
+  coverUrl: string | null
+  productTypes: Array<string>
+  experience: string
+  address: string | null
+  openingHours: WorkshopOpeningHours | null
+  productCount: number
+  batchCount: number
+}
+
+/** Trang riêng của một hộ: câu chuyện, xưởng, sản phẩm và các lô. */
+export interface WorkshopPage extends WorkshopSummary {
+  history: string
+  photoUrls: Array<string>
+  certificates: string
+  position: [number, number] | null
+  products: Array<{
+    id: string
+    name: string
+    price: number
+    photoUrl: string
+    productType: string | null
+    stockStatus: StockStatus
+  }>
+  batches: Array<{
+    code: string
+    name: string
+    milestones: number
+    startedAt: string | null
+    finishedAt: string | null
+    coverUrl: string | null
+    productCount: number
+  }>
 }

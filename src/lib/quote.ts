@@ -1,3 +1,10 @@
+import {
+  EMAIL_HINT,
+  isEmail,
+  isVietnamesePhone,
+  PHONE_HINT,
+} from './validation'
+
 export interface Values {
   productType: string
   quantity: string
@@ -82,20 +89,16 @@ export function validate(values: Values): Errors {
   }
   if (!values.email.trim()) {
     errors.email = 'Nhập email để nhận báo giá'
-  } else if (
-    values.email.trim().length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email.trim())
-  ) {
-    errors.email = 'Email chưa đúng định dạng, ví dụ ten@congty.vn'
+  } else if (!isEmail(values.email)) {
+    errors.email = EMAIL_HINT
   }
-  const phone = values.phone.replace(/[\s.-]/g, '')
-  if (!phone) {
+  if (!values.phone.trim()) {
     errors.phone = 'Nhập số điện thoại liên hệ'
   } else if (
     values.phone.trim().length > 32 ||
-    !/^(?:\+84|0)\d{9}$/.test(phone)
+    !isVietnamesePhone(values.phone)
   ) {
-    errors.phone = 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84'
+    errors.phone = PHONE_HINT
   }
   return errors
 }

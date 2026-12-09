@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { MAX_CART_LINES, cartKey } from '#/lib/cart'
 import { MAX_RETAIL_QUANTITY, retailLimit } from '#/lib/retail'
+import { isVietnamesePhone } from '#/lib/validation'
 import { database, withTransaction } from './db'
 import { cleanText, record, UUID_V4 } from './http'
 import { notify } from './notifications'
@@ -20,13 +21,7 @@ function readContact(value: unknown): RetailContact | null {
   const phone = cleanText(value.phone, 9, 32)
   const address = cleanText(value.address, 5, 300)
   const note = cleanText(value.note ?? '', 0, 500)
-  if (
-    !name ||
-    !phone ||
-    !address ||
-    note === null ||
-    !/^(?:\+84|0)\d{9}$/.test(phone.replace(/[\s.-]/g, ''))
-  )
+  if (!name || !phone || !address || note === null || !isVietnamesePhone(phone))
     return null
   return { name, phone, address, note }
 }

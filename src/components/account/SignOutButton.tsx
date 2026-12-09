@@ -1,3 +1,4 @@
+import { callApi } from '#/lib/api'
 import { useState } from 'react'
 import { useHydrated } from '@tanstack/react-router'
 
@@ -10,7 +11,7 @@ export function SignOutButton() {
     setBusy(true)
     setError(false)
     try {
-      const response = await fetch('/api/auth', { method: 'DELETE' })
+      const response = await callApi('/api/auth', { method: 'DELETE' })
       if (response.ok) {
         window.location.replace('/login')
         return

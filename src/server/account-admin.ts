@@ -1,3 +1,4 @@
+import { isEmail } from '#/lib/validation'
 import { randomBytes } from 'node:crypto'
 import {
   ACCOUNT_OPERATIONS,
@@ -255,8 +256,7 @@ export async function createAdminAccount(
   if (!record(value)) return { status: 400 }
   const email = cleanText(value.email, 3, 254)?.toLowerCase()
   const name = cleanText(value.displayName ?? '', 0, 120)
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || name === null)
-    return { status: 400 }
+  if (!email || !isEmail(email) || name === null) return { status: 400 }
   const password = temporaryPassword()
   const hash = await hashPassword(password)
   return withTransaction(async (client) => {

@@ -54,9 +54,6 @@ export function Exhibition({
       ? products.length
       : products.filter((product) => typeOf(product) === id).length
 
-  const workshopCount = new Set(products.map(({ workshopId }) => workshopId))
-    .size
-
   return (
     <section
       className="exhibit"
@@ -76,7 +73,8 @@ export function Exhibition({
           />
           <Reveal delay={0.1} className="exhibit__intro">
             <p>
-              Những sản phẩm đặc sắc do chính tay người thợ làng gốm chọn lựa. Bấm vào để xem chi tiết giá, xưởng sản xuất và nhật ký sản xuất
+              Những sản phẩm đặc sắc do chính tay người thợ làng gốm chọn lựa.
+              Bấm vào để xem chi tiết giá, xưởng sản xuất và nhật ký sản xuất
             </p>
           </Reveal>
         </header>

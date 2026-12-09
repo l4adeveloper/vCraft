@@ -1,3 +1,4 @@
+import { callApi, redirectIfSignedOut } from '#/lib/api'
 import { useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import {
@@ -38,13 +39,9 @@ function useRetailAction() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action),
-      })
-      if (response.status === 401) {
-        window.location.replace('/login')
+      const response = await callApi('/api/orders', { body: action })
+      if (redirectIfSignedOut(response)) {
+        // Đang chuyển sang trang đăng nhập.
       } else if (response.ok) {
         await router.invalidate()
         return true

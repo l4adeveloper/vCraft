@@ -1,3 +1,4 @@
+import { callApi } from './api'
 import { useEffect } from 'react'
 
 /**
@@ -13,10 +14,8 @@ export function usePageView(kind: 'product' | 'batch', id: string, qr = false) {
     } catch {
       // Không ghi được bộ nhớ trình duyệt thì vẫn tính lượt xem.
     }
-    void fetch('/api/views', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, id, qr }),
+    void callApi('/api/views', {
+      body: { kind, id, qr },
       keepalive: true,
     }).catch(() => {})
   }, [kind, id, qr])
