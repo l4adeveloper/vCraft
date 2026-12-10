@@ -5,7 +5,6 @@ import { QUOTATION_STATES, validUnitPrice } from '#/lib/quotation'
 import type { QuoteDraft, SentQuote } from '#/lib/quotation'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { ArrowRight, Check } from '#/components/ui/Icon'
-import { getBatch, getProduct, getWorkshop } from '#/data'
 import { formatDate, formatDateTime, formatNumber } from '#/lib/format'
 import { saveQuoteDraft, saveQuoteRequest } from '#/lib/storage'
 import { useExplore } from '#/state/explore'
@@ -13,7 +12,6 @@ import { UNKNOWN_BUDGET } from '#/lib/catalog'
 import { isoDate, validate } from '#/lib/quote'
 import { useCatalog } from '#/lib/use-catalog'
 import type { Errors, Field, Values } from '#/lib/quote'
-import type { Product } from '#/data'
 
 type Phase = 'editing' | 'sending' | 'saving' | 'failed' | 'done'
 
@@ -41,15 +39,7 @@ const EMPTY: Values = {
   phone: '',
 }
 
-const CATEGORY_TO_TYPE: Record<Product['category'], string> = {
-  'gia-dung': 'Bát đĩa',
-  'trang-tri': 'Bình, lọ trang trí',
-  'bo-tra': 'Bộ ấm chén',
-}
-
 function initialValues(
-  product: Product | undefined,
-  preset: 'example' | undefined,
   draft: QuoteDraft | undefined,
   productType: string | undefined,
   productTypes: Array<string>,
@@ -59,28 +49,6 @@ function initialValues(
   if (productType && productTypes.includes(productType)) {
     return { ...base, productType }
   }
-  if (preset === 'example') {
-    return {
-      ...base,
-      productType: 'Cốc, ly',
-      quantity: '5000',
-      deadline: isoDate(30),
-      budget: '200 – 500 triệu đồng',
-      customization:
-        'In logo Trường Đại học Công nghệ lên thân cốc, một màu. Cần duyệt mẫu trước khi sản xuất hàng loạt',
-      organization: 'Trường Đại học Công nghệ',
-    }
-  }
-  if (product) {
-    const batch = getBatch(product.batchId)
-    return {
-      ...base,
-      productType: CATEGORY_TO_TYPE[product.category],
-      customization:
-        base.customization ||
-        `Hỏi mua: ${product.name}${batch ? ` (lô ${batch.code})` : ''}`,
-    }
-  }
   return base
 }
 
@@ -88,7 +56,8 @@ interface QuoteSheetProps {
   productId?: string
   publishedProductName?: string
   publishedProductType?: string
-  preset?: 'example'
+  /** Tên xưởng của sản phẩm, hiện cạnh tên sản phẩm đang hỏi mua. */
+  publishedWorkshopName?: string
   draft?: QuoteDraft
 }
 
@@ -102,22 +71,18 @@ export function QuoteSheet({
   productId: requestedProductId,
   publishedProductName,
   publishedProductType,
-  preset,
+  publishedWorkshopName,
   draft,
 }: QuoteSheetProps) {
   const { close } = useExplore()
   const catalog = useCatalog()
   const router = useRouter()
   const productId = draft ? (draft.productId ?? undefined) : requestedProductId
-  const product = productId ? getProduct(productId) : undefined
-  const workshop = product ? getWorkshop(product.workshopId) : undefined
-  const productName =
-    product?.name ?? draft?.productName ?? publishedProductName
+  const productName = draft?.productName ?? publishedProductName
+  const workshopName = draft ? undefined : publishedWorkshopName
 
   const [values, setValues] = useState<Values>(() =>
     initialValues(
-      product,
-      preset,
       draft,
       publishedProductType,
       catalog.productTypes,
@@ -127,7 +92,7 @@ export function QuoteSheet({
   const [phase, setPhase] = useState<Phase>('editing')
   const [result, setResult] = useState<SentQuote | null>(null)
   const [targetPrice, setTargetPrice] = useState(() =>
-    draft ? draft.targetPrice : preset === 'example' ? '50000' : '',
+    draft ? draft.targetPrice : '',
   )
   const [choiceError, setChoiceError] = useState('')
   const [savedAt, setSavedAt] = useState(draft?.savedAt ?? null)
@@ -335,7 +300,7 @@ export function QuoteSheet({
       {productName ? (
         <p className="quote__ref">
           Đang hỏi mua: <strong>{productName}</strong>
-          {workshop ? ` · ${workshop.name}` : ''}
+          {workshopName ? ` · ${workshopName}` : ''}
         </p>
       ) : null}
 

@@ -308,16 +308,33 @@ Với yêu cầu phân bổ theo luồng cũ, mở yêu cầu để xem số lư
 
 - `src/routes/`: định tuyến và tải dữ liệu cho từng trang; giao diện chi tiết nằm trong `src/components/`.
 - `src/components/`: giao diện theo khu vực (`admin/`, `artisan/`, `catalog/`, `home/`, `orders/`, `quotation/`, `ui/`…). Form khu làm việc mỗi form một file; `WorkspaceForms.tsx` chỉ gom lại để import.
-- `src/server/`: nghiệp vụ và truy vấn phía máy chủ; `public-sql.ts` giữ các điều kiện "được hiện công khai" dùng chung.
+- `src/server/`: nghiệp vụ và truy vấn phía máy chủ; `repositories/` là tầng kho dữ liệu (xem mục Truy cập dữ liệu); `public-sql.ts` giữ các điều kiện "được hiện công khai" dùng chung; `security-headers.ts` gắn header bảo mật cho mọi phản hồi.
 - `src/lib/`: kiểu dữ liệu, quy tắc và hàm thuần dùng chung cho cả trình duyệt và máy chủ. `api.ts` là lớp gọi API duy nhất phía trình duyệt; `validation.ts` chứa quy tắc kiểm tra email và số điện thoại cho cả form và API.
 - `tests/`: kiểm thử đơn vị chạy bằng trình chạy test có sẵn của Node (`npm test`).
 - Migration mới phải dùng số thứ tự chưa có; `npm run db:migrate` dừng lại nếu trùng số (hai file `023` cũ được giữ nguyên vì đã chạy trên các database hiện có).
 
-### Data access
+### Truy cập dữ liệu
 
-Server code uses the interfaces in `src/server/db/contract.ts` for parameterized queries and transactions. The PostgreSQL adapter in `src/server/db/postgres.ts` owns the `pg` pool, transaction lifecycle, transaction-scoped locks, and translation of unique constraint errors.
+Có hai tầng:
 
-PostgreSQL is the supported database engine. Switching engines would require a new adapter and changes to the SQL in server modules and migrations, including JSONB and array queries and row locking.
+1. **Kết nối** (`src/server/db/contract.ts`): interface `Database`, `DatabaseSession`, `DatabaseTransaction` cho truy vấn có tham số, giao dịch và khóa trong giao dịch. Lớp `PostgresDatabase` (`src/server/db/postgres.ts`) giữ pool `pg`, vòng đời giao dịch và đổi lỗi trùng khóa thành `UniqueConstraintError`.
+2. **Kho dữ liệu theo mô hình Repository** (`src/server/repositories/`): nghiệp vụ gọi interface trong `contract.ts` (`NotificationRepository`, `SettingRepository`, `WorkshopRepository`) qua `repositories()`, không viết SQL và không biết dữ liệu nằm ở đâu.
+   - `postgres/`: các lớp `Postgres…Repository` cài đặt bằng SQL. Truyền một giao dịch vào `repositories(tx)` để thao tác qua kho cùng được xác nhận hoặc hủy với giao dịch đó (ví dụ thông báo chỉ được lưu khi đơn hàng lưu thành công).
+   - `memory/`: các lớp `Memory…Repository` giữ dữ liệu trong bộ nhớ; quy tắc "được hiện công khai" viết bằng TypeScript ở `visibility.ts`, tương ứng với `public-sql.ts`.
+   - `tests/repositories.test.ts` chạy cùng một bộ kiểm thử trên cả hai bản. `npm test` chạy bản trong bộ nhớ; `npm run test:db` chạy thêm bản PostgreSQL trong một giao dịch được hủy sau mỗi ca, nên không để lại dữ liệu.
+   - `setRepositoryFactory()` đổi nguồn kho mà không sửa nghiệp vụ; kiểm thử dùng nó để chạy chuông thông báo trên kho trong bộ nhớ.
+
+Đổi sang hệ quản trị CSDL khác: viết thêm một bộ lớp cài đặt các interface trong `contract.ts` và cho `repositories()` dùng bộ đó; bộ kiểm thử chung cho biết bản mới có hành xử giống bản cũ không. Thông báo, cấu hình hệ thống và danh bạ, trang riêng của các hộ đã đi qua kho dữ liệu; các phần còn lại (báo giá, đơn hàng, thống kê) vẫn truy vấn trực tiếp qua `DatabaseSession` và dùng JSONB, mảng, khóa dòng của PostgreSQL. Khi chuyển các phần đó sang kho dữ liệu thì làm theo cùng mẫu.
+
+### Header bảo mật
+
+`src/start.ts` gắn middleware `securityHeaders` cho mọi phản hồi (trang, API, ảnh):
+
+- `Content-Security-Policy`: chỉ tải script, style, font và kết nối từ chính site; ảnh cho phép thêm HTTPS (ô nền bản đồ, ảnh ngoài); cấm nhúng trang vào khung của site khác (`frame-ancestors 'none'`) và cấm gửi form ra ngoài.
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` tắt camera, micro, vị trí và thanh toán, `Cross-Origin-Opener-Policy: same-origin`.
+- `Strict-Transport-Security` chỉ gửi khi trang chạy qua HTTPS (trực tiếp hoặc sau proxy có `X-Forwarded-Proto: https`).
+
+Khi thêm thư viện tải tài nguyên từ máy chủ khác (font, script, API gọi từ trình duyệt), cập nhật CSP trong `src/server/security-headers.ts`.
 
 ## Sign-in and registration
 
@@ -577,23 +594,24 @@ Dùng dữ liệu riêng cho thử nghiệm. Khi dùng bộ demo, thông tin h�
 
 ### Lệnh thường dùng
 
-| Lệnh                       | Chức năng                                                                                                 |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `npm ci`                   | Cài dependency đúng lockfile                                                                              |
-| `npm run dev:local`        | Khởi động PostgreSQL, migrate rồi chạy source                                                             |
-| `npm run dev`              | Chỉ chạy source, database phải sẵn sàng                                                                   |
-| `npm run db:up`            | Bật PostgreSQL Docker và đợi sẵn sàng                                                                     |
-| `npm run db:migrate`       | Áp dụng các migration chưa chạy; có thể chạy lại                                                          |
-| `npm run db:logs`          | Xem log database; Ctrl+C để thoát theo dõi                                                                |
-| `npm run db:down`          | Dừng/xóa container, giữ volume dữ liệu                                                                    |
-| `npm run build`            | Build frontend và server                                                                                  |
-| `npm run preview`          | Chạy xem thử bản build                                                                                    |
-| `npm run typecheck`        | Kiểm tra TypeScript                                                                                       |
-| `npm run lint`             | Kiểm tra ESLint                                                                                           |
-| `npm run check`            | Kiểm tra định dạng toàn repo                                                                              |
-| `npm test`                 | Kiểm thử đơn vị (kiểm tra dữ liệu, máy trạng thái, tồn, ảnh, giờ mở cửa, lớp gọi API), không cần database |
-| `npm run test:revenue`     | Kiểm thử mua hàng, tồn, vai trò và doanh thu                                                              |
-| `npm run test:allocations` | Kiểm thử chia đơn, đồng thời, giao từng phần và báo cáo                                                   |
+| Lệnh                       | Chức năng                                                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                   | Cài dependency đúng lockfile                                                                                                                        |
+| `npm run dev:local`        | Khởi động PostgreSQL, migrate rồi chạy source                                                                                                       |
+| `npm run dev`              | Chỉ chạy source, database phải sẵn sàng                                                                                                             |
+| `npm run db:up`            | Bật PostgreSQL Docker và đợi sẵn sàng                                                                                                               |
+| `npm run db:migrate`       | Áp dụng các migration chưa chạy; có thể chạy lại                                                                                                    |
+| `npm run db:logs`          | Xem log database; Ctrl+C để thoát theo dõi                                                                                                          |
+| `npm run db:down`          | Dừng/xóa container, giữ volume dữ liệu                                                                                                              |
+| `npm run build`            | Build frontend và server                                                                                                                            |
+| `npm run preview`          | Chạy xem thử bản build                                                                                                                              |
+| `npm run typecheck`        | Kiểm tra TypeScript                                                                                                                                 |
+| `npm run lint`             | Kiểm tra ESLint                                                                                                                                     |
+| `npm run check`            | Kiểm tra định dạng toàn repo                                                                                                                        |
+| `npm test`                 | Kiểm thử đơn vị (kiểm tra dữ liệu, máy trạng thái, tồn, ảnh, giờ mở cửa, lớp gọi API, header bảo mật, kho dữ liệu trong bộ nhớ), không cần database |
+| `npm run test:db`          | Chạy bộ kiểm thử kho dữ liệu trên PostgreSQL thật (cần database đang chạy), không để lại dữ liệu                                                    |
+| `npm run test:revenue`     | Kiểm thử mua hàng, tồn, vai trò và doanh thu                                                                                                        |
+| `npm run test:allocations` | Kiểm thử chia đơn, đồng thời, giao từng phần và báo cáo                                                                                             |
 
 Ctrl+C dừng source trong terminal, không tự dừng PostgreSQL. Database Docker mặc định lưu trong volume `vcraft_postgres_data` và chỉ mở cổng trên `127.0.0.1`; không xóa volume nếu cần giữ dữ liệu.
 

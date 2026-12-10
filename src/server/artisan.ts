@@ -8,7 +8,7 @@ import {
   getPublicBatch,
   getWorkshopProfile,
 } from './artisan-store'
-import { getPublicWorkshop, getPublicWorkshops } from './workshops'
+import { repositories } from './repositories'
 import { DEFAULT_RANGE, isStatRange } from '#/lib/admin-stats'
 import { ARTISAN_TABS } from '#/lib/artisan-stats'
 import { readProductCatalogSearch } from '#/lib/catalog'
@@ -105,9 +105,9 @@ export const listPublicWorkshops = createServerFn()
       ? type.trim()
       : undefined,
   )
-  .handler(({ data }) => getPublicWorkshops(data))
+  .handler(({ data }) => repositories().workshops.listPublic(data))
 
 /** Trang riêng của một hộ. */
 export const readPublicWorkshop = createServerFn()
   .validator((id: string) => (typeof id === 'string' ? id : ''))
-  .handler(({ data }) => getPublicWorkshop(data))
+  .handler(({ data }) => repositories().workshops.findPublic(data))

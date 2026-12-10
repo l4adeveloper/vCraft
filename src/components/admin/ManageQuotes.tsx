@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-router'
 import { QuoteAllocationEditor } from '#/components/admin/QuoteAllocationEditor'
 import { QuoteReplies } from '#/components/artisan/QuoteReplies'
-import { getProduct } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
 import { formatDate, formatNumber } from '#/lib/format'
 import { vietnamCalendarDate } from '#/lib/quote'
@@ -118,8 +117,7 @@ function QuoteDetails({
   workshops: DashboardWorkshops
   open?: boolean
 }) {
-  const product = quote.productId ? getProduct(quote.productId) : undefined
-  const productName = quote.productName ?? product?.name
+  const productName = quote.productName
   const assigned = quote.allocations.reduce(
     (total, item) => total + item.quantity,
     0,

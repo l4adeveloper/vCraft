@@ -1,4 +1,3 @@
-import { getProduct, getWorkshop, workshops } from '#/data'
 import { QUOTE_STATUSES } from '#/data/types'
 import { isoDate, isValidDate, validate } from '#/lib/quote'
 import { validUnitPrice } from '#/lib/quotation'
@@ -96,9 +95,23 @@ export async function getQuoteWorkshops() {
      FROM artisan_workshops w JOIN accounts a ON a.email = w.account_email
      ORDER BY w.name, w.id`,
   )
+  // Yêu cầu cũ có thể còn phân bổ cho xưởng mẫu đã bỏ: vẫn hiện để giữ hoặc giảm,
+  // nhưng không được giao thêm.
+  const legacy = await database().query<{ id: string }>(
+    `SELECT DISTINCT e->>'workshopId' AS id
+     FROM quotes q, jsonb_array_elements(q.allocations) e
+     WHERE NOT EXISTS (
+       SELECT 1 FROM artisan_workshops w WHERE w.id::text = e->>'workshopId'
+     )
+     ORDER BY 1`,
+  )
   return [
     ...rows,
-    ...workshops.map(({ id, name }) => ({ id, name, active: true })),
+    ...legacy.rows.map(({ id }) => ({
+      id,
+      name: `Xưởng mẫu cũ (${id})`,
+      active: false,
+    })),
   ]
 }
 
@@ -151,9 +164,8 @@ function storable(text: string) {
   return !text.includes('\0') && !/\p{Surrogate}/u.test(text)
 }
 
-/** Mã sản phẩm hợp lệ: sản phẩm mẫu hoặc sản phẩm của một xưởng đã duyệt. */
+/** Mã sản phẩm hợp lệ: sản phẩm đang hiện công khai của một xưởng đã duyệt. */
 async function knownProduct(productId: string) {
-  if (getProduct(productId)) return true
   if (!UUID_V4.test(productId)) return false
   const product = await database().query(
     `SELECT 1 FROM artisan_products p
@@ -497,7 +509,7 @@ export async function getBuyerDrafts(email: string) {
       request.targetUnitPrice == null ? '' : String(request.targetUnitPrice),
     productId: request.productId ?? null,
     productName:
-      productName ?? getProduct(request.productId ?? '')?.name ?? null,
+      productName ?? null,
   }))
 }
 
@@ -535,7 +547,7 @@ export async function getArtisanInvitations(email: string) {
       customization: request.customization,
       targetUnitPrice: request.targetUnitPrice,
       productName:
-        productName ?? getProduct(request.productId ?? '')?.name ?? null,
+        productName ?? null,
     }),
   )
 }
@@ -560,7 +572,7 @@ export async function getArtisanQuotes(workshopId: string) {
     budget: row.request.budget,
     customization: row.request.customization,
     productName:
-      row.productName ?? getProduct(row.request.productId ?? '')?.name ?? null,
+      row.productName ?? null,
     allocatedQuantity: row.allocations.find(
       (item) => item.workshopId === workshopId,
     )!.quantity,
@@ -590,7 +602,8 @@ export async function updateQuote(value: unknown) {
     if (
       !record(entry) ||
       typeof entry.workshopId !== 'string' ||
-      (!getWorkshop(entry.workshopId) && !UUID_V4.test(entry.workshopId)) ||
+      !entry.workshopId ||
+      entry.workshopId.length > 64 ||
       seen.has(entry.workshopId) ||
       typeof entry.quantity !== 'number' ||
       !Number.isSafeInteger(entry.quantity) ||
@@ -623,7 +636,6 @@ export async function updateQuote(value: unknown) {
   const increased = updated
     .filter(
       ({ workshopId, quantity }) =>
-        !getWorkshop(workshopId) &&
         quantity > (currentQuantities.get(workshopId) ?? 0),
     )
     .map(({ workshopId }) => workshopId)
