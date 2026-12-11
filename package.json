@@ -23,6 +23,7 @@
     "check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "test:db": "node --env-file-if-exists=.env --import tsx --test tests/repositories.test.ts",
     "test:revenue": "node --import tsx --env-file-if-exists=.env scripts/test-revenue.mjs",
     "test:allocations": "node --import tsx --env-file-if-exists=.env scripts/test-allocations.mjs"
   },

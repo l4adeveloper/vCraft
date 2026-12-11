@@ -1,18 +1,19 @@
 import { CATALOG_LIMITS, DEFAULT_CATALOG, UNKNOWN_BUDGET } from '#/lib/catalog'
 import { audit } from './account-admin'
-import { database, withTransaction } from './db'
+import { withTransaction } from './db'
 import { cleanText, record } from './http'
+import { repositories } from './repositories'
 import type { Catalog } from '#/lib/catalog'
+
+const CATALOG_KEY = 'catalog'
 
 let cached: { value: Catalog; until: number } | null = null
 
 /** Danh mục hiện hành; giữ trong bộ nhớ 30 giây để không đọc CSDL mỗi yêu cầu. */
 export async function getCatalog(): Promise<Catalog> {
   if (cached && cached.until > Date.now()) return cached.value
-  const { rows } = await database().query<{ value: Catalog }>(
-    `SELECT value FROM app_settings WHERE key = 'catalog'`,
-  )
-  const value = rows.at(0)?.value ?? DEFAULT_CATALOG
+  const value =
+    (await repositories().settings.get<Catalog>(CATALOG_KEY)) ?? DEFAULT_CATALOG
   cached = { value, until: Date.now() + 30_000 }
   return value
 }
@@ -47,11 +48,10 @@ export async function saveCatalog(actor: string, value: unknown) {
   )
 
   await withTransaction(async (client) => {
-    await client.query(
-      `INSERT INTO app_settings (key, value) VALUES ('catalog', $1)
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
-      [{ productTypes, budgets }],
-    )
+    await repositories(client).settings.set(CATALOG_KEY, {
+      productTypes,
+      budgets,
+    })
     for (const [from, to] of pairs) {
       await client.query(
         'UPDATE artisan_products SET product_type = $2 WHERE product_type = $1',

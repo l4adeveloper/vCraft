@@ -258,6 +258,7 @@ function PublishedProduct() {
                     productId: product.id,
                     publishedProductName: product.name,
                     publishedProductType: product.productType ?? undefined,
+                    publishedWorkshopName: workshop.name,
                   })
                 }
               >
