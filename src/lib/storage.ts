@@ -1,3 +1,4 @@
+import { callApi, redirectIfSignedOut } from './api'
 import { useSyncExternalStore } from 'react'
 import type { QuoteReceipt } from '#/data/types'
 import type { QuoteSubmission, SentQuote } from '#/lib/quotation'
@@ -63,18 +64,14 @@ export async function saveQuoteRequest(
   id: string,
   input: QuoteSubmission,
 ): Promise<SentQuote | 'no-artisans'> {
-  const response = await fetch('/api/quotes', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, id }),
+  const response = await callApi<SentQuote>('/api/quotes', {
+    body: { ...input, id },
   })
-  if (response.status === 401) {
-    window.location.replace('/login')
+  if (redirectIfSignedOut(response))
     throw new Error('Cần đăng nhập để gửi yêu cầu báo giá.')
-  }
   if (response.status === 422) return 'no-artisans'
   if (!response.ok) throw new Error('Không gửi được yêu cầu báo giá.')
-  const receipt = (await response.json()) as SentQuote
+  const receipt = response.data
   try {
     cache = null
     writeRequests([
@@ -104,18 +101,14 @@ export async function saveQuoteDraft(
   id: string,
   input: DraftSubmission,
 ): Promise<{ savedAt: string } | 'sent'> {
-  const response = await fetch('/api/quotes', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, id, send: false }),
+  const response = await callApi<{ savedAt: string }>('/api/quotes', {
+    body: { ...input, id, send: false },
   })
-  if (response.status === 401) {
-    window.location.replace('/login')
+  if (redirectIfSignedOut(response))
     throw new Error('Cần đăng nhập để lưu bản nháp.')
-  }
   if (response.status === 409) return 'sent'
   if (!response.ok) throw new Error('Không lưu được bản nháp.')
-  return (await response.json()) as { savedAt: string }
+  return response.data
 }
 
 export function removeQuoteRequestReceipt(id: string) {

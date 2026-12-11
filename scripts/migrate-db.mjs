@@ -5,6 +5,22 @@ const directory = new URL('../db/', import.meta.url)
 const migrations = readdirSync(directory)
   .filter((name) => /^\d+-.+\.sql$/.test(name))
   .sort()
+
+// Mỗi migration một số thứ tự riêng. Hai file 023 có từ trước và đã chạy trên
+// các CSDL hiện có nên giữ nguyên tên (đổi tên sẽ khiến chúng chạy lại).
+const ALLOWED_DUPLICATES = new Set(['023'])
+const seen = new Map()
+for (const name of migrations) {
+  const number = name.split('-')[0]
+  if (seen.has(number) && !ALLOWED_DUPLICATES.has(number)) {
+    console.error(
+      `Migration ${name} trùng số thứ tự với ${seen.get(number)}. Đổi sang số tiếp theo chưa dùng.`,
+    )
+    process.exit(1)
+  }
+  seen.set(number, name)
+}
+
 const db = database()
 try {
   await withTransaction(async (client) => {

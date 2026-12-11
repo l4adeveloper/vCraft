@@ -91,11 +91,11 @@ function PlacePopup({ workshop }: { workshop: MapWorkshop }) {
       <div className="place-pop__actions">
         <Link
           className="btn btn--primary btn--small"
-          to="/products"
-          search={{ workshop: workshop.id }}
+          to="/workshops/$id"
+          params={{ id: workshop.id }}
         >
           {workshop.productCount
-            ? `Xem ${formatNumber(workshop.productCount)} sản phẩm`
+            ? `Xem xưởng · ${formatNumber(workshop.productCount)} sản phẩm`
             : 'Xem xưởng'}
         </Link>
         <a

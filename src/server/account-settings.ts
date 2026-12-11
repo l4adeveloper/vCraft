@@ -1,3 +1,4 @@
+import { isEmail } from '#/lib/validation'
 import {
   changeAccountPassword,
   isCurrentPassword,
@@ -39,8 +40,7 @@ export async function saveAccountSettings(
   if (action !== 'account') return reply({}, 400)
   const name = cleanText(data.displayName, 2, 100)
   const email = cleanText(data.email, 3, 254)?.toLowerCase()
-  if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    return reply({}, 400)
+  if (!name || !email || !isEmail(email)) return reply({}, 400)
   const result = await updateAccountProfile(
     account.email,
     account.role,

@@ -23,7 +23,7 @@ function Home() {
       <VillageNumbers counts={counts} latestBatch={latestBatch} />
       <VillageStory latestBatch={latestBatch} />
       <Exhibition products={products} total={counts.products} />
-      <Keepers workshops={workshops} total={counts.workshops} />
+      <Keepers workshops={workshops} />
       <VillageMap workshops={locations} />
       <CustomOrder />
     </>

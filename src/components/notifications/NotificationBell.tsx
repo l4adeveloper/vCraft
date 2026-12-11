@@ -1,3 +1,4 @@
+import { callApi } from '#/lib/api'
 import { useEffect, useId, useRef, useState } from 'react'
 import { DashIcon } from '#/components/admin/AdminShell'
 import { cx, formatDateTime } from '#/lib/format'
@@ -23,10 +24,10 @@ export function NotificationBell({ className }: { className?: string }) {
   useEffect(() => {
     let cancelled = false
     const load = () =>
-      fetch('/api/notifications')
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data: { items: Array<Item>; unread: number } | null) => {
-          if (cancelled || !data) return
+      callApi<{ items: Array<Item>; unread: number }>('/api/notifications')
+        .then((response) => {
+          if (cancelled || !response.ok) return
+          const data = response.data
           setItems(data.items)
           setUnread(data.unread)
           setFailed(false)
@@ -68,7 +69,7 @@ export function NotificationBell({ className }: { className?: string }) {
     setOpen(next)
     if (next && unread > 0) {
       setUnread(0)
-      void fetch('/api/notifications', { method: 'POST' }).catch(() => {})
+      void callApi('/api/notifications', { method: 'POST' }).catch(() => {})
     }
   }
 

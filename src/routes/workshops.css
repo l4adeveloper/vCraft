@@ -1,0 +1,268 @@
+/* ---------- Danh bạ và trang riêng của từng hộ ---------- */
+.workshops__intro {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+.workshops__count {
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.workshops__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workshop-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fffaf2;
+  color: inherit;
+  text-decoration: none;
+}
+.workshop-card:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.workshop-card__photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--sand);
+}
+.workshop-card__photo .photo {
+  position: absolute;
+  inset: 0;
+}
+.workshop-card__placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  color: var(--ink-soft);
+}
+.workshop-card__tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.workshop-card__body {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem 1.2rem;
+}
+.workshop-card__body h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 550;
+}
+.workshop-card__body p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.workshop-card__types {
+  color: var(--clay-deep) !important;
+}
+
+/* Trang riêng */
+.workshop-page__hero {
+  display: grid;
+  gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
+  margin-bottom: 2rem;
+}
+.workshop-page__main {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: var(--sand);
+}
+.workshop-page__thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.workshop-page__thumbs button {
+  display: block;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  opacity: 0.7;
+}
+.workshop-page__thumbs button.is-active,
+.workshop-page__thumbs button:hover {
+  border-color: var(--lam);
+  opacity: 1;
+}
+.workshop-page__thumbs img {
+  display: block;
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+}
+.workshop-page__intro {
+  align-self: center;
+}
+.workshop-page__eyebrow {
+  color: var(--clay-deep);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.workshop-page__intro h1 {
+  font-size: var(--text-display, var(--text-title));
+}
+.workshop-page__artisan {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 1.0625rem;
+}
+.workshop-page__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.workshop-page__types a {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+.workshop-page__facts {
+  display: flex;
+  gap: 2rem;
+  margin: 1.25rem 0 0;
+}
+.workshop-page__facts dt {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.workshop-page__facts dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+}
+.workshop-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+.workshop-page__columns {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+.workshop-page__story p {
+  white-space: pre-line;
+}
+.workshop-page__visit dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.workshop-page__visit dt {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.workshop-page__visit dd {
+  margin: 0.15rem 0 0;
+}
+.workshop-page__section {
+  margin-bottom: 2.5rem;
+}
+.workshop-page__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.workshop-page__section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 550;
+}
+.workshop-page__section-head p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.workshop-page__section-head a {
+  color: var(--lam-deep);
+}
+.workshop-page__batches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workshop-page__batches a {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fffaf2;
+  color: inherit;
+  text-decoration: none;
+}
+.workshop-page__batches img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 0.4rem;
+  object-fit: cover;
+}
+.workshop-page__batches div {
+  display: grid;
+  gap: 0.15rem;
+}
+.workshop-page__batches span {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+@media (min-width: 64rem) {
+  .workshop-page__hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .workshop-page__columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.workshop-page__story h3 {
+  margin-top: 1.25rem;
+}

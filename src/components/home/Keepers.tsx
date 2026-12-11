@@ -26,13 +26,7 @@ function excerpt(text: string) {
  * nhận làm và hai thao tác rõ ràng. Trên điện thoại các thẻ xếp thành hàng vuốt
  * ngang để không phải cuộn dài.
  */
-export function Keepers({
-  workshops,
-  total,
-}: {
-  workshops: Array<ShowcaseWorkshop>
-  total: number
-}) {
+export function Keepers({ workshops }: { workshops: Array<ShowcaseWorkshop> }) {
   const { showOnMap } = useExplore()
   const navigate = useNavigate()
   const reduced = useReducedMotion()
@@ -52,7 +46,8 @@ export function Keepers({
           />
           <Reveal delay={0.1}>
             <p className="keepers__hint">
-              Những xưởng gốm nổi bật đã qua thẩm định. Khám phá sản phẩm ngay trên trang, hoặc lưu chỉ đường trên bản đồ để ghé thăm trực tiếp
+              Những xưởng gốm nổi bật đã qua thẩm định. Khám phá sản phẩm ngay
+              trên trang, hoặc lưu chỉ đường trên bản đồ để ghé thăm trực tiếp
             </p>
           </Reveal>
         </header>
@@ -85,8 +80,8 @@ export function Keepers({
                   // Bấm đâu trên thẻ cũng mở trang xưởng; liên kết ở tên là điểm vào cho bàn phím.
                   onClick={() =>
                     void navigate({
-                      to: '/products',
-                      search: { workshop: workshop.id },
+                      to: '/workshops/$id',
+                      params: { id: workshop.id },
                     })
                   }
                   variants={{
@@ -130,8 +125,8 @@ export function Keepers({
                     <div className="keeper__title">
                       <h3 className="keeper__name">
                         <Link
-                          to="/products"
-                          search={{ workshop: workshop.id }}
+                          to="/workshops/$id"
+                          params={{ id: workshop.id }}
                           onClick={(event) => event.stopPropagation()}
                         >
                           {workshop.name}
@@ -181,10 +176,16 @@ export function Keepers({
           </motion.ul>
         )}
 
-        <p className="keepers__note">
-          Thông tin, ảnh và lịch sử xưởng do chính các hộ cung cấp trong hồ sơ
-          xưởng
-        </p>
+        <div className="keepers__foot">
+          <p className="keepers__note">
+            Thông tin, ảnh và lịch sử xưởng do chính các hộ cung cấp trong hồ sơ
+            xưởng
+          </p>
+          <Link className="link-arrow" to="/workshops">
+            Xem tất cả các hộ
+            <ArrowRight size={18} />
+          </Link>
+        </div>
       </div>
     </section>
   )

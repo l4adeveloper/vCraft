@@ -1,3 +1,5 @@
+import { isVietnamesePhone, PHONE_HINT } from '#/lib/validation'
+import { callApi } from '#/lib/api'
 import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute, useHydrated } from '@tanstack/react-router'
 import { ArrowRight, Check } from '#/components/ui/Icon'
@@ -78,23 +80,20 @@ function Cart() {
       setChecking(false)
       return
     }
-    void fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    void callApi<{ items: Array<CartItem> }>('/api/checkout', {
+      body: {
         action: 'preview',
         items: activeLines.map(({ productId, variantId, quantity }) => ({
           productId,
           variantId,
           quantity,
         })),
-      }),
+      },
       signal: controller.signal,
     })
-      .then(async (response) => {
+      .then((response) => {
         if (!response.ok) throw new Error('preview')
-        const body = (await response.json()) as { items: Array<CartItem> }
-        if (!controller.signal.aborted) setItems(body.items)
+        if (!controller.signal.aborted) setItems(response.data.items)
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -148,11 +147,8 @@ function Cart() {
       return
     if (!pending && !event.currentTarget.reportValidity()) return
     if (!pending && invalid) return
-    if (
-      !pending &&
-      !/^(?:\+84|0)\d{9}$/.test(contact.phone.replace(/[\s.-]/g, ''))
-    ) {
-      setFailure('Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84')
+    if (!pending && !isVietnamesePhone(contact.phone)) {
+      setFailure(PHONE_HINT)
       document.getElementById('cart-phone')?.focus()
       return
     }
@@ -170,10 +166,10 @@ function Cart() {
     setBusy(true)
     setFailure('')
     try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const response = await callApi<
+        Partial<CheckoutReceipt> & { issue?: string }
+      >('/api/checkout', {
+        body: {
           action: 'place',
           id: request.id,
           contact: request.contact,
@@ -185,11 +181,9 @@ function Cart() {
               unitPrice,
             }),
           ),
-        }),
+        },
       })
-      const body = (await response
-        .json()
-        .catch(() => ({}))) as Partial<CheckoutReceipt> & { issue?: string }
+      const body = response.data
       if (response.ok && body.orders?.length) {
         removePurchased(request.items)
         sessionStorage.removeItem(PENDING_KEY)

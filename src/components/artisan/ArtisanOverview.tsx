@@ -16,7 +16,7 @@ import {
   formatPrice,
 } from '#/lib/format'
 import { RevenueHistoryNotice } from '#/components/orders/RevenueHistoryNotice'
-import { Card, Kpi, MiniStat } from '#/components/admin/Overview'
+import { Card, Kpi, MiniStat } from '#/components/admin/dash-parts'
 import { Area, BarList, Columns, SegmentBar } from '#/components/admin/charts'
 import type { ArtisanStats, ArtisanTab } from '#/lib/artisan-stats'
 import type { StatRange } from '#/lib/admin-stats'

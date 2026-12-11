@@ -65,6 +65,13 @@ function ArtisanCatalog() {
         <h1>
           {workshopName ? `Sản phẩm của ${workshopName}` : 'Sản phẩm làng nghề'}
         </h1>
+        {workshopName && workshop && (
+          <p>
+            <Link to="/workshops/$id" params={{ id: workshop }}>
+              Đọc câu chuyện và xem xưởng của {workshopName}
+            </Link>
+          </p>
+        )}
       </header>
       {types.length > 0 && (
         <nav className="artisan-catalog__filters" aria-label="Phân loại">

@@ -1,3 +1,4 @@
+import { adminAction } from '#/lib/api'
 import { useState } from 'react'
 import { Link, useHydrated, useRouter } from '@tanstack/react-router'
 import { formatNumber, formatPrice } from '#/lib/format'
@@ -9,12 +10,7 @@ import type { ReactNode } from 'react'
 type Target = { kind: 'product' | 'workshop'; id: string; name: string }
 
 async function moderate(data: Record<string, unknown>) {
-  const response = await fetch('/api/admin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'moderate', data }),
-  })
-  return response.status
+  return (await adminAction('moderate', data)).status
 }
 
 export function ModerationPanel({

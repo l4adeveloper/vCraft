@@ -1,3 +1,4 @@
+import { adminAction } from '#/lib/api'
 import { useRef, useState } from 'react'
 import { Link, useHydrated, useRouter } from '@tanstack/react-router'
 import { ARTISAN_STATUSES } from '#/lib/account'
@@ -34,11 +35,7 @@ function AdminForm({ action, read, onSaved, children }: AdminFormProps) {
     setBusy(true)
     setFeedback(null)
     try {
-      const response = await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, data }),
-      })
+      const response = await adminAction(action, data)
       if (response.ok) {
         onSaved?.(form)
         await router.invalidate()

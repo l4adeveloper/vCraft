@@ -1,3 +1,4 @@
+import { adminAction } from '#/lib/api'
 import { useRef, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import { CATALOG_LIMITS, UNKNOWN_BUDGET } from '#/lib/catalog'
@@ -150,17 +151,10 @@ export function SettingsPanel({ catalog }: { catalog: Catalog }) {
     setBusy(true)
     setFeedback(null)
     try {
-      const response = await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'save-settings',
-          data: {
-            productTypes: clean(types.rows),
-            budgets: clean(budgets.rows),
-            renames,
-          },
-        }),
+      const response = await adminAction('save-settings', {
+        productTypes: clean(types.rows),
+        budgets: clean(budgets.rows),
+        renames,
       })
       if (response.ok) {
         await router.invalidate()

@@ -50,6 +50,8 @@ Các đường dẫn dưới đây tính từ địa chỉ website, mặc địn
 | Danh mục của một xưởng                   | `/products?workshop=<id-xưởng>`  | Mọi người                                                       |
 | Lọc sản phẩm theo loại                   | `/products?type=<tên-phân-loại>` | Mọi người                                                       |
 | Chi tiết sản phẩm                        | `/products/<id-sản-phẩm>`        | Mọi người                                                       |
+| Danh bạ các hộ làm nghề                  | `/workshops`                     | Mọi người                                                       |
+| Trang riêng của một hộ                   | `/workshops/<id-xưởng>`          | Mọi người                                                       |
 | Truy xuất lô sản xuất                    | `/batches/<mã-lô>`               | Mọi người, với lô của xưởng được duyệt và còn hiển thị          |
 | Tin cộng đồng công khai                  | `/community-news`                | Mọi người                                                       |
 | Đăng ký / đăng nhập                      | `/signup`, `/login`              | Người chưa đăng nhập                                            |
@@ -59,7 +61,7 @@ Các đường dẫn dưới đây tính từ địa chỉ website, mặc địn
 | Khu làm việc của nghệ nhân               | `/artisan`                       | Tài khoản nghệ nhân; bán hàng cần được duyệt                    |
 | Khu quản trị                             | `/admin`                         | Quản trị viên                                                   |
 
-Các đường dẫn `/san-pham`, `/san-pham/<id>` và `/tin-cong-dong` là đường dẫn thay thế của các trang tương ứng.
+Các đường dẫn `/san-pham`, `/san-pham/<id>`, `/xuong`, `/xuong/<id>` và `/tin-cong-dong` là đường dẫn thay thế của các trang tương ứng.
 
 | Vai trò                             | Mua hàng, gửi báo giá, xem đơn mua riêng | Quản lý bán hàng của xưởng                             | Quản trị làng nghề |
 | ----------------------------------- | ---------------------------------------- | ------------------------------------------------------ | ------------------ |
@@ -80,7 +82,7 @@ Tài khoản bị khóa không đăng nhập hoặc đặt hàng được. **Đ�
 3. Đọc các phần câu chuyện về đất, bàn tay, lửa và men; mở từng công đoạn để xem nội dung.
 4. Trong triển lãm, chọn phân loại sản phẩm rồi bấm tên sản phẩm để mở chi tiết.
 5. Dùng **Xem tất cả sản phẩm** để đến danh mục đầy đủ. Trang chủ chỉ trưng bày tối đa 12 sản phẩm mới nhất.
-6. Trong danh sách nghệ nhân/xưởng, mở sản phẩm của xưởng hoặc chọn **Ghé thăm xưởng** để định vị trên bản đồ nếu xưởng đã khai vị trí.
+6. Trong danh sách nghệ nhân/xưởng, bấm vào thẻ để mở trang riêng của hộ, chọn **Ghé thăm xưởng** để định vị trên bản đồ nếu xưởng đã khai vị trí, hoặc **Xem tất cả các hộ** để mở danh bạ.
 
 Số lượng xưởng, sản phẩm, lô và nội dung trưng bày được lấy từ dữ liệu hiện có. Ảnh/câu chuyện có ghi minh họa là nội dung minh họa.
 
@@ -89,12 +91,19 @@ Chuyển động mặc định được bật. Để tắt trên lần mở tran
 ### Danh mục và chi tiết sản phẩm
 
 - Mở `/products`, lọc theo phân loại hoặc mở danh mục của một xưởng. Có thể kết hợp bộ lọc xưởng và loại sản phẩm.
-- Trang chi tiết hiển thị ảnh, tên, mô tả, giá, xưởng sản xuất, phân loại, số lượng đặt sỉ tối thiểu, thời gian làm nếu có và tình trạng hàng.
+- Trang chi tiết hiển thị bộ ảnh (ảnh bìa và tối đa 5 ảnh phụ; dùng mũi tên, ảnh nhỏ hoặc phím trái/phải để chuyển), tên, mô tả, giá, xưởng sản xuất, phân loại, số lượng đặt sỉ tối thiểu, thời gian làm nếu có và tình trạng hàng.
 - Với sản phẩm có **Bộ / phiên bản**, chọn phiên bản trước khi mua. Giá và số hàng có thể khác nhau giữa các lựa chọn.
 - Xem hồ sơ xưởng, ảnh xưởng, lịch sử làm nghề và thông tin chứng nhận ở trang sản phẩm.
 - Xem nhật ký lô hoặc mở trang truy xuất để biết các mốc sản xuất và sản phẩm cùng lô.
 
 Thông tin chứng nhận và nhật ký do xưởng nhập; việc duyệt tài khoản xưởng không đồng nghĩa từng nội dung chứng nhận đã được xác minh độc lập.
+
+### Trang riêng của từng hộ
+
+- Mở `/workshops` để xem mọi hộ đang hiển thị công khai, lọc theo loại sản phẩm hộ nhận làm. Mỗi thẻ cho biết người làm nghề, loại sản phẩm, số sản phẩm, số lô và giờ đón khách.
+- Bấm một hộ để mở trang riêng: ảnh xưởng (chọn ảnh nhỏ để xem ảnh khác), câu chuyện làm nghề, chứng nhận chất lượng, địa chỉ, giờ đón khách, hoạt động trải nghiệm, các sản phẩm đang bán và nhật ký các lô sản xuất.
+- Từ trang sản phẩm, trang lô, danh mục của một xưởng, thẻ nghệ nhân trên trang chủ và popup trên bản đồ đều có đường dẫn tới trang riêng của hộ.
+- Hộ bị BQL ẩn, tài khoản bị khóa hoặc chưa được duyệt không có trang công khai.
 
 ### Bản đồ xưởng và trải nghiệm
 
@@ -264,7 +273,7 @@ Muốn quét QR bằng điện thoại, đường dẫn trong QR phải truy c�
 ### Đăng và sửa sản phẩm
 
 1. Mở **Sản phẩm** sau khi đã có hồ sơ và ít nhất một lô.
-2. Điền tên, giá bán, phân loại, lô sản xuất, mô tả và ảnh sản phẩm.
+2. Điền tên, giá bán, phân loại, lô sản xuất, mô tả và ảnh sản phẩm. Tải được tối đa 6 ảnh; ảnh đầu tiên là ảnh bìa dùng trong danh mục, giỏ hàng và đơn, các ảnh sau hiện trong bộ ảnh của trang sản phẩm. Chạy `npm run db:migrate` để thêm cột ảnh phụ (migration `025-product-gallery.sql`).
 3. Nhập **Đặt tối thiểu (sản phẩm)** cho nhu cầu đặt sỉ và **Thời gian làm (ngày)** nếu có.
 4. Chọn tình trạng hàng và nhập **Số lượng sẵn có để bán** khi chọn còn hàng.
 5. Thêm **Bộ / phiên bản** nếu sản phẩm có các lựa chọn giá/tồn riêng.
@@ -295,6 +304,15 @@ Bộ/phiên bản là lựa chọn bán độc lập của một sản phẩm. H
 
 Với yêu cầu phân bổ theo luồng cũ, mở yêu cầu để xem số lượng được giao và gửi nội dung phản hồi, kèm đơn giá nếu có; dùng **Gửi phản hồi** hoặc **Cập nhật phản hồi**. Đây là phần xử lý dữ liệu cũ, khác với chào giá và chốt đơn của luồng mới.
 
+### Tổ chức mã nguồn
+
+- `src/routes/`: định tuyến và tải dữ liệu cho từng trang; giao diện chi tiết nằm trong `src/components/`.
+- `src/components/`: giao diện theo khu vực (`admin/`, `artisan/`, `catalog/`, `home/`, `orders/`, `quotation/`, `ui/`…). Form khu làm việc mỗi form một file; `WorkspaceForms.tsx` chỉ gom lại để import.
+- `src/server/`: nghiệp vụ và truy vấn phía máy chủ; `public-sql.ts` giữ các điều kiện "được hiện công khai" dùng chung.
+- `src/lib/`: kiểu dữ liệu, quy tắc và hàm thuần dùng chung cho cả trình duyệt và máy chủ. `api.ts` là lớp gọi API duy nhất phía trình duyệt; `validation.ts` chứa quy tắc kiểm tra email và số điện thoại cho cả form và API.
+- `tests/`: kiểm thử đơn vị chạy bằng trình chạy test có sẵn của Node (`npm test`).
+- Migration mới phải dùng số thứ tự chưa có; `npm run db:migrate` dừng lại nếu trùng số (hai file `023` cũ được giữ nguyên vì đã chạy trên các database hiện có).
+
 ### Data access
 
 Server code uses the interfaces in `src/server/db/contract.ts` for parameterized queries and transactions. The PostgreSQL adapter in `src/server/db/postgres.ts` owns the `pg` pool, transaction lifecycle, transaction-scoped locks, and translation of unique constraint errors.
@@ -302,6 +320,7 @@ Server code uses the interfaces in `src/server/db/contract.ts` for parameterized
 PostgreSQL is the supported database engine. Switching engines would require a new adapter and changes to the SQL in server modules and migrations, including JSONB and array queries and row locking.
 
 ## Sign-in and registration
+
 ### Xử lý đơn lẻ
 
 1. Mở **Đơn hàng → Đơn mua lẻ**, tìm đơn đang chờ xác nhận.
@@ -558,22 +577,23 @@ Dùng dữ liệu riêng cho thử nghiệm. Khi dùng bộ demo, thông tin h�
 
 ### Lệnh thường dùng
 
-| Lệnh                       | Chức năng                                               |
-| -------------------------- | ------------------------------------------------------- |
-| `npm ci`                   | Cài dependency đúng lockfile                            |
-| `npm run dev:local`        | Khởi động PostgreSQL, migrate rồi chạy source           |
-| `npm run dev`              | Chỉ chạy source, database phải sẵn sàng                 |
-| `npm run db:up`            | Bật PostgreSQL Docker và đợi sẵn sàng                   |
-| `npm run db:migrate`       | Áp dụng các migration chưa chạy; có thể chạy lại        |
-| `npm run db:logs`          | Xem log database; Ctrl+C để thoát theo dõi              |
-| `npm run db:down`          | Dừng/xóa container, giữ volume dữ liệu                  |
-| `npm run build`            | Build frontend và server                                |
-| `npm run preview`          | Chạy xem thử bản build                                  |
-| `npm run typecheck`        | Kiểm tra TypeScript                                     |
-| `npm run lint`             | Kiểm tra ESLint                                         |
-| `npm run check`            | Kiểm tra định dạng toàn repo                            |
-| `npm run test:revenue`     | Kiểm thử mua hàng, tồn, vai trò và doanh thu            |
-| `npm run test:allocations` | Kiểm thử chia đơn, đồng thời, giao từng phần và báo cáo |
+| Lệnh                       | Chức năng                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm ci`                   | Cài dependency đúng lockfile                                                                              |
+| `npm run dev:local`        | Khởi động PostgreSQL, migrate rồi chạy source                                                             |
+| `npm run dev`              | Chỉ chạy source, database phải sẵn sàng                                                                   |
+| `npm run db:up`            | Bật PostgreSQL Docker và đợi sẵn sàng                                                                     |
+| `npm run db:migrate`       | Áp dụng các migration chưa chạy; có thể chạy lại                                                          |
+| `npm run db:logs`          | Xem log database; Ctrl+C để thoát theo dõi                                                                |
+| `npm run db:down`          | Dừng/xóa container, giữ volume dữ liệu                                                                    |
+| `npm run build`            | Build frontend và server                                                                                  |
+| `npm run preview`          | Chạy xem thử bản build                                                                                    |
+| `npm run typecheck`        | Kiểm tra TypeScript                                                                                       |
+| `npm run lint`             | Kiểm tra ESLint                                                                                           |
+| `npm run check`            | Kiểm tra định dạng toàn repo                                                                              |
+| `npm test`                 | Kiểm thử đơn vị (kiểm tra dữ liệu, máy trạng thái, tồn, ảnh, giờ mở cửa, lớp gọi API), không cần database |
+| `npm run test:revenue`     | Kiểm thử mua hàng, tồn, vai trò và doanh thu                                                              |
+| `npm run test:allocations` | Kiểm thử chia đơn, đồng thời, giao từng phần và báo cáo                                                   |
 
 Ctrl+C dừng source trong terminal, không tự dừng PostgreSQL. Database Docker mặc định lưu trong volume `vcraft_postgres_data` và chỉ mở cổng trên `127.0.0.1`; không xóa volume nếu cần giữ dữ liệu.
 

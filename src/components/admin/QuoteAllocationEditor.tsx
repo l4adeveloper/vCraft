@@ -1,3 +1,4 @@
+import { adminAction } from '#/lib/api'
 import { useEffect, useState } from 'react'
 import { useHydrated, useRouter } from '@tanstack/react-router'
 import { formatDate, formatNumber, formatPrice } from '#/lib/format'
@@ -66,17 +67,10 @@ export function QuoteAllocationEditor({
     setError('')
     setMessage('')
     try {
-      const response = await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'allocate-quote',
-          data: {
-            id,
-            version: direct.allocationVersion,
-            allocations: clear ? [] : parts,
-          },
-        }),
+      const response = await adminAction('allocate-quote', {
+        id,
+        version: direct.allocationVersion,
+        allocations: clear ? [] : parts,
       })
       if (response.ok) {
         setMessage(

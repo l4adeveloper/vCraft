@@ -136,8 +136,8 @@ function BatchStory() {
               </>
             )}
             <p>
-              <Link to="/products" search={{ workshop: workshop.id }}>
-                Xem sản phẩm của xưởng
+              <Link to="/workshops/$id" params={{ id: workshop.id }}>
+                Xem trang của xưởng
               </Link>
             </p>
           </section>
