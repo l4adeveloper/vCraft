@@ -93,6 +93,7 @@ function Account() {
 
   return (
     <DashShell
+      mobileNavigation
       ariaLabel="Điều hướng tài khoản mua hàng"
       tools={<NotificationBell />}
       user={{

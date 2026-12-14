@@ -7,7 +7,7 @@ import {
   useScroll,
 } from 'motion/react'
 import { SignOutButton } from '#/components/account/SignOutButton'
-import { ArrowRight, ShoppingBag } from '#/components/ui/Icon'
+import { ShoppingBag } from '#/components/ui/Icon'
 import { useCart } from '#/state/cart'
 import { accountPage } from '#/lib/account'
 import { cx } from '#/lib/format'
@@ -29,11 +29,34 @@ const ACCOUNT_LABELS = {
   customer: 'Tài khoản',
 }
 
+function menuItemMotion(index: number) {
+  return {
+    initial: { opacity: 0, y: 28 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0 },
+    transition: {
+      duration: DUR.section,
+      ease: EASE_OUT,
+      delay: 0.2 + index * STAGGER,
+    },
+  }
+}
+
+function MenuNumber({ index }: { index: number }) {
+  return (
+    <span className="menu__no" aria-hidden="true">
+      {String(index + 1).padStart(2, '0')}
+    </span>
+  )
+}
+
 export function SiteHeader() {
   const { open } = useExplore()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const role = useSessionRole()
+  const accountMenuIndex = NAV_ITEMS.length + (role === 'artisan' ? 1 : 0)
+  const signOutMenuIndex = accountMenuIndex + (role === 'customer' ? 2 : 1)
   const cart = useCart()
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const header = useRef<HTMLElement>(null)
@@ -56,11 +79,6 @@ export function SiteHeader() {
         </Link>
       )}
       {accountLink}
-      {role !== 'customer' && (
-        <Link to="/account" search={{ tab: 'orders' }} onClick={closeMenu}>
-          Đơn mua của tôi
-        </Link>
-      )}
       <SignOutButton />
     </>
   )
@@ -100,16 +118,18 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link
-          to="/cart"
-          className="site-cart"
-          onClick={closeMenu}
-          aria-label={`Giỏ hàng, ${cartCount} bộ hoặc sản phẩm`}
-        >
-          <ShoppingBag />
-          <span className="site-cart__label">Giỏ hàng</span>
-          <span className="site-cart__count">({cartCount})</span>
-        </Link>
+        {(role === null || role === 'customer') && (
+          <Link
+            to="/cart"
+            className="site-cart"
+            onClick={closeMenu}
+            aria-label={`Giỏ hàng, ${cartCount} bộ hoặc sản phẩm`}
+          >
+            <ShoppingBag />
+            <span className="site-cart__label">Giỏ hàng</span>
+            <span className="site-cart__count">({cartCount})</span>
+          </Link>
+        )}
         {role === 'customer' && (
           <button
             type="button"
@@ -120,23 +140,15 @@ export function SiteHeader() {
           </button>
         )}
         {role ? (
-          <>
-            <nav
-              className={cx(
-                'site-header__account site-header__signed-in-actions',
-                role === 'artisan' && 'site-header__artisan-actions',
-              )}
-              aria-label="Tài khoản"
-            >
-              {accountActions}
-            </nav>
-            <nav
-              className="site-header__account site-header__account-shortcut"
-              aria-label="Tài khoản"
-            >
-              {accountLink}
-            </nav>
-          </>
+          <nav
+            className={cx(
+              'site-header__account site-header__signed-in-actions',
+              role === 'artisan' && 'site-header__artisan-actions',
+            )}
+            aria-label="Tài khoản"
+          >
+            {accountActions}
+          </nav>
         ) : (
           <nav className="site-header__account" aria-label="Tài khoản">
             <Link to="/login" preload={false} onClick={closeMenu}>
@@ -177,17 +189,7 @@ export function SiteHeader() {
             >
               <ul>
                 {NAV_ITEMS.map((item, index) => (
-                  <motion.li
-                    key={item.hash}
-                    initial={{ opacity: 0, y: 28 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      duration: DUR.section,
-                      ease: EASE_OUT,
-                      delay: 0.2 + index * STAGGER,
-                    }}
-                  >
+                  <motion.li key={item.hash} {...menuItemMotion(index)}>
                     <Link
                       to="/home"
                       hash={item.hash}
@@ -196,11 +198,51 @@ export function SiteHeader() {
                         scrollToCurrentSection(event)
                       }}
                     >
-                      <span className="menu__no">0{index + 1}</span>
-                      {item.label}
+                      <MenuNumber index={index} />
+                      <span>{item.label}</span>
                     </Link>
                   </motion.li>
                 ))}
+                {role === 'artisan' && (
+                  <motion.li {...menuItemMotion(NAV_ITEMS.length)}>
+                    <Link to="/community-news" onClick={closeMenu}>
+                      <MenuNumber index={NAV_ITEMS.length} />
+                      <span>Tin cộng đồng</span>
+                    </Link>
+                  </motion.li>
+                )}
+                {role && (
+                  <motion.li {...menuItemMotion(accountMenuIndex)}>
+                    <Link
+                      to={accountPage(role)}
+                      preload={false}
+                      onClick={closeMenu}
+                    >
+                      <MenuNumber index={accountMenuIndex} />
+                      <span>{ACCOUNT_LABELS[role]}</span>
+                    </Link>
+                  </motion.li>
+                )}
+                {role === 'customer' && (
+                  <motion.li {...menuItemMotion(accountMenuIndex + 1)}>
+                    <button
+                      type="button"
+                      className="menu__link"
+                      onClick={requestQuote}
+                    >
+                      <MenuNumber index={accountMenuIndex + 1} />
+                      <span>Đặt hàng theo yêu cầu</span>
+                    </button>
+                  </motion.li>
+                )}
+                {role && (
+                  <motion.li {...menuItemMotion(signOutMenuIndex)}>
+                    <SignOutButton
+                      className="menu__link"
+                      prefix={<MenuNumber index={signOutMenuIndex} />}
+                    />
+                  </motion.li>
+                )}
               </ul>
               <motion.div
                 className="menu__foot"
@@ -209,21 +251,6 @@ export function SiteHeader() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: DUR.section, delay: 0.55 }}
               >
-                {role && (
-                  <div className="site-header__account menu__account">
-                    {accountActions}
-                  </div>
-                )}
-                {role === 'customer' && (
-                  <button
-                    type="button"
-                    className="btn btn--paper"
-                    onClick={requestQuote}
-                  >
-                    Đặt hàng theo yêu cầu
-                    <ArrowRight />
-                  </button>
-                )}
                 <p>Triển lãm số làng gốm Bát Tràng</p>
               </motion.div>
             </nav>

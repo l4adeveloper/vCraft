@@ -1,3 +1,23 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "cascadia mono",
+        "files": ["src/routes/batch.css"],
+        "createdAt": "2026-12-14T03:25:00.140Z",
+        "reason": "Code review: the existing .batch-qr__code uses a system monospace fallback for batch identifiers, not body or display typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cascadia mono",
+        "files": ["src/routes/admin-dashboard.css"],
+        "createdAt": "2026-12-14T03:25:00.191Z",
+        "reason": "Code review: the existing .code-link uses a system monospace fallback for identifier links, not body or display typography."
+      }
+    ]
+  }
 }

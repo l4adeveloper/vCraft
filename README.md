@@ -680,8 +680,11 @@ Script seed mặc định từ chối database không cục bộ. Tùy chọn `-
 ### Migration, ảnh và sao lưu
 
 - Chạy `npm run db:migrate` khi nâng cấp source, trước khi chạy ứng dụng mới. Tính năng chia đơn dùng migration `023-multi-workshop-allocations.sql`; giỏ/phiên bản và chống ghi đè tồn dùng `021`, `022`.
-- Giữ và sao lưu cả PostgreSQL lẫn thư mục ảnh. Chỉ sao lưu source hoặc database không đủ để giữ các ảnh tải lên.
-- Ảnh mặc định ở `storage/uploads`; đặt `UPLOAD_DIR` để dùng thư mục/volume lưu trữ khác.
+- Giữ và sao lưu cả PostgreSQL lẫn kho ảnh. Chỉ sao lưu source hoặc database không đủ để giữ các ảnh tải lên.
+- Mặc định `UPLOAD_STORAGE=local`, ảnh ở `storage/uploads`; đặt `UPLOAD_DIR` để dùng thư mục/volume khác.
+- Để lưu ảnh trên S3, đặt `UPLOAD_STORAGE=s3`, `AWS_REGION` và `AWS_BUCKET_NAME` trong môi trường máy chủ. SDK dùng IAM role của EC2 hoặc `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (và `AWS_SESSION_TOKEN` nếu dùng khóa tạm). Không dùng tiền tố `VITE_` cho thông tin AWS.
+- Bucket giữ riêng tư, không cần ACL public hay CORS: máy chủ đọc/ghi `uploads/<id>/large.webp` và `thumb.webp`, vẫn phục vụ qua `/images/<id>/<variant>.webp`. Quyền cần có: `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` cho prefix `uploads/` (và quyền KMS tương ứng nếu bucket dùng SSE-KMS).
+- Chuyển ảnh cũ: sau khi đặt cấu hình S3, chạy `npm run images:migrate-s3` trước khi khởi động lại ứng dụng. Lệnh sao chép và so sánh từng tệp, không ghi đè object đã có, không xóa ảnh cục bộ; có thể chạy lại. Khi S3 trả `NoSuchKey`, ứng dụng vẫn đọc ảnh cũ trên đĩa; lỗi quyền truy cập/kết nối được báo lỗi, không âm thầm đổi nơi lưu.
 - Backend kiểm tra ảnh, xoay theo EXIF, bỏ metadata như vị trí GPS và nén thành WebP: bản lớn tối đa 1600 px, bản thu nhỏ tối đa 480 px.
 - `.env`, dữ liệu upload và thông tin đăng nhập demo không được đưa vào Git.
 

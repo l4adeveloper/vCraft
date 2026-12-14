@@ -526,9 +526,6 @@ html.motion {
   max-width: 16rem;
   white-space: normal;
 }
-.site-header.is-menu-open .site-header__account-shortcut {
-  visibility: hidden;
-}
 .menu-toggle {
   display: inline-flex;
   align-items: center;
@@ -570,8 +567,10 @@ html.motion {
   padding-top: calc(var(--header-h) + 32px);
   padding-bottom: 40px;
 }
-.menu__nav ul a {
+.menu__nav ul a,
+.menu__nav .menu__link {
   display: flex;
+  width: 100%;
   align-items: baseline;
   gap: 16px;
   padding-block: 10px;
@@ -580,8 +579,10 @@ html.motion {
   font-size: clamp(2rem, 9vw, 3rem);
   line-height: 1.25;
   text-decoration: none;
+  text-align: left;
 }
 .menu__no {
+  flex-shrink: 0;
   font-family: var(--font-body);
   font-size: 0.75rem;
   opacity: 0.7;
@@ -593,11 +594,7 @@ html.motion {
   font-size: 0.8125rem;
   opacity: 0.9;
 }
-.menu__account {
-  flex-wrap: wrap;
-}
-.menu__account .form-alert {
-  flex-basis: 100%;
+.menu__nav .form-alert {
   white-space: normal;
 }
 @media (min-width: 64rem) {
@@ -614,7 +611,6 @@ html.motion {
   .site-header__artisan-actions {
     gap: var(--site-nav-gap);
   }
-  .site-header__account-shortcut,
   .menu-toggle,
   .menu {
     display: none;

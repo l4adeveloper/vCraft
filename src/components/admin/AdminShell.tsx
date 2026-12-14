@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router'
+import { useId, useRef, useState } from 'react'
 import { ADMIN_TABS } from '#/lib/admin-stats'
 import { cx } from '#/lib/format'
 import type { AdminTab } from '#/lib/admin-stats'
 import type { ReactNode } from 'react'
 
 const ICONS = {
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  close: 'M6 6l12 12M6 18L18 6',
   overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   quotes: 'M7 3h7l5 5v13H7zM14 3v5h5M10 12h6M10 16h6',
   artisans:
@@ -60,7 +63,7 @@ export function NavBadge({ count }: { count: number }) {
 }
 
 interface DashShellProps {
-  shoppingLinks?: boolean
+  mobileNavigation?: boolean
   /** Chữ nhỏ cạnh thương hiệu, ví dụ "Quản trị" hoặc "Xưởng". */
   area?: string
   nav: ReactNode
@@ -75,7 +78,7 @@ interface DashShellProps {
 
 /** Khung dashboard dùng chung: thanh bên điều hướng và thanh trên. */
 export function DashShell({
-  shoppingLinks = false,
+  mobileNavigation = false,
   area,
   nav,
   top,
@@ -84,9 +87,23 @@ export function DashShell({
   ariaLabel,
   children,
 }: DashShellProps) {
+  const [navOpen, setNavOpen] = useState(false)
+  const navId = useId()
+  const navToggle = useRef<HTMLButtonElement>(null)
+
   return (
-    <div className="dash">
-      <aside className="dash-side" aria-label={ariaLabel}>
+    <div className={cx('dash', mobileNavigation && 'dash--mobile-navigation')}>
+      <aside
+        className="dash-side"
+        aria-label={ariaLabel}
+        onKeyDown={(event) => {
+          if (mobileNavigation && navOpen && event.key === 'Escape') {
+            event.preventDefault()
+            setNavOpen(false)
+            navToggle.current?.focus()
+          }
+        }}
+      >
         <div className="dash-brand">
           <Link className="dash-brand__link" to="/home">
             <span className="dash-brand__mark" aria-hidden="true">
@@ -96,24 +113,33 @@ export function DashShell({
           </Link>
           {area && <small>{area}</small>}
         </div>
-        <nav className="dash-nav">
+        {mobileNavigation && (
+          <button
+            ref={navToggle}
+            type="button"
+            className="dash-menu-toggle"
+            aria-expanded={navOpen}
+            aria-controls={navId}
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <span>{navOpen ? 'Đóng' : 'Menu'}</span>
+            <DashIcon name={navOpen ? 'close' : 'menu'} />
+          </button>
+        )}
+        <nav
+          id={mobileNavigation ? navId : undefined}
+          className={cx('dash-nav', navOpen && 'is-open')}
+          onClick={(event) => {
+            if (
+              mobileNavigation &&
+              event.target instanceof Element &&
+              event.target.closest('a')
+            ) {
+              setNavOpen(false)
+            }
+          }}
+        >
           {nav}
-          {shoppingLinks && (
-            <>
-              <Link
-                className="dash-nav__link"
-                to="/account"
-                search={{ tab: 'orders' }}
-              >
-                <DashIcon name="batches" />
-                <span>Đơn mua của tôi</span>
-              </Link>
-              <Link className="dash-nav__link" to="/cart">
-                <DashIcon name="products" />
-                <span>Giỏ hàng</span>
-              </Link>
-            </>
-          )}
         </nav>
       </aside>
 
@@ -161,7 +187,6 @@ export function AdminShell({
   return (
     <DashShell
       area="Quản trị"
-      shoppingLinks
       ariaLabel="Điều hướng quản trị"
       user={{ name, role: 'Ban quản lý làng nghề' }}
       tools={tools}

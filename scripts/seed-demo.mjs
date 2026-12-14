@@ -9,13 +9,13 @@
 // storage/demo-accounts.txt (Git bỏ qua thư mục storage). Đặt
 // VCRAFT_SEED_PASSWORD để tự chọn mật khẩu. Chỉ chạy với CSDL trên máy này,
 // trừ khi thêm --allow-remote.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import path from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { randomBytes, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { PASSWORD_MIN_LENGTH } from '../src/lib/account.ts'
 import { database, withTransaction } from '../src/server/db.ts'
 import { hashPassword } from '../src/server/password.ts'
+import { imageStorage } from '../src/server/image-storage.ts'
 import { seedPaginationOrders } from './seed-pagination-orders.mjs'
 
 const DOMAIN = 'demo.vcraft.test'
@@ -509,15 +509,10 @@ async function resetDemo() {
     )
     await client.query('DELETE FROM accounts WHERE email LIKE $1', [pattern])
   })
-  await Promise.all(
-    images.map(({ id }) =>
-      rm(path.join(root, id), { recursive: true, force: true }),
-    ),
-  )
+  await Promise.all(images.map(({ id }) => imageStorage().remove(id)))
 }
 
-/* ---------- Ảnh: cùng thư mục, cỡ và chất lượng như chức năng tải ảnh ---------- */
-const root = path.resolve(process.env.UPLOAD_DIR?.trim() || 'storage/uploads')
+/* ---------- Ảnh: cùng kho lưu trữ, cỡ và chất lượng như chức năng tải ảnh ---------- */
 const uploaded = new Map()
 async function photo(owner, file) {
   const key = `${owner}:${file}`
@@ -540,19 +535,23 @@ async function photo(owner, file) {
       .webp({ quality: 72 })
       .toBuffer()
     const id = randomUUID()
-    await mkdir(path.join(root, id), { recursive: true })
-    await writeFile(path.join(root, id, 'large.webp'), large.data)
-    await writeFile(path.join(root, id, 'thumb.webp'), thumb)
-    await db.query(
-      'INSERT INTO uploaded_images (id, owner_email, width, height, bytes) VALUES ($1, $2, $3, $4, $5)',
-      [
-        id,
-        owner,
-        large.info.width,
-        large.info.height,
-        large.data.length + thumb.length,
-      ],
-    )
+    try {
+      await imageStorage().write(id, 'large', large.data)
+      await imageStorage().write(id, 'thumb', thumb)
+      await db.query(
+        'INSERT INTO uploaded_images (id, owner_email, width, height, bytes) VALUES ($1, $2, $3, $4, $5)',
+        [
+          id,
+          owner,
+          large.info.width,
+          large.info.height,
+          large.data.length + thumb.length,
+        ],
+      )
+    } catch (error) {
+      await imageStorage().remove(id)
+      throw error
+    }
     uploaded.set(key, `/images/${id}/large.webp`)
   }
   return uploaded.get(key)

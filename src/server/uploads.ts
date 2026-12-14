@@ -1,5 +1,3 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import path from 'node:path'
 import sharp from 'sharp'
 import {
   IMAGE_VARIANTS,
@@ -8,6 +6,7 @@ import {
 } from '#/lib/images'
 import { database } from './db'
 import { UUID_V4 } from './http'
+import { imageStorage } from './image-storage'
 import type { ImageVariant } from '#/lib/images'
 
 /** Số ảnh tối đa một tài khoản được tải lên trong một giờ. */
@@ -15,14 +14,6 @@ const HOURLY_LIMIT = 120
 /** Chặn ảnh "bom giải nén": tối đa khoảng 40 megapixel. */
 const MAX_INPUT_PIXELS = 40_000_000
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'heif', 'gif', 'tiff'])
-
-function uploadRoot() {
-  return path.resolve(process.env.UPLOAD_DIR?.trim() || 'storage/uploads')
-}
-
-function imageFile(id: string, variant: ImageVariant) {
-  return path.join(uploadRoot(), id, `${variant}.webp`)
-}
 
 export type UploadResult =
   | {
@@ -87,11 +78,10 @@ export async function saveUploadedImage(
   }
 
   const id = crypto.randomUUID()
-  const folder = path.join(uploadRoot(), id)
-  await mkdir(folder, { recursive: true })
+  const storage = imageStorage()
   try {
-    await writeFile(imageFile(id, 'large'), large.data)
-    await writeFile(imageFile(id, 'thumb'), thumb)
+    await storage.write(id, 'large', large.data)
+    await storage.write(id, 'thumb', thumb)
     await db.query(
       `INSERT INTO uploaded_images (id, owner_email, width, height, bytes)
        VALUES ($1, $2, $3, $4, $5)`,
@@ -104,7 +94,14 @@ export async function saveUploadedImage(
       ],
     )
   } catch (error) {
-    await rm(folder, { recursive: true, force: true })
+    try {
+      await storage.remove(id)
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        'Image upload and cleanup failed.',
+      )
+    }
     throw error
   }
   return {
@@ -120,9 +117,5 @@ export async function saveUploadedImage(
 export async function readUploadedImage(id: string, file: string) {
   const variant = file.replace(/\.webp$/, '')
   if (!UUID_V4.test(id) || !Object.hasOwn(IMAGE_VARIANTS, variant)) return null
-  try {
-    return await readFile(imageFile(id.toLowerCase(), variant as ImageVariant))
-  } catch {
-    return null
-  }
+  return imageStorage().read(id, variant as ImageVariant)
 }
