@@ -1,8 +1,15 @@
 import { callApi } from '#/lib/api'
 import { useState } from 'react'
 import { useHydrated } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 
-export function SignOutButton() {
+export function SignOutButton({
+  className = 'btn btn--ghost btn--small',
+  prefix,
+}: {
+  className?: string
+  prefix?: ReactNode
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const hydrated = useHydrated()
@@ -27,10 +34,11 @@ export function SignOutButton() {
     <>
       <button
         type="button"
-        className="btn btn--ghost btn--small"
+        className={className}
         disabled={!hydrated || busy}
         onClick={logout}
       >
+        {prefix}
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </button>
       {error && (

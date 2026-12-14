@@ -102,7 +102,6 @@ function ArtisanWorkspace() {
   return (
     <DashShell
       area="Xưởng"
-      shoppingLinks
       ariaLabel="Điều hướng khu làm việc"
       tools={<NotificationBell />}
       user={{

@@ -10,6 +10,7 @@
     "db:migrate": "node --import tsx --env-file-if-exists=.env scripts/migrate-db.mjs",
     "db:seed": "node --import tsx --env-file-if-exists=.env scripts/seed-demo.mjs",
     "db:import-sqlite": "node --import tsx --env-file-if-exists=.env scripts/import-sqlite.mjs",
+    "images:migrate-s3": "node --import tsx --env-file-if-exists=.env scripts/migrate-images-s3.mjs",
     "db:up": "node --import tsx scripts/local-db.mjs up",
     "db:down": "node --import tsx scripts/local-db.mjs down",
     "db:logs": "node --import tsx scripts/local-db.mjs logs",
@@ -28,6 +29,7 @@
     "test:allocations": "node --import tsx --env-file-if-exists=.env scripts/test-allocations.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.14",
